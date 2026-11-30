@@ -510,6 +510,14 @@ namespace Convergence.Art
         /// must not let the head show through it. A hood also keeps nothing below its lowest row (a helm keeps the
         /// face under its brim; under a hood that was the neck showing beneath it).</summary>
         public static Sprite Enclosed(Sprite src, Sprite frame, Matrix4x4 srcToFrame, bool underFaint)
+            => Enclosed(src, frame, srcToFrame, underFaint, false);
+
+        /// <summary><see cref="Enclosed(Sprite, Sprite, Matrix4x4, bool)"/>, and with <paramref name="crown"/> each row's span
+        /// is the WIDEST the frame reaches at or above it: a helm's crown bounds everything below it. The eight-direction
+        /// helms (PrimitiveCharacterRig.Cut8): a kettle hat's brim, a sallet's tail or a cap's ear flap leaves rows where the
+        /// helm is only a strap or a flap at one side, and the plain rule cut the face away there (the user, 2026-11-28: "the
+        /// head disappears" - the Wayfarer's side view too).</summary>
+        public static Sprite Enclosed(Sprite src, Sprite frame, Matrix4x4 srcToFrame, bool underFaint, bool crown)
         {
             if (src == null || frame == null) return src;
             var ft = frame.texture;
@@ -522,7 +530,7 @@ namespace Convergence.Art
             Vector2 fpivot = frame.pivot;
 
             Vector3 o = srcToFrame.MultiplyPoint3x4(Vector3.zero);
-            var key = (src, frame, new Vector2Int(Mathf.RoundToInt(o.x * fppu * 4f) * 2 + (underFaint ? 1 : 0), Mathf.RoundToInt(o.y * fppu * 4f)));
+            var key = (src, frame, new Vector2Int(Mathf.RoundToInt(o.x * fppu * 4f) * 2 + (underFaint ? 1 : 0), Mathf.RoundToInt(o.y * fppu * 4f) * 2 + (crown ? 1 : 0)));
             if (_enclosed.TryGetValue(key, out var cached) && cached != null) return cached;
 
             // Each frame row's opaque span, and the band of rows that have one.
@@ -546,6 +554,12 @@ namespace Convergence.Art
                 top = y;
             }
             if (top < 0) return src;
+            if (crown)
+                for (int y = top - 1; y >= 0; y--)
+                {
+                    minX[y] = Mathf.Min(minX[y], minX[y + 1]);
+                    maxX[y] = Mathf.Max(maxX[y], maxX[y + 1]);
+                }
 
             var r = src.rect;
             int w = (int)r.width, h = (int)r.height;

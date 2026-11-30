@@ -113,6 +113,21 @@ function wingwardDisc() {
   return [gripBar(M.teal), l];
 }
 
+// SILVER IV: VARANGIAN (the user's pick, 2026-11-29)
+function varangianDisc() {
+  // an ARM-RING of twisted silver, open at the top, each end drawn out to a sharp point facing the other across the gap
+  // (the user, 2026-11-29: points, not heads)
+  const gap = deg(16), taper = deg(62);
+  const band = polar((r, a) => { const d = angDist(a, 0) - gap; if (d <= 0) return false;
+    const h = 2.6 * Math.min(1, d / taper) ** 0.8; return Math.abs(r - 10.7) < Math.max(0.45, h); });
+  const l = WL(1).fill(band, (x, y) => { let a = Math.atan2(x + 0.5 - DC, -(y + 0.5 - DC)); if (a < 0) a += 2 * Math.PI;
+    const r = Math.hypot(x + 0.5 - DC, y + 0.5 - DC); const tw = ((a * 14 / Math.PI + r * 0.6) % 2 + 2) % 2 < 1;
+    return angDist(a, 0) < gap + deg(14) ? tone(M.steel, 5) : scale(discLit(M.steel)(x, y), tw ? 1.0 : 0.8); });
+  // the grip bar spans the ring's opening, end to end
+  const bar = WL(0.5).fill(rect(DC - 9, DC - 1, DC + 8, DC), (x, y) => tone(M.red, y === DC - 1 ? 4 : 2));
+  return [bar, l];
+}
+
 const DISCS = {
   hoplite: { name: 'Hoplite Aspides', draw: hopliteDisc, blurb: 'A pair of small round shields: a bronze rim, a groove, a red painted field and a bronze collar round the grip.' },
   wayfarer: { name: 'Wayfarer Hoops', draw: wayfarerDisc, blurb: 'Bent-wood hoops shod with an iron tyre, bound at the four quarters with linen; linen round the grip.' },
@@ -120,6 +135,7 @@ const DISCS = {
   hauberk: { name: 'Hauberk Rings', draw: hauberkDisc, blurb: 'Steel rings faced with riveted mail between a bright rim and a blue enamel collar.' },
   kettle: { name: 'Kettle Wheels', draw: kettleDisc, blurb: 'Steel wheels with a scalloped rim of ten lobes, as the capelet, over a green band studded with rivets.' },
   sentinel: { name: 'Sentinel Wards', draw: sentinelDisc, blurb: 'Eight-sided rings of lames with a fan point at each quarter, as the knees, round a navy collar.' },
+  varangian: { name: 'Varangian Arm-Rings', draw: varangianDisc, blurb: 'Rings of twisted silver open at the top, each end drawn out to a sharp point facing the other across the gap; a red grip bar spans the opening.' },
   sol: { name: 'Sol Rays', draw: solDisc, blurb: 'Gold suns of twelve rays round a white collar.' },
   cataphract: { name: 'Cataphract Lamellae', draw: cataphractDisc, blurb: 'Rings of gold lamellae round a crimson collar, with the set\'s gold mask, eyes closed, at the top.' },
   wingward: { name: 'Wingward Pinions', draw: wingwardDisc, blurb: 'Two gold wings curled into a ring as the circlet: tips meeting at the top, roots crossed below, teal under the feathers.' },

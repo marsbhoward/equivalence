@@ -23,9 +23,43 @@ const SLOT_OF = {
              back: 'Back', sidePouchL: 'Back', sidePouchR: 'Back', flask: 'Back', straps: 'Back' },
 };
 let SETS8 = { hoplite: hoplite3d, wayfarer: wayfarer3d, athanor: athanor3d };
+if (typeof SILVER_BAKE !== 'undefined' && SILVER_BAKE) {
+  SETS8 = SILVER3D;
+  Object.assign(SLOT_OF, {
+    hauberk: { helm: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', torso: 'Torso', surcoat: 'Torso', belt: 'Belt', buckle: 'Belt',
+               skirt: 'Legs', panels: 'Legs', cape: 'Back', clasps: 'Back' },
+    kettle: { helm: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', torso: 'Torso', collar: 'Torso', belt: 'Belt', dagger: 'Belt',
+              skirt: 'Legs', cape: 'Back' },
+    sentinel: { helm: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', torso: 'Torso', belt: 'Belt', faulds: 'Legs',
+                tassetL: 'Legs', tassetR: 'Legs', cape: 'Back' },
+    mirrorguard: { helm: 'Head', guard: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', torso: 'Torso', mirrors: 'Torso',
+                 belt: 'Belt', sash: 'Belt', robe: 'Legs', panelL: 'Legs', panelR: 'Legs' },
+    daimyo: { helm: 'Head', guard: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', torso: 'Torso', belt: 'Belt', kusazuri: 'Legs' },
+    ronin: { helm: 'Head', guard: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', torso: 'Torso', belt: 'Belt', kusazuri: 'Legs' },
+    varangian: { helm: 'Head', guard: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', mantle: 'Shoulders', torso: 'Torso', baldric: 'Torso',
+            belt: 'Belt', seax: 'Belt', skirt: 'Legs', tunic: 'Legs' },
+  });
+}
+// GOLD (regen8g.sh): the Gold sets of views-gold.js, into Body8Art.Gold.cs (BakeGold), Silver's way
+if (typeof GOLD_BAKE !== 'undefined' && GOLD_BAKE) {
+  SETS8 = GOLD3D;
+  Object.assign(SLOT_OF, {
+    sol: { helm: 'Head', guard: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', torso: 'Torso', boss: 'Torso', belt: 'Belt',
+           tassets: 'Legs', tabard: 'Legs', cape: 'Back' },
+    cataphract: { helm: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', torso: 'Torso', knot: 'Torso', belt: 'Belt',
+                  skirt: 'Legs', cape: 'Back', clasps: 'Back' },
+    wingward: { helm: 'Head', pauldronL: 'Shoulders', pauldronR: 'Shoulders', torso: 'Torso', belt: 'Belt', skirt: 'Legs',
+                plates: 'Legs', cape: 'Back' },
+  });
+}
 // QUARTZ (regen8q.sh): the Quartz back pieces of quartz8.js instead - every piece is the Back slot, a set
 // named after its design (Body8Art.QuartzSetOf), no bare body or limb strips, into Body8Art.Quartz.cs.
 const QUARTZ_RUN = typeof QUARTZ_BAKE !== 'undefined' && QUARTZ_BAKE;
+// SILVER (regen8s.sh): the Silver sets of views-silver.js instead, into Body8Art.Silver.cs (BakeSilver): no bare body,
+// their own slot and limb maps (below); a tier's sets are drawn the same way as Bronze's
+const SILVER_RUN = typeof SILVER_BAKE !== 'undefined' && SILVER_BAKE;
+const GOLD_RUN = typeof GOLD_BAKE !== 'undefined' && GOLD_BAKE;
+const TIER_RUN = SILVER_RUN ? 'Silver' : GOLD_RUN ? 'Gold' : null;
 if (QUARTZ_RUN) {
   SETS8 = Object.fromEntries(Object.entries(QUARTZ8).map(([id, make]) => ['q_' + id, make]));
   for (const id of Object.keys(SETS8)) SLOT_OF[id] = new Proxy({}, { get: (_, piece) => (String(piece).startsWith('hood') ? 'Head' : 'Back') });
@@ -117,14 +151,16 @@ function helmView(prims, yaw, palette, rest = null) {
 
 const f = n => (Math.round(n * 1000) / 1000) + 'f';
 const lines = [];
-const piece = (set, slot, name, outR, pal, views, mviews) => {
+// `bias` (a prim's layerBias): texels added to the piece's mean depth when the game lays the parts on in order - a thin
+// belt between a surcoat and a skirt goes on after them, or their outlines bury it. Written only when set.
+const piece = (set, slot, name, outR, pal, views, mviews, bias = 0) => {
   const vs = list => 'new[] { ' + list.map(v => v ? `V(${v.x0}, ${v.y0}, ${v.w}, ${v.h}, "${v.cols}", "${v.depth || ''}")` : 'null').join(',\n                ') + ' }';
-  lines.push(`            Add("${set}", GearSlot.${slot}, "${name}", ${outR}, "${pal}",\n                ${vs(views)}${mviews ? ',\n                ' + vs(mviews) : ', null'});`);
+  lines.push(`            Add("${set}", GearSlot.${slot}, "${name}", ${outR}, "${pal}",\n                ${vs(views)}${mviews ? ',\n                ' + vs(mviews) : ', null'}${bias ? ', ' + f(bias) : ''});`);
 };
 const palStr = palette => palette.suit ? '@suit' : [...palette.map].map(([c, ch]) => ch + c.slice(1).toUpperCase()).join(' ');
 
 // ---- the bare suit's torso
-if (!QUARTZ_RUN) {
+if (!QUARTZ_RUN && !TIER_RUN) {
   POSE.hands = {}; CARDS = [];
   const torso = body3d().filter(p => p.piece === 'torso').map(p => ({ ...p, color: (q, n) => tone(SUIT, litTone(n.x, -n.y, n.z)) }));
   const palette = { suit: true };
@@ -149,7 +185,7 @@ for (const [id, make] of Object.entries(SETS8)) {
   const baked = names.map(name => {
     const mine = prims.filter(p => p.piece === name), palette = { map: new Map() };
     const hits = YAWS.map(y => only(render(mine, y, SHEAR), name)), mh = YAWS.map(y => only(render(mine.map(mirrored), y, SHEAR), name));
-    return { name, slot: slots[name], outR: mine[0].outR ?? OUT_R, palette, hits, mh };
+    return { name, slot: slots[name], outR: mine[0].outR ?? OUT_R, bias: Math.max(0, ...mine.map(q => q.layerBias || 0)), palette, hits, mh };
   });
   const union = (list, key, i) => { const m = new Map(), z = new Map(); for (const b of list) for (const [k, h] of b[key][i]) if (!z.has(k) || h.z > z.get(k)) { z.set(k, h.z); m.set(k, h.color); } return m; };
   const sameMap = (a, b) => a.size === b.size && [...a].every(([k, c]) => b.get(k) === c);
@@ -157,7 +193,7 @@ for (const [id, make] of Object.entries(SETS8)) {
     const group = baked.filter(o => o.slot === b.slot);
     const asym = YAWS.some((_, i) => !sameMap(union(group, 'hits', i), union(group, 'mh', i)));
     const views = b.hits.map(h => view(h, b.palette)), mv = asym ? b.mh.map(h => view(h, b.palette)) : null;
-    piece(id, b.slot, b.name, b.outR, palStr(b.palette), views, mv);
+    piece(id, b.slot, b.name, b.outR, palStr(b.palette), views, mv, b.bias);
     process.stderr.write(id + ' ' + b.name + (asym ? ' (both sides)' : '') + '\n');
   }
 }
@@ -171,6 +207,16 @@ const LIMB_OF = {
   hoplite: { gloveR: 'Gloves', greaveR: 'Boots', sandalR: 'Boots' },
   wayfarer: { breechesR: 'Legs', wrapsR: 'Boots', bootR: 'Boots', gloveR: 'Gloves' },
   athanor: { trousersR: 'Legs', bootR: 'Boots', gloveR: 'Gloves' },
+  hauberk: { gloveR: 'Gloves', chausseR: 'Boots', shoeR: 'Boots' },
+  kettle: { gloveR: 'Gloves', hoseR: 'Legs', bootR: 'Boots' },
+  sentinel: { gloveR: 'Gloves', cuisseR: 'Legs', greaveR: 'Boots', sabatonR: 'Boots' },
+  sol: { gloveR: 'Gloves', bootR: 'Boots' },
+  cataphract: { gloveR: 'Gloves', bootR: 'Boots' },
+  wingward: { gloveR: 'Gloves', bootR: 'Boots' },
+  mirrorguard: { sleeveR: 'Gloves', gloveR: 'Gloves', bootR: 'Boots' },
+  daimyo: { sleeveR: 'Gloves', gloveR: 'Gloves', trousersR: 'Legs:Thigh', suneateR: 'Boots', shoeR: 'Boots' },
+  ronin: { sleeveR: 'Gloves', gloveR: 'Gloves', haidateR: 'Legs:Thigh', suneateR: 'Boots', shoeR: 'Boots' },
+  varangian: { sleeveR: 'Gloves', gloveR: 'Gloves', trousersR: 'Legs:Thigh', wrapsR: 'Boots', shoeR: 'Boots' },
 };
 const STRIP_VIEWS = [['front', 0], ['side', 90], ['back', 180]];
 function segments() {
@@ -180,6 +226,7 @@ function segments() {
     { name: 'Thigh', a: v3(-LEG_X, HIP_Y, 0), b: v3(-LEG_X, 33, 0), t0: -0.25, t1: 1.0 },
     { name: 'Shin', a: v3(-LEG_X, 33, 0), b: v3(-LEG_X, 4, 0), t0: -0.12, t1: (33 - 9.5) / 29 },
     { name: 'Fore', a: A.el, b: A.wr, t0: -0.3, t1: 1.3 },
+    { name: 'Upper', a: A.sh, b: A.el, t0: -0.1, t1: 1.05 },
     { name: 'Foot', foot: true, a: v3(-LEG_X, 1, -3), b: v3(-LEG_X, 1, 9), t0: -0.35, t1: 1.15 },
   ];
 }
@@ -220,11 +267,16 @@ const strips = [];
 for (const [id, make] of Object.entries(SETS8)) {
   POSE.hands = {}; CARDS = [];
   const prims = make();
-  for (const [name, slot] of Object.entries(LIMB_OF[id] || {})) {
+  // 'Slot:Limb' keeps a piece to that one limb: Varangian's trousers end at the knee, and their sliver on the shin (outlined)
+  // covered the wraps
+  for (const [name, spec] of Object.entries(LIMB_OF[id] || {})) {
+    const [slot, onlyLimb] = spec.split(':');
     const mine = prims.filter(p => p.piece === name), pal = { map: new Map() };
     const ch = c => { if (!pal.map.has(c)) pal.map.set(c, CH[pal.map.size]); return pal.map.get(c); };
     const renders = STRIP_VIEWS.map(([, y]) => render(mine, y, 0));
-    for (const seg of segments().filter(g => (g.name === 'Fore') === (slot === 'Gloves'))) {
+    // sleeves on the upper arm (with the gloves, as in the front art: bake.js pieces), gloves on the forearm, the rest on the leg
+    const on = name.startsWith('sleeve') ? ['Upper'] : slot === 'Gloves' ? ['Fore'] : ['Thigh', 'Shin', 'Foot'];
+    for (const seg of segments().filter(g => on.includes(g.name) && (!onlyLimb || g.name === onlyLimb))) {
       const vs = STRIP_VIEWS.map(([, y], i) => strip(renders[i], seg, y, ch));
       if (!vs.some(Boolean)) continue;
       const v = x => x ? `S(${x.n}, "${x.rad}", "${x.off}", "${x.cols}")` : 'null';
@@ -248,8 +300,8 @@ namespace Convergence.Art.Gear
     // list, when a piece has one, is its MIRROR IMAGE's views: what it shows facing left.
     public static partial class Body8Art
     {
-${QUARTZ_RUN ? '' : '        public const int Top = ' + Y1 + ';\n'}
-        static void ${QUARTZ_RUN ? 'BakeQuartz' : 'Bake'}()
+${QUARTZ_RUN || TIER_RUN ? '' : '        public const int Top = ' + Y1 + ';\n'}
+        static void ${QUARTZ_RUN ? 'BakeQuartz' : TIER_RUN ? 'Bake' + TIER_RUN : 'Bake'}()
         {
 ${lines.join('\n\n')}
         }

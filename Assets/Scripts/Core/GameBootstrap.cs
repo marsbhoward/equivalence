@@ -1113,7 +1113,7 @@ namespace Convergence.Core
                 var ok = System.Array.FindAll(UI.ForgeScreen.RedeemableSlots, s => Art.Gear.DemoGear.TierMakes(s, tier));
                 slot = ok[UnityEngine.Random.Range(0, ok.Length)];
             }
-            string instanceId = $"BOX-{slot}-{Guid.NewGuid():N}";
+            string instanceId = $"BOX-{slot}-{Guid.NewGuid():N}{Art.Gear.DemoGear.LookGen2}";   // a new drop: every set's look (TierLookFor)
             var (_, grants, primary, subs, ability, finisher) =
                 Art.Gear.GearRoller.RollItem(slot, tier, instanceId.GetHashCode(), weaponClass);
 

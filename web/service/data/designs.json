@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "exportedAt": "2026-11-18T08:31:51.8317800Z",
+  "exportedAt": "2026-11-30T03:18:58.6127270Z",
   "costs": { "random": 1, "targeted": 4 },
   "tiers": {
     "Diamond": [
@@ -59,7 +59,6 @@
       { "id": "phantom_blade", "name": "Phantom", "slot": "Weapon", "class": "Greatsword", "relic": { "id": "phantom_relic", "name": "Phantom Mark", "slot": "Relic", "signature": "phantom_reckoning" } },
       { "id": "prima_materia_bow", "name": "Aether Longbow", "slot": "Weapon", "class": "Bow", "relic": { "id": "prima_stone", "name": "Liquid Stone", "slot": "Relic", "signature": "prima_materia_art" } },
       { "id": "shadow_blade", "name": "Shadow", "slot": "Weapon", "class": "Greatsword", "relic": { "id": "shadow_relic", "name": "Shadow Seal", "slot": "Relic", "signature": "shadow_echo" } },
-      { "id": "void_ring", "name": "Void Signet", "slot": "Ring" },
       { "id": "zanmato_blade", "name": "Zanmato", "slot": "Weapon", "class": "Greatsword", "relic": { "id": "zanmato_saya", "name": "Zanmato Saya", "slot": "Relic", "signature": "crosscut" } }
     ]
   },
@@ -132,6 +131,7 @@
     "herald_greaves": 2,
     "herald_pauldrons": 2,
     "herald_tassets": 2,
+    "lapis_mantle": 2,
     "nocturne_belt": 2,
     "nocturne_boots": 2,
     "nocturne_cape": 1,
@@ -220,6 +220,7 @@
     "dagged_hood",
     "diamond_cloak",
     "hellspawn_cape",
+    "lapis_mantle",
     "nocturne_cape",
     "orichalc_coat",
     "peaked_hood",
@@ -284,6 +285,7 @@
     { "id": "hourglass_pack", "name": "Hourglass Pack", "slot": "Ring" },
     { "id": "ink_banner_pole", "name": "Ink Banner Pole", "slot": "Ring" },
     { "id": "ink_wrist_wraps", "name": "Ink Wrist Wraps", "slot": "Ring" },
+    { "id": "lapis_mantle", "name": "Lapis Mantle", "slot": "Back" },
     { "id": "linen_banner_pole", "name": "Linen Banner Pole", "slot": "Ring" },
     { "id": "linen_wrist_wraps", "name": "Linen Wrist Wraps", "slot": "Ring" },
     { "id": "navy_banner_pole", "name": "Navy Banner Pole", "slot": "Ring" },
@@ -308,6 +310,7 @@
     { "id": "tepes_cape", "name": "Tepes Cape", "slot": "Back" },
     { "id": "verdigris_arm", "name": "Verdigris Arm", "slot": "Ring" },
     { "id": "vial_harness", "name": "Vial Harness", "slot": "Ring" },
+    { "id": "void_ring", "name": "Void Signet", "slot": "Ring" },
     { "id": "wanderers_hood", "name": "Wanderer's Hood", "slot": "Back" },
     { "id": "war_panels", "name": "War Panels", "slot": "Back" },
     { "id": "wraith_cloak", "name": "Wraithguard Cloak", "slot": "Back" },

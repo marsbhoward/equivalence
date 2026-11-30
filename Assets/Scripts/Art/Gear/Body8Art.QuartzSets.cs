@@ -22,6 +22,7 @@ namespace Convergence.Art.Gear
             ["crossed_katanas"] = "q_katanas",
             ["peaked_hood"] = "q_peaked",
             ["dagged_hood"] = "q_dagged",
+            ["lapis_mantle"] = "q_lapis",
             // the older hooded pieces (their four-view art unchanged; these are their eight-direction bakes)
             ["black_hood"] = "q_blackhood",
             ["wanderers_hood"] = "q_wanderer",

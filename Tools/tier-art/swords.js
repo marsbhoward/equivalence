@@ -142,6 +142,35 @@ function wingwardSword() {
   return [b, grip, p, g];
 }
 
+// ---------------------------------------------------------------- SILVER IV: VARANGIAN (the user's picks, 2026-11-29:
+// each silhouette unlike every other tier weapon's - sword A, discs B with points, bow B)
+// pattern-welded steel: a herringbone of two tones down the blade's middle
+const weld = (r) => (x, y, m) => { const sp = spans(m).get(y); const t = (x - sp[0]) / Math.max(1, sp[1] - sp[0]);
+  if (x === sp[0]) return tone(r, 5); if (x === sp[1]) return tone(r, 2);
+  const cx = (sp[0] + sp[1]) / 2;
+  if (t > 0.2 && t < 0.8) return tone(r, (((x < cx ? x + y : y - x) % 4) + 4) % 4 < 2 ? 3 : 4);   // a herringbone
+  return tone(r, t < 0.5 ? 4 : 3); };
+
+function varangianSword() {
+  // a SEAX scaled up: the edge straight down the left, the back straight down the right, broken at a corner and running
+  // down to a clipped point at the edge side
+  const m = new Mask();
+  for (let y = 0; y <= 57; y++) {
+    const a = y < 3 ? 5 : 4, b = y < 22 ? Math.round(5 + 6 * y / 22) : 11;
+    for (let x = a; x <= b; x++) m.add(x, y);
+  }
+  const bl = WL(1).fill(m, weld(M.steel));
+  bl.over(rect(10, 24, 10, 55), tone(M.steel, 1));                 // a groove along the back
+  // a short, thick guard: narrower than any other set's, its brass end caps
+  const g = WL(3).fill(U(rect(4, 58, 11, 60), rect(5, 61, 10, 61)), plate(MW.iron));
+  g.over(rect(4, 58, 4, 60), tone(M.gold, 3)); g.over(rect(11, 58, 11, 60), tone(M.gold, 2));
+  const grip = WL(2).fill(GRIP(62), wrapSh(M.leatherDk, 3));
+  // a plain brass cap, as a seax's
+  const pm = U(rect(5, 74, 10, 75), ell(8, 76.4, 3, 2.2));
+  const p = WL(2).fill(pm, ball(M.gold, pm));
+  return [bl, grip, p, g];
+}
+
 const SWORDS = {
   hoplite: { name: 'Hoplite Xiphos', draw: hopliteSword, blurb: 'A leaf-shaped bronze blade, widest two thirds of the way down, on a short flared bar; a red grip ringed in bronze and a flat disc pommel.' },
   wayfarer: { name: "Wayfarer's Blade", draw: wayfarerSword, blurb: 'A plain iron blade with a squared tip and a fuller, a linen rag wound round its base with the tail hanging loose, a straight bar and a leather grip.' },
@@ -151,5 +180,6 @@ const SWORDS = {
   sentinel: { name: 'Sentinel Bastion', draw: sentinelSword, blurb: 'A broad ridged blade on a fan-winged guard of three lames a side, as the knees, with a navy boss, navy grip and a faceted pommel.' },
   sol: { name: 'Sol Gladius', draw: solSword, blurb: 'A bright blade in a gold langet that ends in a chevron; gold feathers fan from a sun disc at the guard, over a white grip in gold bands.' },
   cataphract: { name: 'Cataphract Spatha', draw: cataphractSword, blurb: 'A round-tipped spatha in a gold lamellar sleeve; the guard is a gold mask with closed eyes on a crimson bar; crimson grip, ring pommel.' },
+  varangian: { name: 'Varangian Seax', draw: varangianSword, blurb: 'A single-edged blade, straight along the edge, its back breaking at a corner down to a clipped point; a short thick guard with brass ends, a dark leather grip and a brass cap.' },
   wingward: { name: 'Wingward Blade', draw: wingwardSword, blurb: 'Two gold wings sweep up the blade from the guard, teal under the feathers; a teal fuller, a teal grip and a feather-tip pommel.' },
 };

@@ -20,6 +20,9 @@ const M = {
   crimson: ramp('#8a1a2a', { sheen: '#ff8a8a' }),
   teal: ramp('#2a6a68', { sheen: '#9fe8d8' }),
   fur: ramp('#6b543c', { sheen: '#e0c8a0', lift: 0.30 }),
+  jade: ramp('#3f8a6a', { sheen: '#c8f4dc', lift: 0.32 }),
+  lacquer: ramp('#3e3846', { sheen: '#a89eb8', lift: 0.32 }),
+  purple: ramp('#5e3a6e', { sheen: '#d8b0e8', lift: 0.30 }),
 };
 const L = d => new Layer(d);
 const farOf = l => { l.far = true; return l; };
@@ -227,14 +230,22 @@ const wayfarer = {
 // ================================================================ BRONZE III - MALACHITE SCALE
 // ================================================================ SILVER I - HAUBERK
 const hauberk = {
-  id: 'hauberk', tier: 'Silver', name: 'Hauberk', blurb: 'Steel mail from the coif down, a skullcap riveted over it, a blue surcoat split to the knee, steel knee caps and a long grey cloak on a chain.',
+  id: 'hauberk', tier: 'Silver', name: 'Hauberk', blurb: 'Steel mail under a flat-topped great helm with a brass cross over its eye slits, a blue surcoat split to the knee, steel knee caps and a long grey cloak on a chain.',
+  // the GREAT HELM (the user's pick of three, 2026-11-28; was a mail coif under a riveted skullcap): a flat-topped box
+  // over the whole head, the crown plate's seam near the top, eye slits under a brass cross centred on the turned face
+  // (x 20.5), breaths on the far cheek - the eight-direction helm's own front (views-silver.js HAUBERK_HELMS.great)
   Head() {
     const helm = L(DEPTH.helm);
-    const coif = ell(17.5, 13, 20, 18).clip(rect(-30, -30, 60, 34)).minus(poly([[7, 10], [34, 10], [34, 28], [7, 28]]));
-    helm.fill(coif, mail(M.steel));
-    helm.fill(ell(17.5, 7, 17.5, 11).clip(rect(-30, -30, 60, 5)), dome(M.steel, 14, 1, 18, 12));
-    helm.over(rect(-30, 4, 60, 5), (x, y) => tone(M.steelDk, y === 4 ? 4 : 2));
-    for (let x = 3; x <= 33; x += 6) rivet(helm, x, 4, M.steel);
+    const box = rect(-1, -4, 37, 30);
+    for (const [cx, cy, sx, sy] of [[-1, -4, 1, 1], [37, -4, -1, 1], [-1, 30, 1, -1], [37, 30, -1, -1]])
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 3 - i; j++) box.del(cx + sx * i, cy + sy * j);
+    helm.fill(box, cyl(M.steel, 17, 19));
+    helm.over(rect(0, -4, 36, -3), (x, y) => tone(M.steel, y === -4 ? 5 : 4));      // the flat top catching the light
+    helm.over(rect(-1, 0, 37, 0), tone(M.steel, 1));                                  // the crown plate's seam
+    helm.over(rect(7, 14, 34, 14), tone(M.gold, 3));                                  // the brass bar across
+    for (const [x0, x1] of [[8, 18], [23, 33]]) helm.over(rect(x0, 16, x1, 17), tone(M.steelDk, 0));   // the eye slits
+    helm.over(rect(20, 4, 21, 28), (x) => tone(M.gold, x === 20 ? 4 : 2));            // the brass upright
+    for (let y = 21; y <= 26; y++) for (let x = 25; x <= 32; x++) if ((x + y) % 3 === 0) helm.dot(x, y, tone(M.steelDk, 0));   // breaths
     return [helm];
   },
   Shoulders() {
@@ -480,36 +491,442 @@ const sentinel = {
   },
 };
 
+// ================================================================ SILVER IV - VARANGIAN (a mock, 2026-11-28)
+// Viking: a spectacle helm, a fur mantle over the shoulders, a mail byrnie with short sleeves over a red wool tunic,
+// a baldric, arm rings on leather bracers, a broad belt with a seax across the front, leg wraps and turnshoes. NO back
+// piece: it is worn under whichever cloak the player has (the user, 2026-11-28).
+// fur: shaggy, streaked down, the tips lit
+const furTex = (r, bias = 0) => (x, y, m) => {
+  const b = m.bbox(); const t = (x + 0.5 - b.x0) / b.w; const f = (t < 0.25 ? 1 : t > 0.72 ? -1 : 0) + bias;
+  const h = ((x * 7 + Math.floor((y + (x % 3)) / 3) * 13) % 5 + 5) % 5;
+  return tone(r, (h === 0 ? 1 : h === 4 ? 4 : 3) + f);
+};
+// a shaggy lower edge: drop texels off a mask's bottom in a jagged run
+function shag(m, seed = 0) {
+  const b = m.bbox(), bot = b.y0 + b.h - 1;
+  for (let x = b.x0; x < b.x0 + b.w; x++) { const cut = ((x * 5 + seed) % 3 + 3) % 3; for (let k = 0; k < cut; k++) m.del(x, bot - k); }
+  return m;
+}
+const varangian = {
+  id: 'varangian', tier: 'Silver', name: 'Varangian', blurb: 'A rounded steel helm banded in brass with a nasal and cheek plates, a wolf-fur mantle, a short-sleeved byrnie over a red tunic, silver arm rings, a seax across the belt and wrapped legs. Worn under any cloak.',
+  Head() {
+    // option E (the user, 2026-11-28): the cap in brass bands, a short nasal, a plate down each cheek; the face parts
+    // on their own layer, outlined thin (1): the helm's 4-texel outline swallowed the face round it
+    const helm = L(DEPTH.helm), face = L(DEPTH.helm + 0.1); face.outR = 1;
+    helm.fill(ell(17.5, 10, 19, 15).clip(rect(-30, -30, 60, 11)), dome(M.steel, 14, 2, 19, 14));
+    helm.over(rect(20, -5, 21, 10), (x) => tone(M.gold, x === 20 ? 4 : 2));
+    helm.over(rect(-30, 9, 60, 11), (x, y) => tone(M.gold, y === 9 ? 4 : y === 11 ? 1 : 3));
+    for (let x = 1; x <= 35; x += 5) rivet(helm, x, 10, M.gold);
+    face.fill(rect(20, 12, 21, 18), (x) => tone(M.gold, x === 20 ? 4 : 2));                     // the nasal
+    const cheeks = U(poly([[-2, 12], [7, 12], [8, 20], [5, 27], [0, 28], [-3, 22]]), poly([[33, 12], [39, 12], [40, 22], [37, 28], [33, 22]]));
+    face.fill(cheeks, grad(M.steel));
+    face.dot(3, 18, tone(M.gold, 4)); face.dot(36, 18, tone(M.gold, 4));
+    return [helm, face];
+  },
+  Shoulders() {
+    // a wolf pelt over each shoulder, its fur ragged at the edge; the near one reaches in toward the neck
+    return sides((S, l) => {
+      const cx = scx(S, 4.5);
+      const m = shag(U(ell(cx, 33, 8.5, 5.5), sideEll(S, 11, 30, 5, 3)), S === NEAR ? 0 : 1);
+      l.fill(m, furTex(M.fur, S === NEAR ? 0 : -1));
+      l.over(band(m, 1).clip(rect(-40, -40, 80, 31)), tone(M.fur, 4));
+      return l;
+    }, DEPTH.nearPauldron, DEPTH.farPauldron);
+  },
+  Torso() {
+    const t = L(DEPTH.torso);
+    t.fill(chestPoly(30, 61), mail(M.steel));
+    // the tunic's neck in red, its woven trim
+    t.fill(poly([[13, 29], [26, 29], [22, 35], [17, 35]]), (x, y) => tone(M.red, y === 29 ? 4 : 3));
+    t.over(rect(13, 28, 26, 28), (x) => tone(x % 2 ? M.linen : M.red, 4));
+    // the baldric: over the right shoulder (near, low columns) to the left hip, a silver fitting at the crossing
+    for (let i = 0; i <= 26; i++) { const x = 9 + Math.round(i * 21 / 26), y = 31 + i; for (let k = 0; k < 3; k++) t.dot(x + k, y, tone(M.leatherDk, k === 0 ? 4 : k === 2 ? 2 : 3)); }
+    t.fill(rect(18, 43, 21, 46), (x, y, m) => bevel(M.steel, 1, 3)(x, y, m));
+    // short mail sleeves to the upper arm, the red tunic sleeve below them to the bracer
+    const sleeves = sides((S, l) => {
+      l.fill(sideRect(S, -1, 31, 10, 41), mail(M.steel));
+      l.fill(sideRect(S, -1, 42, 10, 50), grad(M.red, S === NEAR ? 0 : -1));
+      return l;
+    }, DEPTH.nearSleeve, DEPTH.farSleeve);
+    return [t, ...sleeves];
+  },
+  Gloves() {
+    return sides((S, l) => {
+      // leather bracers from the elbow, two twisted silver arm rings, dark leather over the fist
+      l.fill(sideRect(S, -1, 50, 10, 61), cyl(M.leather, scx(S, 4.5), 6));
+      for (const y of [52, 56]) l.over(sideRect(S, -2, y, 11, y + 1), (x, yy) => tone(M.steel, (x + yy) % 2 ? 5 : 2));
+      l.fill(fist(S, 62, 69), cyl(M.leatherDk, scx(S, 4.5), 5.5));
+      return l;
+    }, DEPTH.nearGlove, DEPTH.farGlove);
+  },
+  Belt() {
+    const l = L(DEPTH.belt);
+    l.fill(rect(7, 56, 32, 61), (x, y) => tone(M.leatherDk, y === 56 ? 4 : y === 61 ? 2 : 3));
+    l.fill(ell(19.5, 58.5, 3, 3), dome(M.steel, 18.5, 57.5, 3, 3));                     // the round buckle
+    l.dot(19, 58, tone(M.steel, 1)); l.dot(20, 59, tone(M.steel, 1));
+    // the seax across the front under the belt: the sheath to the near side, the grip to the far, a silver chape
+    l.fill(rect(8, 62, 23, 64), (x, y) => tone(M.leatherDk, y === 62 ? 4 : y === 64 ? 2 : 3));
+    for (const x of [11, 17]) l.over(rect(x, 62, x, 64), tone(M.steel, 4));
+    l.fill(rect(6, 62, 7, 64), (x) => tone(M.steel, x === 6 ? 4 : 2));
+    l.fill(rect(24, 62, 25, 64), tone(M.steel, 3));
+    l.fill(rect(26, 62, 30, 64), (x, y) => tone(M.leather, y === 62 ? 4 : 2));
+    l.dot(31, 63, tone(M.steel, 4));
+    return [l];
+  },
+  Legs() {
+    const l = L(DEPTH.legs);
+    // the red tunic's skirt to above the knee, its woven hem; the byrnie's mail over it to mid-thigh; wool trousers below
+    for (const S of [NEAR, FAR]) { const cx = legC(S); l.fill(rect(cx - 5, 80, cx + 4, 94), cyl(M.wool, cx, 6, S === NEAR ? 0 : -1)); }
+    l.fill(poly([[6, 61], [33, 61], [35, 82], [4, 82]]), grad(M.red));
+    l.over(rect(4, 81, 35, 82), (x, y) => y === 81 ? tone((x % 4 < 2) ? M.linen : M.red, 4) : tone(M.red, 1));
+    l.fill(poly([[7, 61], [32, 61], [33, 73], [6, 73]]), mail(M.steel));
+    l.over(rect(6, 73, 33, 73), tone(M.steel, 1));
+    return [l];
+  },
+  Boots() {
+    return sides((S, l) => {
+      const cx = legC(S);
+      // leg wraps from the knee to the ankle, wound on a slant, a garter crossing them; soft turnshoes
+      l.fill(rect(cx - 4, 93, cx + 3, 113), (x, y) => ((y - x * 0.5) % 3 + 3) % 3 < 1 ? tone(M.linen, 1) : tone(M.linen, x < cx - 2 ? 4 : x > cx + 1 ? 2 : 3));
+      for (let y = 96; y <= 110; y += 7) { l.line(cx - 4, y, cx + 3, y + 4, tone(M.leatherDk, 3)); l.line(cx + 3, y, cx - 4, y + 4, tone(M.leatherDk, 2)); }
+      l.fill(rect(cx - 5, 113, cx + 4, 120), (x, y, m) => bevel(M.leather, 1, 3)(x, y, m));
+      l.over(rect(cx - 5, 113, cx + 4, 113), tone(M.leatherDk, 3));
+      return l;
+    }, DEPTH.boots, DEPTH.boots);
+  },
+};
+
+// ================================================================ SILVER V - MIRRORGUARD (Tang mirrorguard) (a mock, 2026-11-29)
+// Tang "bright-light" armour: a ribbed helm with a spike and a red horsehair plume, upswept wing flaps at the ears; a
+// lion's head on each shoulder (the arm comes out of its mouth); two round mirror plates on the chest, a red cord down
+// the middle; lamellar laced in red; a lion-faced belt plate; lamellar thigh panels over a jade silk robe; black
+// lacquered boots with steel shin plates. NO back piece (the user, 2026-11-29: no new cape unless its silhouette is new):
+// worn under any cloak. Name a placeholder (the user to choose).
+// lamellar: plates 2 wide and 4 tall in staggered rows, a shadow under each row, red lacing dots
+const lamTex = (r, bias = 0, lace = M.red) => (x, y, m) => {
+  const b = m.bbox(); const t = (x + 0.5 - b.x0) / b.w; const f = (t < 0.25 ? 1 : t > 0.72 ? -1 : 0) + bias;
+  const row = Math.floor(y / 4), ry = ((y % 4) + 4) % 4, off = row % 2, c = (((x + off) % 2) + 2) % 2;
+  if (ry === 3) return tone(r, Math.max(0, 1 + f));
+  if (ry === 1 && (((x + off * 2) % 4) + 4) % 4 === 0) return tone(lace, 3);
+  return tone(r, (c === 0 ? (ry === 0 ? 5 : 4) : 3) + f);
+};
+// a lion's face, gold: mane round it, eyes, nose, an open mouth (cx, cy its centre, k its size)
+function lionFace(l, cx, cy, k = 1, bias = 0) {
+  const mane = ell(cx, cy, 7.4 * k, 6.4 * k), face = ell(cx, cy - 0.3, 5.2 * k, 4.6 * k);
+  l.fill(mane, (x, y) => tone(M.goldDk, (((x * 3 + y * 5) % 4 + 4) % 4 === 0 ? 1 : 3) + bias));
+  l.fill(face, dome(M.gold, cx - 1.5, cy - 2, 6 * k, 5 * k, bias));
+  l.dot(Math.round(cx - 2 * k), Math.round(cy - 1.5 * k), tone(M.lacquer, 0)); l.dot(Math.round(cx + 2 * k) - 1, Math.round(cy - 1.5 * k), tone(M.lacquer, 0));
+  l.over(rect(Math.round(cx - 0.5), Math.round(cy - 0.5), Math.round(cx), Math.round(cy)), tone(M.goldDk, 1));          // the nose
+  l.over(rect(Math.round(cx - 2.5 * k), Math.round(cy + 2 * k), Math.round(cx + 2 * k), Math.round(cy + 2.6 * k)), tone(M.lacquer, 1));   // the mouth
+}
+const mirrorguard = {
+  id: 'mirrorguard', tier: 'Silver', name: 'Mirrorguard', blurb: 'Tang bright-light armour: a ribbed steel helm with a spike and a red horsehair plume and upswept wing flaps, a lion\'s head on each shoulder, two round mirror plates on the chest with a red cord down the middle, red-laced lamellar, a lion-faced belt plate, lamellar thigh panels over a jade silk robe and black lacquered boots. Worn under any cloak.',
+  Head() {
+    const back = L(DEPTH.helmBack), helm = L(DEPTH.helm), face = L(DEPTH.helm + 0.1); face.outR = 1;
+    // the plume: red horsehair from under the finial's cup, falling back (to the left) down the helm
+    // the bowl to the brow, ribbed: seams from the rim up to the crown
+    const bowl = ell(17.5, 9, 18.2, 13.5).clip(rect(-30, -30, 60, 10));
+    helm.fill(bowl, dome(M.steel, 14, 1, 18, 13));
+    for (const x0 of [4, 10, 17, 24, 30]) helm.line(x0, 9, 17 + (x0 - 17) * 0.35, -3, tone(M.steel, 1));
+    helm.over(rect(-30, 8, 60, 10), (x, y) => tone(M.gold, y === 8 ? 4 : y === 10 ? 1 : 3));     // the rim
+    // the finial: a gold cup, a steel stem, a gold knob
+    helm.fill(rect(15, -6, 20, -4), (x) => tone(M.gold, x < 17 ? 4 : 2));
+    helm.fill(rect(17, -11, 18, -7), (x) => tone(M.steel, x === 17 ? 5 : 2));
+    helm.fill(ell(17.5, -12, 1.8, 1.6), dome(M.gold, 17, -13, 2, 2));
+    // the plume: red horsehair from under the cup, falling back (to the left) over the bowl and past it
+    helm.fill(poly([[14, -6], [18, -6], [13, -1], [5, 3], [-1, 8], [-4, 6], [2, -1], [9, -5]]), (x, y) => tone(M.red, ((x * 3 + y) % 4 + 4) % 4 === 0 ? 1 : ((x + y * 2) % 5 === 0 ? 4 : 3)));
+    // the face parts, outlined thin: a gold point down the brow, the wing flaps at the ears sweeping up and out
+    face.fill(poly([[17.5, 10.5], [23.5, 10.5], [20.5, 13.5]]), (x) => tone(M.gold, x < 20 ? 4 : 2));
+    const flaps = U(poly([[-1, 10], [4, 10], [4, 21], [1, 25], [-2, 21], [-4, 13], [-8, 4], [-3, 8]]),
+                    poly([[33, 10], [38, 10], [43, 4], [40, 13], [38, 21], [36, 25], [33, 21]]));
+    face.fill(flaps, grad(M.steel));
+    face.over(band(flaps, 1).clip(rect(-40, -40, 80, 26)), (x, y) => tone(M.gold, y < 10 ? 4 : 2));
+    return [back, helm, face];
+  },
+  Shoulders() {
+    // a lion's head on each shoulder; the arm comes out of its mouth (no flap: its outline buried the sleeve)
+    return sides((S, l) => {
+      const cx = scx(S, 4.5), b = S === NEAR ? 0 : -1;
+      lionFace(l, cx, 33, 0.85, b);
+      return l;
+    }, DEPTH.nearPauldron, DEPTH.farPauldron);
+  },
+  Torso() {
+    const t = L(DEPTH.torso);
+    t.fill(chestPoly(30, 61), lamTex(M.steel));
+    // a high collar of black lacquer, edged in gold
+    t.fill(poly([[11, 27], [28, 27], [27, 31], [12, 31]]), (x, y) => y === 27 ? tone(M.gold, 4) : tone(M.lacquer, x < 15 ? 4 : 3));
+    // the two mirrors: polished steel rounds rimmed in gold
+    // (below the lions' outlines: the front art's chest between the arms is narrow)
+    for (const [cx, rx] of [[15.8, 3.2], [23.4, 3]]) {
+      const mm = ell(cx, 44.5, rx, 3.4);
+      t.fill(mm, dome(M.steel, cx - 1.2, 43.4, rx + 0.6, 3.8, 0.2));
+      t.over(band(mm, 1), (x, y) => tone(M.gold, y < 44.5 ? 4 : 2));
+      t.dot(Math.round(cx - 1.5), 43, tone(M.steel, 5));
+    }
+    // the red cord: down the middle from the collar to a knot under the mirrors, then round the body below them
+    t.fill(rect(19, 31, 20, 47), (x) => tone(M.red, x === 19 ? 4 : 2));
+    t.fill(ell(19.5, 49, 1.9, 1.5), dome(M.red, 19, 48.5, 2, 2));
+    t.fill(rect(8, 50, 31, 51), (x, y) => tone(M.red, y === 50 ? 4 : 2));
+    // jade silk sleeves from under the lions, flaring to the elbow
+    const sleeves = sides((S, l) => {
+      l.fill(sidePoly(S, [[-1, 36], [10, 36], [11, 50], [-2, 50]]), grad(M.jade, S === NEAR ? 0 : -1));
+      return l;
+    }, DEPTH.nearSleeve, DEPTH.farSleeve);
+    return [t, ...sleeves];
+  },
+  Gloves() {
+    return sides((S, l) => {
+      // lamellar vambraces from the elbow, a gold band at the top; black lacquer over the fist
+      l.fill(sideRect(S, -1, 51, 10, 61), lamTex(M.steel, S === NEAR ? 0 : -1));
+      l.over(sideRect(S, -1, 51, 10, 52), (x, y) => tone(M.gold, y === 51 ? 4 : 2));
+      l.fill(fist(S, 62, 69), cyl(M.lacquer, scx(S, 4.5), 5.5));
+      return l;
+    }, DEPTH.nearGlove, DEPTH.farGlove);
+  },
+  Belt() {
+    const l = L(DEPTH.belt);
+    // black lacquer with gold plaques, a gold lion's face at the front; a jade sash knotted at the far hip
+    l.fill(rect(7, 55, 32, 60), (x, y) => tone(M.lacquer, y === 55 ? 4 : y === 60 ? 2 : 3));
+    for (let x = 9; x <= 30; x += 4) l.fill(rect(x, 57, x + 1, 58), (xx) => tone(M.gold, xx === x ? 4 : 2));
+    lionFace(l, 19.5, 58.5, 0.62);
+    l.fill(poly([[25, 60], [29, 60], [29, 72], [27, 74], [25, 70]]), grad(M.jade, -1));
+    return [l];
+  },
+  Legs() {
+    const l = L(DEPTH.legs);
+    // the jade robe to the shin, a gold hem; the lamellar thigh panels over it, split at the middle, edged in gold
+    l.fill(poly([[6, 61], [33, 61], [35, 90], [4, 90]]), grad(M.jade));
+    l.over(rect(4, 89, 35, 90), (x, y) => tone(M.gold, y === 89 ? 4 : 2));
+    for (const pts of [[[6, 61], [19, 61], [19, 83], [4, 85]], [[20, 61], [33, 61], [35, 85], [20, 83]]]) {
+      const m = poly(pts);
+      l.fill(m, lamTex(M.steel));
+      l.over(band(m, 1).clip(rect(-40, 80, 80, 90)), tone(M.gold, 3));
+    }
+    return [l];
+  },
+  Boots() {
+    return sides((S, l) => {
+      const cx = legC(S);
+      // tall black lacquered boots, a gold band at the top, a steel plate down the shin
+      l.fill(rect(cx - 5, 90, cx + 4, 120), cyl(M.lacquer, cx, 6, S === NEAR ? 0 : -1));
+      l.over(rect(cx - 5, 90, cx + 4, 91), (x, y) => tone(M.gold, y === 90 ? 4 : 2));
+      l.fill(rect(cx - 3, 93, cx + 2, 109), dome(M.steel, cx - 1.5, 97, 4, 9));
+      l.over(rect(cx - 3, 109, cx + 2, 109), tone(M.steel, 1));
+      return l;
+    }, DEPTH.boots, DEPTH.boots);
+  },
+};
+
+// ---------------------------------------------------------------- the user, 2026-11-29: A (mirrorguard) carries on; two
+// ancient JAPANESE options in place of the Han and Ming ones. Each its own silhouette; none has a back piece.
+// a thick stroke through points, stamped as discs of radius rr(t) (wkit.js stroke, which the armour bake does not load)
+function strokeA(pts, rr) {
+  const m = new Mask(); const n = pts.length;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1]; const steps = Math.max(1, Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 3));
+    for (let k = 0; k <= steps; k++) { const t = (i + k / steps) / (n - 1); const r = typeof rr === 'function' ? rr(t) : rr; m.union(ell(x0 + (x1 - x0) * k / steps, y0 + (y1 - y0) * k / steps, r, r)); }
+  }
+  return m;
+}
+// odoshi: rows of small plates (4 tall) laced top to bottom - a lace every third column, a lit top row, a dark bottom row
+const odoshi = (plate, lace, bias = 0) => (x, y, m) => {
+  const b = m.bbox(); const t = (x + 0.5 - b.x0) / b.w; const f = (t < 0.25 ? 1 : t > 0.72 ? -1 : 0) + bias;
+  const ry = ((y % 4) + 4) % 4;
+  if (ry === 3) return tone(plate, Math.max(0, 1 + f));
+  if ((((x - b.x0) % 3) + 3) % 3 === 1) return tone(lace, (ry === 0 ? 4 : 3) + Math.min(0, f));
+  return tone(plate, (ry === 0 ? 5 : 3) + f);
+};
+// B (DAIMYO): O-YOROI - a riveted helm with tall gold blade-horns, turned-back wings and a flared neck guard; huge flat
+// shoulder boards; steel plates laced in indigo; a stencilled leather panel on the chest; big skirt panels; splinted
+// shin guards and fur boots
+const daimyo = {
+  id: 'daimyo', tier: 'Silver', name: 'Daimyo', blurb: 'A riveted helm with tall gold blade-horns, turned-back wings and a flared neck guard; huge flat shoulder boards; steel plates laced in indigo with a stencilled leather panel on the chest; big skirt panels; splinted shin guards and fur boots.',
+  Head() {
+    const back = L(DEPTH.helmBack), helm = L(DEPTH.helm), face = L(DEPTH.helm + 0.1); face.outR = 1;
+    // the neck guard: three laced lames flaring out from the rim (behind the head: it shows at the sides)
+    back.fill(poly([[-1, 8], [38, 8], [44, 25], [-7, 25]]), odoshi(M.steel, M.navy));
+    // the bowl, its rows of rivets; a gold rim
+    const bowl = ell(17.5, 9, 18.5, 13.5).clip(rect(-30, -30, 60, 9));
+    helm.fill(bowl, dome(M.steel, 14, 1, 18, 13));
+    for (let y = -2; y <= 6; y += 4) for (let x = 2; x <= 34; x += 3) if (bowl.has(x, y)) helm.dot(x, y, tone(M.steel, 5));
+    helm.over(rect(-30, 8, 60, 9), (x, y) => tone(M.gold, y === 8 ? 4 : 2));
+    // the blade-horns: two flat gold blades rising from a plate on the brow, curving out
+    const horns = U(strokeA([[19, 6], [15, -2], [10, -10], [7, -16]], t => 1.4 - 0.5 * t), strokeA([[22, 6], [26, -2], [31, -10], [34, -16]], t => 1.4 - 0.5 * t));
+    helm.fill(horns, (x, y) => tone(M.gold, x < 20.5 ? 4 : 3));
+    helm.fill(rect(18, 3, 23, 7), (x, y, m) => bevel(M.gold, 1, 3)(x, y, m));
+    // the turned-back wings at each side of the brow, outlined thin
+    const wings = U(poly([[-2, 8], [4, 8], [4, 16], [-4, 14]]), poly([[34, 8], [40, 8], [42, 14], [34, 16]]));
+    face.fill(wings, odoshi(M.steel, M.navy));
+    face.over(band(wings, 1), tone(M.gold, 3));
+    return [back, helm, face];
+  },
+  Shoulders() {
+    // the great shoulder boards: flat, laced, hanging well out from the arm
+    return sides((S, l) => {
+      const m = sideRect(S, -5, 30, 8, 52);
+      l.fill(m, odoshi(M.steel, M.navy, S === NEAR ? 0 : -1));
+      l.over(sideRect(S, -5, 30, 8, 31), tone(M.lacquer, 3));
+      return l;
+    }, DEPTH.nearPauldron, DEPTH.farPauldron);
+  },
+  Torso() {
+    const t = L(DEPTH.torso);
+    t.fill(chestPoly(30, 61), odoshi(M.steel, M.navy));
+    t.fill(rect(11, 29, 28, 33), (x, y) => y === 29 ? tone(M.gold, 4) : tone(M.lacquer, x < 15 ? 4 : 3));    // the breastplate's top
+    // the stencilled leather panel: a lattice of small diamonds
+    t.fill(rect(12, 35, 27, 50), (x, y) => (((x + y) % 4 + 4) % 4 === 0 || ((x - y) % 4 + 4) % 4 === 0) ? tone(M.navy, 3) : tone(M.linen, x < 15 ? 4 : 3));
+    t.over(U(rect(12, 35, 27, 35), rect(12, 50, 27, 50)), tone(M.leatherDk, 2));
+    const sleeves = sides((S, l) => { l.fill(sideRect(S, -1, 31, 10, 50), grad(M.navy, S === NEAR ? 0 : -1)); return l; }, DEPTH.nearSleeve, DEPTH.farSleeve);
+    return [t, ...sleeves];
+  },
+  Gloves() {
+    return sides((S, l) => {
+      l.fill(sideRect(S, -1, 50, 10, 61), grad(M.navy, S === NEAR ? 0 : -1));
+      for (const y of [51, 55, 58]) l.over(sideRect(S, 1, y, 8, y + 2), (x, yy) => tone(M.steel, yy === y ? 5 : 3));   // the splints
+      l.fill(fist(S, 62, 69), cyl(M.lacquer, scx(S, 4.5), 5.5));
+      return l;
+    }, DEPTH.nearGlove, DEPTH.farGlove);
+  },
+  Belt() {
+    const l = L(DEPTH.belt);
+    // a white cord sash, knotted at the front
+    l.fill(rect(7, 57, 32, 59), (x, y) => tone(M.white, y === 57 ? 4 : 2));
+    l.fill(U(ell(20, 58, 2.2, 1.8), poly([[19, 59], [21, 59], [20, 65], [18, 64]]), poly([[21, 59], [23, 59], [24, 64], [22, 65]])), (x, y) => tone(M.white, x < 20 ? 4 : 3));
+    return [l];
+  },
+  Legs() {
+    const l = L(DEPTH.legs);
+    // indigo trousers under three big laced skirt panels, a gap between each
+    for (const S of [NEAR, FAR]) { const cx = legC(S); l.fill(rect(cx - 5, 80, cx + 4, 93), cyl(M.navy, cx, 6, S === NEAR ? 0 : -1)); }
+    for (const [x0, x1, d] of [[4, 13, -1], [14, 25, 0], [26, 35, 1]]) {
+      const m = poly([[x0 + 1 + d, 61], [x1 - 1 + d, 61], [x1 + d * 2, 84], [x0 + d * 2, 84]]);
+      l.fill(m, odoshi(M.steel, M.navy));
+      l.over(rect(x0 - 2, 84, x1 + 2, 84), tone(M.lacquer, 2));
+    }
+    return [l];
+  },
+  Boots() {
+    return sides((S, l) => {
+      const cx = legC(S);
+      l.fill(rect(cx - 4, 92, cx + 3, 112), grad(M.navy));
+      l.fill(rect(cx - 3, 93, cx + 2, 110), (x) => tone(M.steel, x % 2 ? 4 : 2));            // the splints
+      l.over(rect(cx - 3, 93, cx + 2, 93), tone(M.gold, 3));
+      l.fill(rect(cx - 5, 112, cx + 4, 120), furTex(M.fur));                                 // fur boots
+      return l;
+    }, DEPTH.boots, DEPTH.boots);
+  },
+};
+// C (RONIN): TOSEI-GUSOKU - a tall helm whose peak sweeps back, a round gold crest at the brow; an iron half-mask with a laced
+// throat guard; small curved shoulder plates; a riveted steel cuirass laced in purple; mail sleeves; short skirt
+// panels over thigh guards; splinted shins and straw sandals
+const ronin = {
+  id: 'ronin', tier: 'Silver', name: 'Ronin', blurb: 'A tall helm whose peak sweeps back with a round gold crest at the brow, an iron half-mask, small curved shoulder plates, a riveted steel cuirass laced in purple, mail sleeves, short skirt panels over thigh guards, splinted shins and straw sandals.',
+  Head() {
+    const back = L(DEPTH.helmBack), helm = L(DEPTH.helm), face = L(DEPTH.helm + 0.1); face.outR = 1;
+    // a close neck guard at the sides
+    back.fill(poly([[-2, 8], [38, 8], [40, 22], [-4, 22]]), odoshi(M.lacquer, M.purple));
+    // the tall bowl, its peak swept back (to the left), a seam up its front
+    const shell = U(ell(17.5, 9, 18.5, 12).clip(rect(-30, -30, 60, 9)), poly([[1, 4], [27, 2], [23, -3], [14, -8], [4, -12], [-3, -12], [-1, -5]]));
+    helm.fill(shell, dome(M.steel, 12, -4, 18, 16));
+    helm.line(24, 7, 14, -7, tone(M.steel, 1)); helm.line(14, -7, -1, -11, tone(M.steel, 1));
+    helm.over(rect(-30, 8, 60, 9), (x, y) => tone(M.gold, y === 8 ? 4 : 2));
+    const crest = ell(20.5, 3.5, 2.6, 2.6);
+    helm.fill(crest, dome(M.gold, 19.8, 2.8, 2.8, 2.8)); helm.over(ell(20.5, 3.5, 1, 1), tone(M.goldDk, 1));
+    // the half-mask below the eyes, a nose, and the throat guard hanging from it - outlined thin
+    const mask = poly([[6, 23], [35, 23], [34, 27], [27, 29], [14, 29], [7, 27]]);
+    face.fill(mask, grad(M.steelDk));
+    face.fill(rect(20, 20, 21, 23), (x) => tone(M.steelDk, x === 20 ? 5 : 3));
+    face.over(rect(14, 26, 27, 26), tone(M.lacquer, 1));                        // the mouth's slit
+    face.fill(rect(11, 29, 30, 33), odoshi(M.lacquer, M.purple));
+    return [back, helm, face];
+  },
+  Shoulders() {
+    return sides((S, l) => {
+      const cx = scx(S, 4.5), m = U(ell(cx, 32.5, 7, 4), sideRect(S, -2, 32, 10, 37));
+      l.fill(m, odoshi(M.steel, M.purple, S === NEAR ? 0 : -1));
+      return l;
+    }, DEPTH.nearPauldron, DEPTH.farPauldron);
+  },
+  Torso() {
+    const t = L(DEPTH.torso);
+    // smooth steel plates riveted across (no lacing on the front), purple lacing at the sides
+    t.fill(chestPoly(30, 61), (x, y) => { const ry = ((y - 30) % 5 + 5) % 5; if (ry === 4) return tone(M.steel, 1); if (ry === 1 && x % 4 === 1) return tone(M.steelDk, 2); return tone(M.steel, x < 12 ? 4 : x > 27 ? 2 : 3); });
+    for (const x of [8, 9, 30, 31]) t.over(rect(x, 31, x, 60), (xx, y) => ((y % 3) ? tone(M.purple, 3) : tone(M.purple, 1)));
+    const mon = ell(19.5, 40, 3.4, 3.4);                                         // a gold crest
+    t.fill(mon, dome(M.gold, 18.5, 39, 3.6, 3.6)); t.over(ell(19.5, 40, 2.2, 2.2).minus(ell(19.5, 40, 1.2, 1.2)), tone(M.goldDk, 1));
+    const sleeves = sides((S, l) => { l.fill(sideRect(S, -1, 34, 10, 50), mail(M.steel)); return l; }, DEPTH.nearSleeve, DEPTH.farSleeve);
+    return [t, ...sleeves];
+  },
+  Gloves() {
+    return sides((S, l) => {
+      l.fill(sideRect(S, -1, 50, 10, 61), grad(M.purple, S === NEAR ? 0 : -1));
+      l.fill(sideRect(S, 2, 50, 7, 60), (x) => tone(M.steel, x % 2 ? 4 : 2));
+      l.fill(fist(S, 62, 69), cyl(M.lacquer, scx(S, 4.5), 5.5));
+      return l;
+    }, DEPTH.nearGlove, DEPTH.farGlove);
+  },
+  Belt() {
+    const l = L(DEPTH.belt);
+    l.fill(rect(7, 56, 32, 59), (x, y) => tone(M.purple, y === 56 ? 4 : y === 59 ? 1 : 3));
+    return [l];
+  },
+  Legs() {
+    const l = L(DEPTH.legs);
+    // the thigh guards (small plates on cloth) under seven short laced skirt panels
+    for (const S of [NEAR, FAR]) { const cx = legC(S); l.fill(rect(cx - 5, 70, cx + 4, 92), (x, y) => ((y % 3) === 0 ? tone(M.lacquer, 1) : tone(M.lacquer, x < cx - 2 ? 4 : 3))); }
+    for (let i = 0; i < 7; i++) {
+      const x0 = 5 + i * 4, m = poly([[x0, 61], [x0 + 3, 61], [x0 + 3 + (i - 3) * 0.4, 76], [x0 + (i - 3) * 0.4, 76]]);
+      l.fill(m, odoshi(M.steel, M.purple));
+    }
+    return [l];
+  },
+  Boots() {
+    return sides((S, l) => {
+      const cx = legC(S);
+      l.fill(rect(cx - 4, 93, cx + 3, 113), (x) => tone(M.steel, x % 2 ? 4 : 2));
+      l.over(rect(cx - 4, 93, cx + 3, 94), tone(M.purple, 3));
+      l.fill(rect(cx - 5, 114, cx + 4, 118), (x) => tone(M.wool, x < cx - 2 ? 4 : 3));   // the split-toe socks
+      l.fill(rect(cx - 5, 119, cx + 4, 120), (x) => tone(M.linen, x % 2 ? 4 : 2));    // straw sandals
+      l.line(cx - 4, 114, cx, 117, tone(M.linen, 2));
+      return l;
+    }, DEPTH.boots, DEPTH.boots);
+  },
+};
+
+// SOL'S GALEA front-art helpers (the 3D is views-gold.js SOL_HELMS: column = x + 20.5, row = 136 - y on the turned head)
+const scarFront = (...layers) => {
+  for (let i = 0; i <= 60; i++) { const t = i / 60, x = 22 + 14.5 * t, y = 7 + 23 * t, X = Math.round(x), Y0 = Math.round(y);   // the 3D's SCAR, (1.5,129)-(16,106)
+    for (const l of layers) if (l.c.has(K(X, Y0))) { l.set(X, Y0, tone(M.goldDk, 0)); if (l.c.has(K(X - 1, Y0))) l.set(X - 1, Y0, tone(M.gold, 5)); } }
+};
+const frontBowl = (helm, back, browWide = true) => {
+  back.fill(poly([[-2, 10], [37, 10], [39, 21], [-4, 21]]), dome(M.gold, 14, 12, 26, 14));                    // the neck guard, a lip at the back
+  helm.fill(ell(17.5, 9, 18.5, 14).clip(rect(-30, -30, 60, 9)), dome(M.gold, 14, 1, 19, 14));
+  for (let x = 2; x <= 34; x += 6) helm.dot(x, 6, tone(M.gold, 2));                                          // rivets
+  if (browWide) helm.fill(rect(-2, 9, 37, 11), (x, y) => tone(M.gold, y === 9 ? 5 : y === 11 ? 1 : 3));        // the brow ridge
+};
+// the cheek guards from |x| > x3 on the turned head: the near one to column 20.5 - x3, the far one from 20.5 + x3 (the 3D's
+// solCheeks), each clear of its eye
+const frontCheeks = (face, x3 = 11.8, bottom = 29) => {
+  const n1 = Math.round(20.5 - x3) - 1, f0 = Math.round(20.5 + x3) + 1;
+  const m = U(poly([[-2, 11], [n1, 11], [n1, 18], [n1 - 1, 24], [5, bottom], [0, bottom - 2], [-2, 20]]),
+              poly([[f0, 11], [39, 11], [39, 20], [37, bottom - 2], [34, bottom], [f0, 24]]));
+  face.fill(m, dome(M.gold, 10, 14, 26, 14)); face.over(band(m, 1), tone(M.gold, 4));
+  face.dot(4, 18, tone(M.gold, 5)); face.dot(36, 18, tone(M.gold, 5));
+};
+
 // ================================================================ GOLD I - SOL
 const sol = {
-  id: 'sol', tier: 'Gold', name: 'Sol', blurb: 'Gilded plate and white cloth: a Corinthian helm in gold with the eyes showing through, a pointed nasal and cheek guards, crested with gold feathers on a stem; tiered gold-and-white pauldrons, a gold disc at the sash, a white tabard edged in gold, and a white cape.',
+  id: 'sol', tier: 'Gold', name: 'Sol', blurb: 'Gilded plate and white cloth: a gold Roman galea with a brow ridge, broad cheek guards and a crest of gold feathers front to back, a battle scar across the far eye; tiered gold-and-white pauldrons, a gold disc at the sash, a white tabard edged in gold, and a white cape.',
   Head() {
-    const back = L(DEPTH.helmBack), helm = L(DEPTH.helm), eyes = L(DEPTH.helm + 0.05);
-    eyes.outline = false;
-    const fx = 20.5;   // the face's centre on the turned head
-    for (const deg of [-24, -12, 0, 12, 24]) {
-      const a = deg * Math.PI / 180, len = 11 - Math.abs(deg) * 0.1, bx = 19.5, by = -8;
-      feather(back, bx + Math.sin(a) * len, by - Math.cos(a) * len, 2.4, len, deg, M.gold);
-    }
-    back.fill(rect(18, -9, 21, -1), (x) => tone(M.goldDk, x < 19 ? 4 : 2));
-    // a size down from round 3, and turned with the head: the near side wider than the far
-    const shell = U(ell(18.5, 10, 18, 13.5).clip(rect(-30, -30, 60, 12)),
-      poly([[-2, 8], [37, 8], [37.5, 19], [35, 27], [26, 34], [23, 24], [18, 24], [15, 34], [0, 27], [-2.5, 19]]));
-    // rectangular slits, as in the reference (a cross-cut through the far one) - the wearer's
-    // eyes show through them
-    const holes = U(rect(8, 15, 18, 20), rect(24, 15, 32, 20), rect(29, 12, 29, 23));
-    shell.minus(holes);
-    helm.fill(shell, dome(M.gold, 15, 8, 20, 20));
-    helm.over(band(shell, 1).clip(rect(-40, 22, 80, 40)), tone(M.gold, 4));
-    helm.line(-1, 9, fx - 0.5, 2, tone(M.gold, 5)); helm.line(-1, 10, fx - 0.5, 3, tone(M.gold, 2));
-    helm.line(fx + 0.5, 2, 36, 9, tone(M.gold, 4)); helm.line(fx + 0.5, 3, 36, 10, tone(M.gold, 1));
-    helm.line(fx - 0.5, 3, fx - 0.5, 23, tone(M.gold, 5)); helm.line(fx + 0.5, 3, fx + 0.5, 23, tone(M.gold, 2));
-    for (const [x, y] of [[5, 4], [11, 1], [26, 2], [31, 6], [2, 21], [5, 25], [33, 20], [32, 25], [9, 9], [28, 10], [12, 28], [27, 29]]) helm.dot(x, y, tone(M.gold, 2));
-    // the wearer's eyes, seen through the openings
-    for (let y = 16; y <= 20; y++) for (const [x0, x1] of [[11, 16], [26, 30]]) for (let x = x0; x <= x1; x++) {
-      const ch = BODY_ROWS[y][x]; if (ch !== '.') eyes.set(x, y, scale(BODY_PAL[ch], 0.42));   // in the helm's shadow
-    }
-    return [back, helm, eyes];
+    // the GALEA (the user's pick, 2026-11-29, from the Roman mock): drawn from the 3D's own coordinates (views-gold.js
+    // SOL_HELMS.galea; column = x + 20.5, row = 136 - y) so every detail lands in every direction; the battle scar runs
+    // across the far eye through the bowl and the cheek guard
+    const back = L(DEPTH.helmBack), helm = L(DEPTH.helm), face = L(DEPTH.helm + 0.1); face.outR = 1;
+    for (const [dx, h] of [[-2, 9], [0, 13], [2, 9]]) feather(back, 17.5 + dx * 0.6, -4 - h * 0.55, 1.6, h * 0.55, dx * 2, M.gold);   // the crest end-on: a narrow column
+    back.fill(rect(16, -5, 19, -3), (x) => tone(M.goldDk, x < 17 ? 4 : 2));
+    frontBowl(helm, back); frontCheeks(face); scarFront(helm, face);
+    return [back, helm, face];
   },
   Shoulders() {
     return sides((S, l) => {
@@ -881,7 +1298,7 @@ const athanor = {
   },
 };
 
-const SETS = [hoplite, wayfarer, athanor, hauberk, kettle, sentinel, sol, cataphract, wingward];
+const SETS = [hoplite, wayfarer, athanor, hauberk, kettle, sentinel, varangian, mirrorguard, daimyo, ronin, sol, cataphract, wingward];
 const ROUND = {
   hoplite: { state: 'kept', note: 'Kept.' },
   wayfarer: { state: 'kept', note: 'Kept.' },
@@ -889,6 +1306,8 @@ const ROUND = {
   hauberk: { state: 'kept', note: 'Kept.' },
   kettle: { state: 'kept', note: 'Kept.' },
   sentinel: { state: 'kept', note: 'Kept.' },
+  varangian: { state: 'reworked', note: 'New: Viking, no back piece.' },
+  mirrorguard: { state: 'reworked', note: 'New: Tang bright-light armour, no back piece (mock).' },
   sol: { state: 'reworked', note: 'Each cheek guard tapers to its own point either side of the gap; the nasal ends flat, with no point.' },
   cataphract: { state: 'kept', note: 'Kept.' },
   wingward: { state: 'kept', note: 'Kept.' },

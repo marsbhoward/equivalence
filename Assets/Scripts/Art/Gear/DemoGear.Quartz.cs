@@ -59,6 +59,8 @@ namespace Convergence.Art.Gear
                 if (rigid != null) rigid.CapeSwingScale = 0f;
             Draft("peaked_hood", "Peaked Hood", "q_peaked", Ch("Cloth", DyeMaterial.Cloth, "#486321"));
             Draft("dagged_hood", "Dagged Hood", "q_dagged", Ch("Cloth", DyeMaterial.Cloth, "#B08434"));
+            // the one-shoulder cloak with a high collar (2026-11-27, the user's reference): its gold is a channel of its own
+            Draft("lapis_mantle", "Lapis Mantle", "q_lapis", Ch("Cloth", DyeMaterial.Cloth, "#314C7E"), Ch("Trim", DyeMaterial.Metal, "#C49A3A"));
         }
 
         /// <summary>A baked set's BACK view as one Back layer: every piece's back view, the nearest texel winning,

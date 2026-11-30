@@ -21,7 +21,7 @@ const perLeg = set => {
 };
 const LEGS = {
   hoplite: tasset, hauberk: tasset, sol: tasset, cataphract: tasset, wingward: tasset,
-  kettle: perLeg, sentinel: perLeg,
+  kettle: perLeg, sentinel: perLeg, mirrorguard: tasset,
   wayfarer: () => {
     const n = L(DEPTH.legs), f = L(DEPTH.legs);
     n.fill(poly([[7, 61], [19, 61], [19, 82], [6, 80]]), quilt(M.linen, 4));
@@ -40,12 +40,32 @@ const LEGS = {
     return [{ rig: 'LegsBack', frame: 'legBack', layers: [legs[0]] }, { rig: 'LegsFront', frame: 'legFront', layers: [legs[1]] },
             { rig: 'Tasset', frame: 'torso', layers: [...thighs, apron] }];
   },
+  // the tunic and mail skirt ride the torso; the wool trousers each leg, drawn up under the skirt so a stride shows no gap
+  varangian: set => {
+    const skirt = L(DEPTH.legs);
+    for (const [k, c] of set.Legs()[0].c) if (KY(k) <= 82) skirt.c.set(k, c);
+    const legs = [NEAR, FAR].map(S => { const l = L(DEPTH.legs), cx = legC(S); l.fill(rect(cx - 5, 64, cx + 4, 94), cyl(M.wool, cx, 6, S === NEAR ? 0 : -1)); return l; });
+    return [{ rig: 'LegsBack', frame: 'legBack', layers: [legs[0]] }, { rig: 'LegsFront', frame: 'legFront', layers: [legs[1]] },
+            { rig: 'Tasset', frame: 'torso', layers: [skirt] }];
+  },
+  // Daimyo and Ronin: the laced skirt panels ride the torso; what is under them (trousers, thigh guards) each
+  // leg, drawn up under the panels as the Varangian's trousers
+  daimyo: set => skirtOver(set, 84, (l, S, cx) => l.fill(rect(cx - 5, 64, cx + 4, 93), cyl(M.navy, cx, 6, S === NEAR ? 0 : -1))),
+  ronin: set => skirtOver(set, 76, (l, S, cx) => l.fill(rect(cx - 5, 64, cx + 4, 92), (x, y) => ((y % 3) === 0 ? tone(M.lacquer, 1) : tone(M.lacquer, x < cx - 2 ? 4 : 3)))),
 };
+function skirtOver(set, lastRow, drawLeg) {
+  const skirt = L(DEPTH.legs);
+  for (const [k, c] of set.Legs()[0].c) if (KY(k) <= lastRow) skirt.c.set(k, c);
+  const legs = [NEAR, FAR].map(S => { const l = L(DEPTH.legs); drawLeg(l, S, legC(S)); return l; });
+  return [{ rig: 'LegsBack', frame: 'legBack', layers: [legs[0]] }, { rig: 'LegsFront', frame: 'legFront', layers: [legs[1]] },
+          { rig: 'Tasset', frame: 'torso', layers: [skirt] }];
+}
 
 // which rig layer each of a slot's mock layers becomes
 const isSleeve = l => l.depth === DEPTH.nearSleeve || l.depth === DEPTH.farSleeve;
 function pieces(set, slot) {
   let ls = set[slot] ? (slot === 'Legs' ? null : set[slot]()) : null;
+  if (!set[slot]) return [];   // Varangian has no back (worn under any cloak)
   // SLEEVES go with the gloves: the rig has no sleeve layer, and a torso's arm layer would be the
   // gloves' own (one sprite each) - so Hauberk's mail sleeves are its gloves' upper half
   if (slot === 'Torso') ls = ls.filter(l => !isSleeve(l));
@@ -162,18 +182,19 @@ const BACKS = {
     return [helm];
   },
   // the crest of feathers, and a smooth gold bowl to the nape, its rim lit
+  // the galea from behind (the user's pick, 2026-11-29): the crest end-on, the riveted bowl, the neck guard's lip at the
+  // nape, the cheek guards' edges at the sides - no scar (it is on the face side) and no face
   sol: () => {
     const back = L(DEPTH.helmBack), helm = L(DEPTH.helm);
-    for (const deg of [-24, -12, 0, 12, 24]) {
-      const a = deg * Math.PI / 180, len = 11 - Math.abs(deg) * 0.1, bx = 17.5, by = -8;
-      feather(back, bx + Math.sin(a) * len, by - Math.cos(a) * len, 2.4, len, deg, M.gold);
-    }
-    back.fill(rect(16, -9, 19, -1), (x) => tone(M.goldDk, x < 17 ? 4 : 2));
-    const bowl = U(ell(17.5, 10, 18, 13.5).clip(rect(-30, -30, 60, 12)),
-                   poly([[-0.5, 12], [35.5, 12], [36, 22], [38, 27], [-3, 27], [-1, 22]]));
-    helm.fill(bowl, dome(M.gold, 15, 6, 21, 21));
-    helm.over(band(bowl, 1).clip(rect(-40, 22, 80, 40)), tone(M.gold, 4));
-    for (const [x, y] of [[6, 4], [12, 1], [24, 2], [30, 6], [4, 18], [31, 18]]) helm.dot(x, y, tone(M.gold, 2));
+    for (const [dx, h] of [[-2, 9], [0, 13], [2, 9]]) feather(back, 17.5 + dx * 0.6, -4 - h * 0.55, 1.6, h * 0.55, dx * 2, M.gold);
+    back.fill(rect(16, -5, 19, -3), (x) => tone(M.goldDk, x < 17 ? 4 : 2));
+    const bowl = ell(17.5, 9, 18.5, 14).clip(rect(-30, -30, 60, 9));
+    const neck = poly([[-2, 9], [37, 9], [39, 21], [-4, 21]]);
+    helm.fill(U(bowl, neck), dome(M.gold, 14, 4, 22, 18));
+    helm.over(rect(-30, 9, 60, 9), tone(M.gold, 2));                                    // the seam where the neck guard begins
+    helm.over(rect(-30, 20, 60, 21), (x, y) => tone(M.gold, y === 20 ? 5 : 3));         // its lip, catching the light
+    for (let x = 2; x <= 34; x += 6) helm.dot(x, 6, tone(M.gold, 2));
+    helm.fill(U(rect(-3, 21, 0, 27), rect(35, 21, 38, 27)), (x) => tone(M.gold, x < 0 || x > 36 ? 3 : 2));   // the cheek guards' edges
     return [back, helm];
   },
   // the hood's back, falling to the shoulders, a seam down its middle
@@ -235,8 +256,12 @@ const SLOT_NAMES = {
   athanor: { Head: 'Goggled Cap', Shoulders: 'Spaulders', Torso: 'Apron Bib', Gloves: 'Gauntlets', Belt: 'Vial Belt', Legs: 'Apron', Boots: 'Capped Boots', Back: 'Pack' },
   hauberk: { Head: 'Coif', Shoulders: 'Spaulders', Torso: 'Surcoat', Gloves: 'Mail Sleeves', Belt: 'Belt', Legs: 'Skirt', Boots: 'Chausses', Back: 'Cloak' },
   kettle: { Head: 'Hat', Shoulders: 'Spaulders', Torso: 'Brigandine', Gloves: 'Half Gauntlets', Belt: 'Dagger Belt', Legs: 'Hose', Boots: 'Riding Boots', Back: 'Capelet' },
+  varangian: { Head: 'Helm', Shoulders: 'Fur Mantle', Torso: 'Byrnie', Gloves: 'Bracers', Belt: 'Seax Belt', Legs: 'Skirt', Boots: 'Leg Wraps' },
+  mirrorguard: { Head: 'Helm', Shoulders: 'Lion Pauldrons', Torso: 'Mirror Armour', Gloves: 'Vambraces', Belt: 'Lion Belt', Legs: 'Robe', Boots: 'Boots' },
+  daimyo: { Head: 'Kabuto', Shoulders: 'Sode', Torso: 'Do', Gloves: 'Kote', Belt: 'Sash', Legs: 'Kusazuri', Boots: 'Suneate' },
+  ronin: { Head: 'Kabuto', Shoulders: 'Sode', Torso: 'Do', Gloves: 'Kote', Belt: 'Sash', Legs: 'Kusazuri', Boots: 'Suneate' },
   sentinel: { Head: 'Sallet', Shoulders: 'Pauldrons', Torso: 'Breastplate', Gloves: 'Gauntlets', Belt: 'Belt', Legs: 'Tassets', Boots: 'Sabatons', Back: 'Cape' },
-  sol: { Head: 'Corinthian', Shoulders: 'Pauldrons', Torso: 'Breastplate', Gloves: 'Gauntlets', Belt: 'Sash', Legs: 'Tabard', Boots: 'Greaves', Back: 'Cape' },
+  sol: { Head: 'Galea', Shoulders: 'Pauldrons', Torso: 'Breastplate', Gloves: 'Gauntlets', Belt: 'Sash', Legs: 'Tabard', Boots: 'Greaves', Back: 'Cape' },
   cataphract: { Head: 'Mask', Shoulders: 'Lamellar Wings', Torso: 'Lamellar', Gloves: 'Vambraces', Belt: 'Belt', Legs: 'Skirt', Boots: 'Boots', Back: 'Cloak' },
   wingward: { Head: 'Circlet', Shoulders: 'Pauldrons', Torso: 'Scale', Gloves: 'Vambraces', Belt: 'Belt', Legs: 'Feather Skirt', Boots: 'Greaves', Back: 'Mantle' },
 };

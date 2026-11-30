@@ -165,6 +165,34 @@ function wingwardBow() {
   return [f, l, bowString(m)];
 }
 
+// SILVER IV: VARANGIAN (the user's pick, 2026-11-29)
+// a string tied at nocks |u| = un, for staves whose tips curl forward (bowString looks for the leftmost tip rows)
+function bowStringAt(m, un) {
+  const sp = spans(m), yT = Math.round(BOW_CY - un * BOW_CY), yB = Math.round(BOW_CY + un * BOW_CY);
+  const sx = Math.min(sp.get(yT)[0], sp.get(yB)[0]);
+  const s = new Layer(5); s.outline = false;
+  for (let y = yT; y <= yB; y++) if (!m.has(sx - 1, y)) s.set(sx - 1, y, '#e9e2cc');
+  return s;
+}
+
+function varangianBow() {
+  // RAM'S HORNS: each tip winds outward into a spiral of ridged horn
+  const xc = u => 3 + 8.5 * (1 - u * u);
+  const m = stave(xc, u => 3.8 - 1.4 * Math.abs(u), -0.86, 0.86);
+  const l = WL(1).fill(m, staveSh(MW.horn, 1));
+  l.over(rowsWhere(m, u => Math.abs(u) < 0.1), bandsSh(M.leatherDk, M.steel, 4));
+  const horn = new Mask();
+  for (const s of [-1, 1]) {
+    const y0 = BOW_CY + s * 0.86 * BOW_CY, x0 = xc(0.86);
+    const pts = []; for (let i = 0; i <= 40; i++) { const t = i / 40, ang = Math.PI + t * 1.6 * Math.PI, r = 6 * (1 - 0.72 * t);
+      const cx = x0 + 5.6, cy = y0 + s * 0.5; pts.push([cx + Math.cos(ang) * r, cy + s * Math.sin(ang) * r]); }
+    horn.union(stroke(pts, t => 1.7 - 0.9 * t));
+  }
+  const h = WL(1.2).fill(horn.minus(m), (x, y) => tone(MW.horn, ((x + y) % 3) ? 3 : 1));
+  for (const s of [-1, 1]) { const y = Math.round(BOW_CY + s * 0.86 * BOW_CY); h.over(rect(Math.round(xc(0.86)) - 2, y, Math.round(xc(0.86)) + 1, y), tone(M.steel, 4)); }
+  return [l, h, bowStringAt(m, 0.8)];
+}
+
 const BOWS = {
   hoplite: { name: 'Hoplite Toxon', draw: hopliteBow, blurb: 'A double-curved horn bow: the limbs bow out, the grip sits back between them in red wrap, and bronze tips flick forward.' },
   wayfarer: { name: 'Wayfarer Longbow', draw: wayfarerBow, blurb: 'A plain yew longbow, pale sapwood on the belly, horn nocks, and a linen grip with its tail hanging.' },
@@ -172,5 +200,6 @@ const BOWS = {
   hauberk: { name: 'Hauberk Warbow', draw: hauberkBow, blurb: 'Now steel: steel limbs over a thin dark-wood belly, banded every few rows, bright caps, a blue grip between steel bands.' },
   kettle: { name: 'Kettle Recurve', draw: kettleBow, blurb: 'A steel recurve whose tips curl forward past the string, rivets down the limbs and a green grip in steel rings.' },
   sentinel: { name: 'Sentinel Lames', draw: sentinelBowB, blurb: 'Heavy limbs of overlapping steel lames, and a steel heater plate enamelled navy on the back of the navy grip.' },  sol: { name: 'Sol Arc', draw: solBowB, blurb: 'A sunrise: short gold rays all down the back of both limbs, a white grip and a gold sun disc.' },  cataphract: { name: 'Cataphract Reflex', draw: cataphractBow, blurb: 'A horse-archer\'s reflex bow: crimson limbs banded in gold, stiff gold ears angled forward, crimson tassels at the grip.' },
+  varangian: { name: 'Varangian Hornbow', draw: varangianBow, blurb: 'A horn stave whose tips wind outward into ridged ram\'s-horn spirals, capped in steel, a leather grip banded in steel.' },
   wingward: { name: 'Wingward Pinion', draw: wingwardBow, blurb: 'Each limb a gold wing, its feathers swept back along the limb, longest near the grip, teal beneath; a teal grip.' },
 };

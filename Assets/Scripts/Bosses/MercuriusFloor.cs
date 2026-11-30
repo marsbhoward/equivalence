@@ -99,6 +99,97 @@ namespace Convergence.Bosses
             Crescents.RemoveAll(c => CrescentRadius(c, _clock) > far);
         }
 
+        [System.NonSerialized] UnparryableMark.Layer _marks;
+        [System.NonSerialized] ShotSprites _sprites;
+        readonly List<Vector2Int> _cells = new();
+        readonly List<Color32> _cols = new();
+        static Dictionary<long, Sprite> _shapes;
+
+        /// <summary>
+        /// Every shot its own sprite at its TRUE position (the user's call, 2026-11-25): painted into the one
+        /// canvas, a shot stepped a whole texel at a time, which read as jitter at speed. Its art is unchanged -
+        /// the same texels and the same dark outline, drawn once per shape and cached (a shard per angle) - and it
+        /// wears the unparryable mark (Combat.UnparryableMark), since nothing cuts these. The bone chains and
+        /// crescents stay painted on the canvas.
+        /// </summary>
+        void SpriteShot(Shot s, int index, int from)
+        {
+            _cells.Clear(); _cols.Clear();
+            for (int k = from; k < _pix.Count; k++) { _cells.Add(new Vector2Int(_pix[k].x, _pix[k].y)); _cols.Add(_pix[k].c); }
+            _pix.RemoveRange(from, _pix.Count - from);
+            var sprite = ShapeSprite();
+            if (sprite == null) return;
+            _sprites.Put(sprite, s.P, Sr.sortingLayerID, Sr.sortingOrder);
+            _marks.Mark(_cells, s.P, Ppu, true, index * 7919 + (int)s.Kind * 31, Sr.sortingLayerID, Sr.sortingOrder + 1);
+        }
+
+        /// <summary>The shot's texels (_cells/_cols, relative to its centre) and the dark outline round them, as a
+        /// sprite whose pivot is the centre texel's lower-left corner - where the canvas put the shot's position.</summary>
+        Sprite ShapeSprite()
+        {
+            if (_cells.Count == 0) return null;
+            long key = 1469598103934665603L ^ (long)(Ppu * 100f);
+            for (int i = 0; i < _cells.Count; i++)
+            {
+                var c = _cols[i];
+                key = (key ^ (_cells[i].x * 73856093L ^ _cells[i].y * 19349663L ^ (c.r | c.g << 8 | c.b << 16))) * 1099511628211L;
+            }
+            _shapes ??= new Dictionary<long, Sprite>();
+            if (_shapes.TryGetValue(key, out var sp)) return sp;
+            int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
+            foreach (var c in _cells) { minX = Mathf.Min(minX, c.x); minY = Mathf.Min(minY, c.y); maxX = Mathf.Max(maxX, c.x); maxY = Mathf.Max(maxY, c.y); }
+            minX--; minY--; maxX++; maxY++;
+            int w = maxX - minX + 1, h = maxY - minY + 1;
+            var px = new Color32[w * h];
+            var ink = K; ink.a = (byte)(255 * 0.75f);
+            foreach (var c in _cells) foreach (var n in N4) px[(c.y + n.y - minY) * w + (c.x + n.x - minX)] = ink;   // the canvas's outline
+            for (int i = 0; i < _cells.Count; i++) px[(_cells[i].y - minY) * w + (_cells[i].x - minX)] = _cols[i];
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            tex.SetPixels32(px);
+            tex.Apply(false, true);
+            sp = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2((float)-minX / w, (float)-minY / h), Ppu, 0, SpriteMeshType.FullRect);
+            sp.hideFlags = HideFlags.HideAndDontSave;
+            _shapes[key] = sp;
+            return sp;
+        }
+
+        /// <summary>A pool of plain sprites placed in the world each frame.</summary>
+        sealed class ShotSprites
+        {
+            readonly Transform _root;
+            readonly List<SpriteRenderer> _pool = new();
+            int _used;
+
+            public ShotSprites(Transform parent)
+            {
+                _root = new GameObject("shot-sprites").transform;
+                _root.SetParent(parent, false);
+            }
+
+            public void Begin() => _used = 0;
+
+            public void Put(Sprite sprite, Vector2 at, int layer, int order)
+            {
+                if (_used == _pool.Count)
+                {
+                    var go = new GameObject("shot");
+                    go.transform.SetParent(_root, false);
+                    _pool.Add(go.AddComponent<SpriteRenderer>());
+                }
+                var sr = _pool[_used++];
+                sr.sprite = sprite;
+                sr.transform.SetPositionAndRotation(new Vector3(at.x, at.y, 0f), Quaternion.identity);
+                var s = _root.parent != null ? _root.parent.lossyScale : Vector3.one;
+                sr.transform.localScale = new Vector3(1f / Mathf.Max(1e-4f, Mathf.Abs(s.x)), 1f / Mathf.Max(1e-4f, Mathf.Abs(s.y)), 1f);
+                sr.sortingLayerID = layer;
+                sr.sortingOrder = order;
+                sr.enabled = true;
+            }
+
+            public void End() { for (int i = _used; i < _pool.Count; i++) _pool[i].enabled = false; }
+        }
+
         /// <summary>
         /// Does anything touch a body of <paramref name="radius"/> at <paramref name="p"/>? A shot that
         /// does is spent when <paramref name="consume"/> (a crescent or a chain is not: the hurt grace
@@ -162,14 +253,19 @@ namespace Convergence.Bosses
         protected override bool Draw()
         {
             bool any = (Shots != null && Shots.Count > 0) || (Crescents != null && Crescents.Count > 0) || ChainCount > 0;
-            if (!any) return false;
+            if (!any) { _marks?.Begin(); _marks?.End(); _sprites?.Begin(); _sprites?.End(); return false; }
             var o = transform.parent != null ? (Vector2)transform.parent.position : Vector2.zero;
             var W_ = MercuriusCanvas.Water; var B = MercuriusCanvas.Bronze;
             _pix.Clear();
+            _marks ??= new UnparryableMark.Layer(transform);
+            _sprites ??= new ShotSprites(transform);
+            _marks.Begin(); _sprites.Begin();
+            int index = 0;
             if (Shots != null)
                 foreach (var s in Shots)
                 {
-                    int x = Mathf.RoundToInt((s.P.x - o.x) * Ppu), y = Mathf.RoundToInt((s.P.y - o.y) * Ppu);
+                    const int x = 0, y = 0;   // painted round their own centre, then placed as a sprite (SpriteShot)
+                    int from = _pix.Count;
                     switch (s.Kind)
                     {
                         case ShotKind.Bead:
@@ -208,7 +304,9 @@ namespace Convergence.Bosses
                             Bone(x, y, B);
                             break;
                     }
+                    SpriteShot(s, index++, from);
                 }
+            _marks.End(); _sprites.End();
             for (int j = 0; j < ChainCount && j < 3; j++)
             {
                 var dir = new Vector2(Mathf.Cos(ChainAngle[j]), Mathf.Sin(ChainAngle[j]));

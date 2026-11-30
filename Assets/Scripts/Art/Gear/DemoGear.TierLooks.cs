@@ -6,7 +6,7 @@ namespace Convergence.Art.Gear
     // ====================================================== the tier looks: what rolled armour wears
     //
     // A Bronze, Silver or Gold piece is a stat roll with no art of its own (Chain.MintedGearRecord);
-    // these are the PICTURES it wears. The user's approved sets (2026-10-31): three per tier, eight
+    // these are the PICTURES it wears. The user's approved sets (2026-10-31): three per tier (Silver's Varangian added 2026-11-28; Mirrorguard, Daimyo and Ronin 2026-11-29), eight
     // pieces each, and a greatsword, a disc pair and a bow per set (DemoGear.Tier<Tier>.cs, generated
     // by Tools/tier-art/regen.sh).
     //
@@ -22,17 +22,31 @@ namespace Convergence.Art.Gear
         static readonly Dictionary<LootTier, string[]> TierSets = new()
         {
             [LootTier.Bronze] = new[] { "hoplite", "wayfarer", "athanor" },
-            [LootTier.Silver] = new[] { "hauberk", "kettle", "sentinel" },
+            [LootTier.Silver] = new[] { "hauberk", "kettle", "sentinel", "varangian", "mirrorguard", "daimyo", "ronin" },
             [LootTier.Gold] = new[] { "sol", "cataphract", "wingward" },
         };
+
+        /// <summary>How many sets each tier SHIPPED with. A piece dropped before more were added picks among these alone, by the
+        /// original rule, so nothing a player owns changes its look (the user, 2026-11-29: "why would a kettle hat need to
+        /// change?").</summary>
+        const int TierSetsFirst = 3;
+
+        /// <summary>The tag on the end of a stat piece's instance id that marks a drop made since the tiers grew past their
+        /// first three sets (Silver's Varangian, Mirrorguard, Daimyo, Ronin): it picks among EVERY set with art for its slot.
+        /// The end of the id, never the start - the starter kit is found by its "KIT-" prefix.</summary>
+        public const string LookGen2 = "-g2";
+
+        /// <summary>Whether <paramref name="instanceId"/> was dropped after the tiers grew (<see cref="LookGen2"/>).</summary>
+        public static bool IsLookGen2(string instanceId) => instanceId != null && instanceId.EndsWith(LookGen2);
 
         /// <summary>
         /// The look a rolled piece of <paramref name="slot"/> and <paramref name="tier"/> wears, for a
         /// stable <paramref name="seed"/> (StableHash of its instance id) - a weapon's of its own
         /// <paramref name="weaponClass"/>. Null when its tier has no looks yet, or for a relic or a
-        /// piece of jewellery (relics wear the standard looks, DemoGear.Relics).
+        /// piece of jewellery (relics wear the standard looks, DemoGear.Relics). <paramref name="allSets"/>: a drop marked
+        /// <see cref="LookGen2"/> picks among every set that has the piece; any other among the first three, as it always did.
         /// </summary>
-        public static string TierLookFor(GearSlot slot, LootTier tier, WeaponClass weaponClass, int seed)
+        public static string TierLookFor(GearSlot slot, LootTier tier, WeaponClass weaponClass, int seed, bool allSets = false)
         {
             if (!TierSets.TryGetValue(tier, out var sets) || sets.Length == 0) return null;
             // A rolled Neck wears a SCARF (the user's call, 2026-11-02: scarves are stat-bearing drops,
@@ -51,8 +65,15 @@ namespace Convergence.Art.Gear
                 _ => null,
             };
             if (piece == null) return null;
-            string set = sets[(int)((uint)(seed * 0x9E3779B1) % (uint)sets.Length)];
-            string id = $"tier_{set}_{piece}";
+            string id;
+            if (allSets)
+            {
+                var has = new List<string>(sets.Length);
+                foreach (var set in sets) { string c = $"tier_{set}_{piece}"; if (GearCatalog.Get(c) != null) has.Add(c); }
+                if (has.Count == 0) return null;
+                id = has[(int)((uint)(seed * 0x9E3779B1) % (uint)has.Count)];
+            }
+            else id = $"tier_{sets[(int)((uint)(seed * 0x9E3779B1) % (uint)Mathf.Min(TierSetsFirst, sets.Length))]}_{piece}";
             return GearCatalog.Get(id) != null ? id : null;
         }
 
@@ -82,6 +103,9 @@ namespace Convergence.Art.Gear
             AddTierSilver(items);
             AddTierGold(items);
             TierBackDyes(items);
+            // Wingward's circlet is worn round the head: in eight directions the hair shows above it (GearItem.KeepsHair)
+            var circlet = items.Find(i => i.ItemId == "tier_wingward_head");
+            if (circlet != null) circlet.KeepsHair = true;
         }
 
         /// <summary>The scarves a rolled Neck wears (DemoGear.cs, each dyeable on its own ramp).</summary>

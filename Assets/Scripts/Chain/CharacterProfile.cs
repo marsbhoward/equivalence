@@ -423,11 +423,13 @@ namespace Convergence.Chain
         /// The picture this piece wears: its <see cref="Design"/>, or for a stat-only armour piece
         /// the tier look its instance id hashes to (DemoGear.TierLookFor - the user's call,
         /// 2026-11-02). DERIVED, never stored, so a record written before the looks existed wears
-        /// one as well and nothing new is saved or minted. Null when there is nothing to wear.
+        /// one as well and nothing new is saved or minted. A drop whose id ends in DemoGear.LookGen2 picks among every set of
+        /// its tier; any older one among the tier's first three, so an owned piece never changes its look. Null when there is
+        /// nothing to wear.
         /// </summary>
         public string Look => !string.IsNullOrEmpty(Design)
             ? Design
-            : Art.Gear.DemoGear.TierLookFor(Slot, Tier, Class, Art.Gear.DemoGear.StableHash(InstanceId));
+            : Art.Gear.DemoGear.TierLookFor(Slot, Tier, Class, Art.Gear.DemoGear.StableHash(InstanceId), Art.Gear.DemoGear.IsLookGen2(InstanceId));
 
         public Art.Gear.GearItem ToGearItem()
         {

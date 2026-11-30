@@ -2108,6 +2108,9 @@ namespace Convergence.Art.Gear
         /// </summary>
         bool _faceMaskOnly;
 
+        /// <summary>The equipped Head item is worn round the head (GearItem.KeepsHair): the eight-direction head keeps its hair.</summary>
+        bool _keepsHair;
+
         /// <summary>The equipped Head item seals the skull - see <see cref="GearItem.SealsHead"/>.</summary>
         bool _headSealed;
 
@@ -3185,6 +3188,7 @@ namespace Convergence.Art.Gear
             _helmFront = null;
             _tieBackOn = false;
             _faceMaskOnly = false;
+            _keepsHair = false;
             _headSealed = false;
             _trinketLeftHip = false;
             _trinketNear = null;
@@ -3239,6 +3243,7 @@ namespace Convergence.Art.Gear
                 // "HeadArmor has art", which is right for every helm in the catalogue and wrong
                 // for a face mask - see GearItem.CoversFaceOnly.
                 if (item.Slot == GearSlot.Head && item.CoversFaceOnly) _faceMaskOnly = true;
+                if (item.Slot == GearSlot.Head && item.KeepsHair) _keepsHair = true;
                 if (item.Slot == GearSlot.Head && item.SealsHead) _headSealed = true;
                 if (item.Slot == GearSlot.Head) _helmBack = item.HelmBack?.Sprite;
 

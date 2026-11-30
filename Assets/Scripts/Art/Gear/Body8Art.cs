@@ -4,13 +4,14 @@ using UnityEngine;
 namespace Convergence.Art.Gear
 {
     /// <summary>The limbs a strip of gear is swept along (Body8): hip to knee, knee to ankle, elbow to wrist, heel to toe.</summary>
-    public enum Limb8 { Thigh, Shin, Fore, Foot }
+    public enum Limb8 { Thigh, Shin, Fore, Foot, Upper }   // append only (Upper: the shoulder to the elbow - Varangian's sleeves, part of its gloves)
 
     /// <summary>
     /// EIGHT DIRECTIONS, PHASE 3 (RIG.md): the pieces that ride the torso, baked per view from the approved five-view
     /// mock (Tools/tier-art/views.js -> bake8.js -> Body8Art.Bronze.cs). Each view holds its colours and a depth per
-    /// texel so <see cref="Body8"/> can stack whatever is worn with the limbs it draws. Bronze only for now (the
-    /// showcase's tier); the bare suit's torso is set "bare".
+    /// texel so <see cref="Body8"/> can stack whatever is worn with the limbs it draws. Bronze, and Silver from
+    /// Tools/tier-art/views-silver.js (regen8s.sh -> Body8Art.Silver.cs), Gold from views-gold.js (regen8g.sh -> Body8Art.Gold.cs);
+    /// the bare suit's torso is set "bare".
     /// </summary>
     public static partial class Body8Art
     {
@@ -158,7 +159,7 @@ namespace Convergence.Art.Gear
         {
             get
             {
-                if (_all == null) { _all = new List<Piece>(); _strips = new List<Strip>(); Bake(); BakeExtras(); BakeQuartz(); }
+                if (_all == null) { _all = new List<Piece>(); _strips = new List<Strip>(); Bake(); BakeSilver(); BakeGold(); BakeExtras(); BakeQuartz(); }
                 return _all;
             }
         }
@@ -184,9 +185,11 @@ namespace Convergence.Art.Gear
             return end > 5 ? id.Substring(5, end - 5) : null;
         }
 
-        static void Add(string set, GearSlot slot, string name, int outR, string pal, View[] views, View[] mirror)
+        /// <param name="depthBias">Added to the piece's mean depth when Body8 lays the parts on in order (bake8.js `layerBias`):
+        /// a thin belt between a surcoat and a skirt goes on after them, or their outlines bury it.</param>
+        static void Add(string set, GearSlot slot, string name, int outR, string pal, View[] views, View[] mirror, float depthBias = 0f)
         {
-            var piece = new Piece { Set = set, Slot = slot, Name = name, OutR = outR, Views = views, Mirror = mirror, Suit = pal == "@suit" };
+            var piece = new Piece { Set = set, Slot = slot, Name = name, OutR = outR, Views = views, Mirror = mirror, Suit = pal == "@suit", DepthBias = depthBias };
             if (!piece.Suit)
             {
                 piece.Palette = new Dictionary<char, Color>();

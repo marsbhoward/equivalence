@@ -210,8 +210,9 @@ namespace Convergence.Art.Gear
             items.Add(DrifterShroud());
 
             // Two texels on the index finger. Tiny on purpose - the brief asked for every slot to
-            // be PRESENT, and a ring is the honest limit of what reads at this density.
-            items.Add(Make("void_ring", "Void Signet", GearSlot.Ring, LootTier.BlackDiamond, 0f,
+            // be PRESENT, and a ring is the honest limit of what reads at this density. QUARTZ, as every
+            // accessory (the user, 2026-11-29: out of Black Diamond, whose box is weapons only).
+            items.Add(Make("void_ring", "Void Signet", GearSlot.Ring, LootTier.Quartz, 0f,
                 Pixels(RigLayer.Ring, "gear.ring.void", RingRows, voidPal, 0f, -14f, ppu: FinePpu, upscale2x: true)));
 
             items.Add(Make("gold_greaves", "Gilded Greaves", GearSlot.Legs, LootTier.Gold, 5f,

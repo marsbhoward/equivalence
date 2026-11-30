@@ -497,6 +497,13 @@ namespace Convergence.Art.Gear
         public bool CoversFaceOnly;
 
         /// <summary>
+        /// Head slot only: a piece worn ROUND the head, not over it - a circlet (Wingward's). The eight-direction head is
+        /// not cut to its outline (PrimitiveCharacterRig.Enclose8), so the hair shows above it. Unlike
+        /// <see cref="CoversFaceOnly"/> it leaves the four-view rules and the eye glow alone.
+        /// </summary>
+        public bool KeepsHair;
+
+        /// <summary>
         /// The head piece is FULLY ENCLOSED - no hair escapes it anywhere, not even below the
         /// hairline.
         ///

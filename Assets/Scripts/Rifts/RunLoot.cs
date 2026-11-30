@@ -524,7 +524,7 @@ namespace Convergence.Rifts
             // its id included, or the roller's seed below would differ and so would the stats.
             var idBytes = new byte[16];
             for (int i = 0; i < idBytes.Length; i++) idBytes[i] = (byte)Random.Range(0, 256);
-            string instanceId = $"LOOT-{slot}-{new System.Guid(idBytes):N}";
+            string instanceId = $"LOOT-{slot}-{new System.Guid(idBytes):N}{DemoGear.LookGen2}";   // a new drop: every set's look (TierLookFor)
 
             // ANY CLASS, not the one being played (the user's call, 2026-10-09): the floor is open
             // to every build, so a sword run still finds discs, bows, and relics for them. Only

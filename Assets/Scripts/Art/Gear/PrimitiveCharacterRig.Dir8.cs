@@ -657,7 +657,7 @@ namespace Convergence.Art.Gear
         /// </summary>
         void Enclose8()
         {
-            bool helm = _helm8 != null && _helm8.enabled && _helm8Open != null && !_faceMaskOnly && !_helmHidden;
+            bool helm = _helm8 != null && _helm8.enabled && _helm8Open != null && !_faceMaskOnly && !_keepsHair && !_helmHidden;   // a circlet (KeepsHair): the hair shows above it
             bool hood = _hood8 != null && _hood8.enabled && _hood8Open != null;
             if (_layers.TryGetValue(RigLayer.Head, out var hd) && hd != null)
                 hd.sprite = Cut8(hd, _head8Sprite, ref _head8Cut, helm, hood);
@@ -680,7 +680,7 @@ namespace Convergence.Art.Gear
             if (open == null || (sr.sprite != open && sr.sprite != cut)) return sr.sprite;   // painted by another path
             if (!helm && !hood) return open;
             var c = open;
-            if (helm) c = PixelSprite.Enclosed(c, _helm8Open, Into8(_helm8, sr)) ?? c;
+            if (helm) c = PixelSprite.Enclosed(c, _helm8Open, Into8(_helm8, sr), false, crown: true) ?? c;   // the crown bounds the rows below it
             if (hood) c = PixelSprite.Enclosed(c, _hood8.sprite, Into8(_hood8, sr), underFaint: true) ?? c;
             cut = c;
             return cut;

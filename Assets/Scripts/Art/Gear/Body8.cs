@@ -356,6 +356,7 @@ namespace Convergence.Art.Gear
                         case Limb8.Thigh: foreach (var leg in new[] { pose.A, pose.B }) Sweep(st, sv, leg.Hip, leg.Knee, null, parts); break;
                         case Limb8.Shin: foreach (var leg in new[] { pose.A, pose.B }) Sweep(st, sv, leg.Knee, leg.AnkleJoint, null, parts); break;
                         case Limb8.Fore: for (int k = 0; k < 2; k++) if (k != pieceArm) { Sweep(st, sv, fore[k].Item1, fore[k].Item2, null, parts); parts[parts.Count - 1].Fronts = true; } break;
+                        case Limb8.Upper: for (int k = 0; k < 2; k++) if (k != pieceArm) { Sweep(st, sv, shoulders[k], fore[k].Item1, null, parts); parts[parts.Count - 1].Fronts = true; } break;
                         case Limb8.Foot:
                             foreach (var leg in new[] { pose.A, pose.B })
                             {
@@ -530,7 +531,11 @@ namespace Convergence.Art.Gear
                     // a back piece round the head (a collar, the hilts) covers it wherever it is well nearer than the head's
                     // middle (CoverMargin): the surface test lets the head's lower edge show through a collar standing
                     // close round it, and the bare middle took a cape's shoulders over the jaw's corners from the front
-                    if (p.Covers ? _z[i] <= headCz + CoverMargin : !InFrontOfHead(x, y, _z[i], headC, headCz)) continue;
+                    // an ARM (a limb or its gear, not the weapon) goes over the head only across the head itself: off it, the
+                    // fallback (nearer than the head's centre) held every shoulder seen from behind, and the pauldron's and
+                    // cloak's ink beside it went over a helm's lower rim as black ticks (the user, 2026-11-28, the great helm)
+                    bool arm = p.Fronts && !p.Ghost;
+                    if (p.Covers ? _z[i] <= headCz + CoverMargin : !InFrontOfHead(x, y, _z[i], headC, headCz, offHead: !arm)) continue;
                     OverPx();
                     int R = p.Covers ? Mathf.Min(p.OutR, CoverInk) : p.OutR, R2 = R * R + 2;   // over the face a fine line, as the head's own
                     overPx[i] = outCol[i];
@@ -651,14 +656,16 @@ namespace Convergence.Art.Gear
         /// <summary>Under the head (screen texels below its centre, half across): where a collar's inside shows round the
         /// neck, and how dark it is there.</summary>
         const float NeckBelow = 4f, NeckHalf = 15f, InsideShade = 0.6f;
-        static bool InFrontOfHead(int x, int y, float z, Vector2 c, float cz)
+        /// <param name="offHead">What a texel off the head's ellipse answers: nearer than the head's centre (an accessory's post
+        /// beside a wide helm), or never (an arm).</param>
+        static bool InFrontOfHead(int x, int y, float z, Vector2 c, float cz, bool offHead = true)
         {
             // the ray through the texel: drawn (px, py, pz) with py = DepthY * pz - sy (sy the screen offset, down)
             float u = (x + 0.5f - c.x) / HeadRx, sy = y + 0.5f - c.y, k = Locomotion8.DepthY;
             // the centre's height on the ray at the centre's depth is 0, so solve about it: dy = k * dz - sy
             float A = (k / HeadRy) * (k / HeadRy) + 1f / (HeadRz * HeadRz), B = -2f * k * sy / (HeadRy * HeadRy), C = (sy / HeadRy) * (sy / HeadRy) + u * u - 1f;
             float disc = B * B - 4f * A * C;
-            if (disc < 0f) return z > cz;
+            if (disc < 0f) return offHead && z > cz;
             float dz = (-B + Mathf.Sqrt(disc)) / (2f * A);
             return z > cz + dz;
         }

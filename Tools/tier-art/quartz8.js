@@ -547,7 +547,77 @@ function dagged3d() {
   ];
 }
 
-const QUARTZ8 = { nocturne: nocturne3d, tepes: tepes3d, hellspawn: hellspawn3d, orichalc: orichalc3d, talon: talon3d, pilgrim: pilgrim3d, panels: panels3d, regent: regent3d, shield: shield3d, wings: wings3d, katanas: katanas3d, peaked: withSkirt(peaked3d), blackhood: withSkirt(blackhood3d), wanderer: withSkirt(wanderer3d, 'poncho'), wraith: withSkirt(wraith3d), dagged: dagged3d };
+// ---------------------------------------------------------------- Lapis Mantle (a Quartz piece, 2026-11-27)
+// From the user's reference (a knight in a one-shoulder cloak): a HIGH COLLAR standing round the jaw, open at the
+// front in a V and rising behind; the cloak over the LEFT shoulder (+x) only - a sheet lying on the shoulder from
+// under the collar, stopping above the elbow (the user's option A: a longer one would be cut by the bent arm), its
+// front running on into a chest panel from a gold clasp and its back into the cape, which is cut on a slant so the
+// right shoulder stays bare - then MIRRORED onto the RIGHT shoulder (-x), as the reference wears it (the user,
+// 2026-11-27): modelled on +x and flipped whole by mirrorX. One garment: shoulder, panel and back are all 'cape' (no ink between - the user: the
+// first try read as a sleeve coming out of the collar). Gold on every hem, the collar's rim and the clasp - its own
+// dye channel (Trim), so both ramps are the game's exact tones for their bases (#314C7E, #C49A3A).
+QZ.lapis = exactRamp(['#181F36', '#17233A', '#223558', '#314C7E', '#7789AA', '#B5BFD1']);
+QZ.lapisGold = exactRamp(['#473820', '#5A471B', '#896C29', '#C49A3A', '#D8BC7D', '#EADBB8']);
+// a piece flipped across the body's centre line: its shapes and patterns mirrored, its light still from the same side
+const mirrorX = pr => ({ ...pr, sdf: p => pr.sdf(v3(-p.x, p.y, p.z)), color: (p, n, nb) => pr.color(v3(-p.x, p.y, p.z), n, v3(-nb.x, nb.y, nb.z)) });
+function lapis3d() {
+  const r = QZ.lapis, g = QZ.lapisGold;
+  // the back: long on the cloaked side, the hem sweeping up toward the bare side, torn
+  const torn = x => 4 * Math.abs(Math.sin(x * 0.8 + 0.6)) + 2.5 * Math.abs(Math.sin(x * 0.31));
+  const hem = x => 14 - x * 0.45 + torn(x);
+  const c = capeSdf({ bottom: 2, w0: 19, w1: 28, back: -11, sweep: 4, bow: 0.010, ripple: 2.6, hem, wrap: 0.9 });
+  // the slant that keeps the right shoulder bare: from the collar's back down past the right armpit
+  const back = p => Math.max(c.sdf(p), 0.7 * (p.y - (106 + Math.min(0, p.x + 4) * 1.35)));
+  // the high collar: a funnel round the jaw, taller behind, open at the front in a V
+  const collarR = y => { const t = Math.max(0, Math.min(1, (y - 99) / 15)); return [12.5 + t * 6.5, 10 + t * 6.5]; };
+  const collarTop = z => 113 + Math.max(0, -z) * 0.32;
+  const collar = p => {
+    if (p.y < 98 || p.y > 120) return Math.max(98 - p.y, p.y - 120, 0.5);
+    const [rx, rz] = collarR(p.y);
+    const ring = (Math.hypot(p.x / rx, p.z / rz) - 1) * Math.min(rx, rz);
+    const open = p.z > 0 ? (4.5 + (p.y - 99) * 0.55) - Math.abs(p.x) : -9;
+    return Math.max(0.8 * (Math.abs(ring) - 1.2), p.y - collarTop(p.z), 99 - p.y, open);
+  };
+  // the shoulder sheet: a shell over the left shoulder, up past the game's shoulder joint (~107.6) so the arm's top
+  // never shows through, wider than the arm, its hem above the elbow and rising toward the neck
+  const shHem = p => 92 + 1.4 * Math.abs(Math.sin(p.z * 0.7 + 1.1)) + Math.max(0, 12 - p.x) * 0.5;
+  const shoulder = p => Math.max(Math.abs(0.8 * sdEllipsoid(p, v3(9, 98.5, -0.5), v3(15.5, 11, 12.5))) - 1.1, 3 - p.x, shHem(p) - p.y);
+  // the chest panel: from the clasp down the chest on the cloaked side, its hem cut on a slant
+  const panelHem = x => 66 + (x - 3) * 0.7 + 2 * Math.abs(Math.sin(x * 1.1));
+  const panel = p => {
+    const zc = 10.4 - Math.max(0, p.x - 13) * 1.1, top = 104 - Math.max(0, p.x - 8) * 0.25;
+    return 0.6 * Math.max(Math.abs(p.z - zc) - 1.2, 3 - p.x, p.x - 20, p.y - top, panelHem(p.x) - p.y);
+  };
+  const clasp = p => Math.min(0.8 * sdEllipsoid(p, v3(5.5, 101.5, 12), v3(3.2, 3.6, 1.6)), sdCapsule(p, v3(4.5, 98, 12), v3(6.5, 94.5, 11.6), 0.9));
+  const lit = (n, bias = 0, lo = 2, hi = 4) => Math.max(lo, Math.min(hi, Math.round(litTone(n.x, -n.y, n.z) + bias)));
+  return [
+    { piece: 'cape', outR: 4, sdf: back,
+      color: (p, n, nb) => {
+        if (nb.z > 0) return tone(r, 1);
+        if (p.y - hem(p.x) < 1.6) return tone(g, 3);                                                // the gold hem
+        if (p.y - hem(p.x) < 3.2 && Math.abs(((p.x + 40) % 7) - 3.5) < 0.7) return tone(g, 2);      // filigree over it
+        return tone(r, lit(n, fanFold(p.x, p.y, 10) * 0.8, 2, 3));
+      } },
+    { piece: 'cape', outR: 4, sdf: shoulder,
+      color: (p, n) => p.y < shHem(p) + 1.4 && p.x > 13 ? tone(g, 3) : tone(r, lit(n, 0.3)) },     // gold only past the arm
+    { piece: 'cape', outR: 4, sdf: panel,
+      color: (p, n) => {
+        if (p.y - panelHem(p.x) < 1.5 || p.x < 4.4) return tone(g, 3);                              // the inner edge and hem
+        if (Math.abs(p.x - 11) < 0.6 && p.y < 96 && p.y > 74) return tone(g, 2);                     // a line down its middle
+        return tone(r, lit(n, Math.sin(p.x * 0.55 + (108 - p.y) * 0.09) * 0.6, 2, 3));
+      } },
+    { piece: 'collar', outR: 4, sdf: collar,
+      color: (p, n) => {
+        const [rx, rz] = collarR(p.y);
+        if (Math.hypot(p.x / rx, p.z / rz) < 1) return tone(r, 1);                                   // its inside
+        if (p.y > collarTop(p.z) - 1.3) return tone(g, 3);                                           // its gold rim
+        return tone(r, lit(n, 0.2, 2, 3));
+      } },
+    { piece: 'clasp', outR: 3, sdf: clasp, color: (p, n) => tone(g, lit(n, 1, 2, 5)) },
+  ];
+}
+
+const QUARTZ8 = { nocturne: nocturne3d, tepes: tepes3d, hellspawn: hellspawn3d, orichalc: orichalc3d, talon: talon3d, pilgrim: pilgrim3d, panels: panels3d, regent: regent3d, shield: shield3d, wings: wings3d, katanas: katanas3d, peaked: withSkirt(peaked3d), blackhood: withSkirt(blackhood3d), wanderer: withSkirt(wanderer3d, 'poncho'), wraith: withSkirt(wraith3d), dagged: dagged3d, lapis: () => lapis3d().map(mirrorX) };
 
 // ---------------------------------------------------------------- sheet
 if (require.main === module || typeof module === 'undefined' || !module.parent) {

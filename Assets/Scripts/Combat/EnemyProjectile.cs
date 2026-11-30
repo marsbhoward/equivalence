@@ -172,6 +172,7 @@ namespace Convergence.Combat
                 arm.transform.localScale = Vector3.one * b.ArmScale * (small ? 0.75f : 1f);
                 arm._volley = b.Volley;
                 arm._unparryable = true;
+                UnparryableMark.On(arm._sr, arm);   // what a parry can't take wears the violet mark
                 arm._reflected = _reflected;
                 if (!small && b.Rebounds) arm._rebound = b;
             }

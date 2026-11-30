@@ -6,7 +6,7 @@
 const fs = require('fs');
 const out = process.argv[2];
 const want = (process.argv[3] || 'hoplite,wayfarer,athanor').split(',');
-const TIER = { hoplite: 'Bronze', wayfarer: 'Bronze', athanor: 'Bronze', hauberk: 'Silver', kettle: 'Silver', sentinel: 'Silver', sol: 'Gold', cataphract: 'Gold', wingward: 'Gold' };
+const TIER = { hoplite: 'Bronze', wayfarer: 'Bronze', athanor: 'Bronze', hauberk: 'Silver', kettle: 'Silver', sentinel: 'Silver', varangian: 'Silver', sol: 'Gold', cataphract: 'Gold', wingward: 'Gold' };
 const CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&*+-/:;<=>?@^_~';
 
 function flatten(layers) {

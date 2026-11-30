@@ -4483,6 +4483,20 @@ namespace Convergence.Core
             public const float TrailSeconds = 0.28f;
         }
 
+        /// <summary>
+        /// THE UNPARRYABLE MARK (Combat.UnparryableMark; the user's picks 2026-11-25): a violet line LinePx wide
+        /// just inside the shot's own silhouette, and violet cracks (CrackPx) and specks (SpeckPx) across it, re-formed
+        /// every frame from a cycle of Frames - all in screen pixels, the shot's art upsampled to about Ppu a world
+        /// unit. A texel more opaque than SolidAlpha is part of the shot's silhouette.
+        /// </summary>
+        public static class UnparryableMark
+        {
+            public static readonly UnityEngine.Color32 Violet = new(167, 123, 255, 255);
+            public const int Frames = 12;
+            public const float Ppu = 150f, LinePx = 1.6f, CrackPx = 1.5f, SpeckPx = 1.1f;
+            public const byte SolidAlpha = 128;
+        }
+
         public static class ReleaseFx
         {
             static UnityEngine.Color32 C(byte r, byte g, byte b) => new(r, g, b, 255);
