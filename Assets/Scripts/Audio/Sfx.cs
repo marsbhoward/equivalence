@@ -28,6 +28,12 @@ namespace Convergence.Audio
         Pickup, BoxPickup, RiftOpen, RiftClose, Spikes, Gust, Fall, Thud, PlatePress, PuzzleSolved, PuzzleFailed,
         // The hub and the menus.
         DealTaken, Equip, Shutter, Anvil, Crate, Place, Transmute, UiMove, UiConfirm, UiBack,
+        // The Colossus (2026-12-02): a stomp, the kneel's grinding, the hum while its eyes are lit, the re-clench.
+        ColossusStomp, ColossusKneel, ColossusHum, ColossusClench,
+        // The Alkahest (2026-12-03): the wet slam, the glassy change of element, a spike splintering, the gulp of a fed blow.
+        AlkahestSlam, AlkahestFlourish, AlkahestSplinter, AlkahestGulp,
+        // The Manticore (2026-12-04): a step of its eyes brightening, one variant a step, each higher (the charge's tell).
+        ManticoreEye,
     }
 
     public enum Bed { None, Hub, Crypt, Deep, Abyss, Throne, Boss, Forest, Sky, Salt, Nigredo }
@@ -209,6 +215,11 @@ namespace Convergence.Audio
                     or Sound.PuzzleFailed or Sound.Shutter or Sound.UiMove or Sound.UiConfirm or Sound.UiBack
                     or Sound.RiftOpen or Sound.Transmute or Sound.Ward or Sound.Bulwark or Sound.Empower => 1,
                 Sound.Anvil or Sound.Crate or Sound.Fall or Sound.RiftClose or Sound.Gust => 2,
+                Sound.ColossusStomp => 3,
+                Sound.ColossusKneel or Sound.ColossusHum or Sound.ColossusClench => 1,
+                Sound.AlkahestSlam or Sound.AlkahestSplinter or Sound.AlkahestGulp => 3,
+                Sound.AlkahestFlourish => 2,
+                Sound.ManticoreEye => 4,
                 _ => SynthVariants,
             };
             var set = new AudioClip[n];
@@ -314,6 +325,15 @@ namespace Convergence.Audio
                     Sound.UiMove => Synth.UiTick(),
                     Sound.UiConfirm => Synth.UiTwoTone(true),
                     Sound.UiBack => Synth.UiTwoTone(false),
+                    Sound.ColossusStomp => Synth.ColossusStomp(seed),
+                    Sound.ColossusKneel => Synth.ColossusKneel(seed),
+                    Sound.ColossusHum => Synth.ColossusHum(),
+                    Sound.ColossusClench => Synth.ColossusClench(seed),
+                    Sound.AlkahestSlam => Synth.AlkahestSlam(seed),
+                    Sound.AlkahestFlourish => Synth.AlkahestFlourish(seed),
+                    Sound.AlkahestSplinter => Synth.AlkahestSplinter(seed),
+                    Sound.AlkahestGulp => Synth.AlkahestGulp(seed),
+                    Sound.ManticoreEye => Synth.ManticoreEye(i),
                     _ => new float[Synth.Rate / 10],
                 };
                 set[i] = Synth.Clip($"{s}_{i}", data);

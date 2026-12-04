@@ -2733,7 +2733,7 @@ namespace Convergence.Core
                     _stuckWatch.Tick(_alive.Count, settled, fingerprint);
                 }
 
-                if (_boss != null && _boss.Health != null)
+                if (_boss != null && _boss.Health != null && _boss.ShowsBar)
                     _hud?.SetBoss(_boss.Health.Current / Mathf.Max(1f, _boss.Health.Max), _boss.DisplayName,
                                   _boss.PhaseLabel, _boss.Enraged, _boss.ReadsShut);
                 else _hud?.SetBoss(-1f, null, null, false, false);
@@ -4210,7 +4210,9 @@ namespace Convergence.Core
             var bossKind = IsBossFloor(_floor) ? _planner.BossFor(_floor) : Bosses.BossKind.Wreathe;
             bool ownRoom = IsBossFloor(_floor) && (bossKind == Bosses.BossKind.Medusa || bossKind == Bosses.BossKind.Wreathe
                                                    || bossKind == Bosses.BossKind.Viriditas || bossKind == Bosses.BossKind.Mercurius
-                                                   || bossKind == Bosses.BossKind.Icarus || bossKind == Bosses.BossKind.Fortuna);
+                                                   || bossKind == Bosses.BossKind.Icarus || bossKind == Bosses.BossKind.Fortuna
+                                                   || bossKind == Bosses.BossKind.Colossus || bossKind == Bosses.BossKind.Alkahest
+                                                   || bossKind == Bosses.BossKind.Manticore);
 
             if (_hazardRoot != null)
             {

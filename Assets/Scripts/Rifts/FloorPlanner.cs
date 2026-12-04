@@ -360,7 +360,16 @@ namespace Convergence.Rifts
         /// outgrow the eight mini-boss floors (10..90 less the avatars), so each run meets a
         /// different set. The Wreathe stays in it until there are enough to replace it.
         /// </summary>
-        static readonly Bosses.BossKind[] MiniBossPool = { Bosses.BossKind.Wreathe, Bosses.BossKind.Medusa, Bosses.BossKind.Viriditas, Bosses.BossKind.Mercurius, Bosses.BossKind.Icarus, Bosses.BossKind.Fortuna };
+        static readonly Bosses.BossKind[] MiniBossPool = { Bosses.BossKind.Wreathe, Bosses.BossKind.Medusa, Bosses.BossKind.Viriditas, Bosses.BossKind.Mercurius, Bosses.BossKind.Icarus, Bosses.BossKind.Fortuna, Bosses.BossKind.Colossus, Bosses.BossKind.Alkahest, Bosses.BossKind.Manticore };
+
+        /// <summary>
+        /// THE SHOWCASE'S POOL keeps the original six (the user's rule, 2026-11-30): a planned mini-boss built
+        /// later (BOSSES-PLANNED.md - the Colossus first) joins the full game's pool only, never the public
+        /// showcase's floor 10.
+        /// </summary>
+        static readonly Bosses.BossKind[] ShowcasePool = { Bosses.BossKind.Wreathe, Bosses.BossKind.Medusa, Bosses.BossKind.Viriditas, Bosses.BossKind.Mercurius, Bosses.BossKind.Icarus, Bosses.BossKind.Fortuna };
+
+        static Bosses.BossKind[] Pool => Core.RunFormat.Showcase ? ShowcasePool : MiniBossPool;
 
         /// <summary>Whether a boss is drawn for the mini-boss floors (DEV: GameBootstrap.DevBosses).</summary>
         public static bool InMiniBossPool(Bosses.BossKind kind) => System.Array.IndexOf(MiniBossPool, kind) >= 0;
@@ -387,7 +396,7 @@ namespace Convergence.Rifts
             while (drawn.Count <= slot)
             {
                 bag.Clear();
-                bag.AddRange(MiniBossPool);
+                bag.AddRange(Pool);
                 for (int i = bag.Count - 1; i > 0; i--)
                 {
                     int j = rng.Next(i + 1);

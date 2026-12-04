@@ -236,5 +236,136 @@ namespace Convergence.Audio
             }
             return Normalise(s);
         }
+
+        // ------------------------------------------------------------------ the Colossus
+
+        /// <summary>A foot (or a fist) of something enormous landing: a deep falling boom, the floor's grit
+        /// thrown up, and a long rumble under it.</summary>
+        public static float[] ColossusStomp(int seed)
+        {
+            var n = new Noise(seed);
+            var s = Buffer(1.6f);
+            Thump(s, 70, 24, 0.12f, 1.1f, 1f);
+            Thump(s, 140, 50, 0.03f, 0.18f, 0.5f);
+            Hiss(s, seed, 0, 900, 90, 0.7f, 0.002f, 1.2f, 0.9f);
+            Hiss(s, seed + 1, 1, 2400, 600, 1.2f, 0.001f, 0.25f, 0.35f);
+            for (int c = 0; c < 10; c++)   // grit landing after
+                Hiss(s, seed + 20 + c, 1, n.Range(1200, 3200), 800, 1.6f, 0.001f, n.Range(0.02f, 0.05f), n.Range(0.08f, 0.2f), n.Range(0.12f, 0.7f));
+            return Normalise(s);
+        }
+
+        /// <summary>The kneel (and the first stomp's waking): stone grinding against stone, long and low,
+        /// slowing to a halt.</summary>
+        public static float[] ColossusKneel(int seed)
+        {
+            var n = new Noise(seed);
+            var s = Buffer(1.8f);
+            Svf f = new(), g = new();
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i / (float)Rate, slow = Mathf.Lerp(55f, 18f, Mathf.Clamp01(t / 1.6f));
+                float grain = n.Next() * (0.35f + 0.65f * Mathf.Abs(Mathf.Sin(t * slow + n.Next() * 0.2f)));
+                f.Run(grain, 320f, 1.4f);
+                g.Run(grain, 90f, 0.9f);
+                s[i] = (f.Band + 0.8f * g.Low) * Env(t, 0.25f, 1.4f);
+            }
+            return Normalise(s);
+        }
+
+        /// <summary>The hum while its eyes are lit: two low notes a hair apart, beating, with a glassy partial.</summary>
+        public static float[] ColossusHum()
+        {
+            var s = Buffer(2.4f);
+            float a = 0f, b = 0f, c = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i / (float)Rate;
+                a += 2f * Mathf.PI * 65.4f / Rate; b += 2f * Mathf.PI * 65.9f / Rate; c += 2f * Mathf.PI * 523.3f / Rate;
+                float env = Mathf.Min(1f, t / 0.5f) * Mathf.Min(1f, (2.4f - t) / 0.6f);
+                s[i] = (Mathf.Sin(a) + Mathf.Sin(b) + 0.12f * Mathf.Sin(c) * (0.5f + 0.5f * Mathf.Sin(t * 5f))) * env;
+            }
+            return Normalise(s, 0.8f);
+        }
+
+        /// <summary>THE RE-CLENCH, distinct from every stomp: a crack of stone snapping shut, then a short heavy slam.</summary>
+        public static float[] ColossusClench(int seed)
+        {
+            var s = Buffer(1.0f);
+            Hiss(s, seed, 2, 5200, 2600, 2.2f, 0.0005f, 0.06f, 0.9f);
+            Ring(s, new[] { 410f, 690f, 1130f }, new[] { 0.25f, 0.18f, 0.1f }, 0.001f, 0.12f);
+            Thump(s, 110, 34, 0.05f, 0.55f, 1f, 0.07f);
+            Hiss(s, seed + 3, 0, 1400, 120, 0.8f, 0.002f, 0.5f, 0.6f, 0.07f);
+            return Normalise(s);
+        }
+
+        // ------------------------------------------------------------------ the Alkahest
+
+        /// <summary>The slam: a heavy wet body landing - a soft low thud with a slap on top and a splash after.</summary>
+        public static float[] AlkahestSlam(int seed)
+        {
+            var n = new Noise(seed);
+            var s = Buffer(1.0f);
+            Thump(s, 120, 38, 0.06f, 0.5f, 1f);
+            Hiss(s, seed, 0, 1800, 300, 0.9f, 0.001f, 0.12f, 0.8f);                    // the slap
+            Hiss(s, seed + 1, 1, 2600, 900, 1.4f, 0.01f, 0.45f, 0.45f, 0.04f);         // the splash
+            for (int c = 0; c < 8; c++)                                                 // drops falling back
+                Hiss(s, seed + 10 + c, 1, n.Range(1800, 3600), 1200, 3f, 0.001f, 0.03f, n.Range(0.08f, 0.18f), n.Range(0.2f, 0.7f));
+            return Normalise(s);
+        }
+
+        /// <summary>The change of element: a glassy rising chime through liquid, a bubble under it.</summary>
+        public static float[] AlkahestFlourish(int seed)
+        {
+            var s = Buffer(0.9f);
+            float a = 0f, b = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i / (float)Rate, f = Mathf.Lerp(520f, 880f, Mathf.Clamp01(t / 0.5f));
+                a += 2f * Mathf.PI * f / Rate; b += 2f * Mathf.PI * f * 2.76f / Rate;
+                s[i] = (Mathf.Sin(a) * 0.6f + Mathf.Sin(b) * 0.2f) * Env(t, 0.03f, 0.6f);
+            }
+            Thump(s, 300, 900, 0.08f, 0.09f, 0.35f, 0.05f);   // the bubble
+            Hiss(s, seed, 1, 1200, 2400, 2f, 0.05f, 0.4f, 0.15f);
+            return Normalise(s, 0.8f);
+        }
+
+        /// <summary>A spike splintering: a sharp brittle crack and a scatter of ticks.</summary>
+        public static float[] AlkahestSplinter(int seed)
+        {
+            var n = new Noise(seed);
+            var s = Buffer(0.4f);
+            Hiss(s, seed, 2, 6500, 3000, 2.5f, 0.0005f, 0.04f, 1f);
+            Ring(s, new[] { 1900f, 3100f, 4700f }, new[] { 0.2f, 0.14f, 0.08f }, 0.0005f, 0.06f);
+            for (int c = 0; c < 4; c++) Hiss(s, seed + 5 + c, 2, 7000, 5000, 3f, 0.0005f, 0.015f, 0.4f, n.Range(0.03f, 0.18f));
+            return Normalise(s, 0.85f);
+        }
+
+        /// <summary>A blow from the wrong quarter, swallowed: a low wet gulp, falling.</summary>
+        public static float[] AlkahestGulp(int seed)
+        {
+            var s = Buffer(0.45f);
+            Thump(s, 260, 90, 0.12f, 0.25f, 1f);
+            Hiss(s, seed, 0, 900, 200, 1.6f, 0.01f, 0.2f, 0.5f);
+            Thump(s, 420, 160, 0.05f, 0.08f, 0.4f, 0.12f);
+            return Normalise(s, 0.8f);
+        }
+
+        // ------------------------------------------------------------------ the Manticore
+
+        /// <summary>A step of its eyes brightening: a low throat-rumble under a bright rising ping, each step
+        /// (<paramref name="step"/> 0..3) a fourth higher, so the last before the charge is the highest.</summary>
+        public static float[] ManticoreEye(int step)
+        {
+            var s = Buffer(0.35f);
+            float f0 = 330f * Mathf.Pow(1.335f, step), a = 0f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float t = i / (float)Rate, f = f0 * (1f + 0.25f * Mathf.Clamp01(t / 0.08f));
+                a += 2f * Mathf.PI * f / Rate;
+                s[i] = (Mathf.Sin(a) * 0.5f + Mathf.Sin(a * 2.01f) * 0.15f) * Env(t, 0.004f, 0.25f);
+            }
+            Thump(s, 90, 60, 0.05f, 0.2f, 0.5f);
+            return Normalise(s, 0.75f);
+        }
     }
 }

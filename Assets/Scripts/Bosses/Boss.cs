@@ -7,7 +7,7 @@ namespace Convergence.Bosses
     /// <summary>Which boss a boss floor holds. Picked by Rifts.FloorPlanner.BossFor.</summary>
     /// <summary>Every boss. APPEND-ONLY: a boss's dev key is its place here counted from 1
     /// (GameBootstrap.DevBosses / DevFightBoss), so inserting one would renumber the rest.</summary>
-    public enum BossKind { Wreathe, Medusa, Viriditas, Mercurius, Icarus, Fortuna }
+    public enum BossKind { Wreathe, Medusa, Viriditas, Mercurius, Icarus, Fortuna, Colossus, Alkahest, Manticore }
 
     /// <summary>
     /// What every boss shares, pulled out of the Cantor (now the Wreathe) when the second one arrived. A boss is a
@@ -36,6 +36,9 @@ namespace Convergence.Bosses
         /// <summary>While true the arena camera holds on the room's centre, zoomed out to the
         /// whole room (Tuning.Boss.HoldViewHalfHeight) - a boss's moment that must be watched.</summary>
         public virtual bool HoldsCamera => false;
+
+        /// <summary>False hides the HUD bar - the Colossus asleep, passing for a ruin.</summary>
+        public virtual bool ShowsBar => true;
 
         /// <summary>For the HUD bar: where the fight is, in a word.</summary>
         public abstract string PhaseLabel { get; }
@@ -73,6 +76,9 @@ namespace Convergence.Bosses
                 BossKind.Mercurius => Mercurius.Spawn(at, target, parent, floor),
                 BossKind.Icarus => Icarus.Spawn(at, target, parent, floor),
                 BossKind.Fortuna => Fortuna.Spawn(at, target, parent, floor),
+                BossKind.Colossus => Colossus.Spawn(at, target, parent, floor),
+                BossKind.Alkahest => Alkahest.Spawn(at, target, parent, floor),
+                BossKind.Manticore => Manticore.Spawn(at, target, parent, floor),
                 _ => Wreathe.Spawn(at, target, parent, floor),
             };
 

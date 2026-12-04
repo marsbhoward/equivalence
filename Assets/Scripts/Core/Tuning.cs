@@ -5101,6 +5101,15 @@ namespace Convergence.Core
                 Convergence.Audio.Sound.UiMove => 0.10f,
                 Convergence.Audio.Sound.UiConfirm => 0.18f,
                 Convergence.Audio.Sound.UiBack => 0.16f,
+                Convergence.Audio.Sound.ColossusStomp => 0.85f,
+                Convergence.Audio.Sound.ColossusKneel => 0.60f,
+                Convergence.Audio.Sound.ColossusHum => 0.30f,
+                Convergence.Audio.Sound.ColossusClench => 0.75f,
+                Convergence.Audio.Sound.AlkahestSlam => 0.80f,
+                Convergence.Audio.Sound.AlkahestFlourish => 0.45f,
+                Convergence.Audio.Sound.AlkahestSplinter => 0.40f,
+                Convergence.Audio.Sound.AlkahestGulp => 0.50f,
+                Convergence.Audio.Sound.ManticoreEye => 0.35f,
                 _ => 0.5f,
             };
 
