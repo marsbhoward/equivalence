@@ -1,0 +1,44 @@
+<div class="wrap">
+  <header>
+    <div class="round">Redesign · round 42 · the walk</div>
+    <h1>Fortuna</h1>
+    <p class="sub">Her look is <strong>settled</strong> and the face-on figure, breakage, the Mail and the Drape are in the game. Next come her turned views, which you chose to show <strong>when she walks</strong>. The walk was never mocked, so here it is before it goes in: two ways of walking, each across the room, away and back, and in every outfit and view. The floor marks are there to check her feet: a planted foot should hold still against them. Pick a pace below and every walk on the page plays at it.</p>
+  </header>
+
+  <section class="design">
+    <h3>Strut</h3>
+    <p>The catwalk: short steps placed on one line, the hips swinging over the planted foot.</p>
+    <canvas id="tr-strut" width="1200" height="340" aria-label="The Court strutting across the room and back, turning face on at each end"></canvas>
+    <canvas id="vt-strut" width="520" height="760" aria-label="The Court strutting away up the screen, turning, and back toward you"></canvas>
+    <canvas id="tm-strut" width="1200" height="990" aria-label="The Court, the Mail and the Drape strutting in place in all four views"></canvas>
+  </section>
+
+  <section class="design">
+    <h3>Prowl</h3>
+    <p>The cat's prowl: longer reaching steps on soft knees, lower, the feet on two lines.</p>
+    <canvas id="tr-prowl" width="1200" height="340" aria-label="The Court prowling across the room and back, turning face on at each end"></canvas>
+    <canvas id="vt-prowl" width="520" height="760" aria-label="The Court prowling away up the screen, turning, and back toward you"></canvas>
+    <canvas id="tm-prowl" width="1200" height="990" aria-label="The Court, the Mail and the Drape prowling in place in all four views"></canvas>
+  </section>
+
+  <p class="status" id="painting">Painting…</p>
+  <section>
+    <h2>Your picks</h2>
+    <p class="sub">Picks save as you click. Press <strong>Submit</strong> in the dock at the bottom when you're done.</p>
+    <p class="status" id="dbstatus">Connecting to the pick store…</p>
+  </section>
+  <div class="picks" id="picks"></div>
+
+  <section class="spec">
+    <h2>Not in this mock</h2>
+    <ul>
+      <li>The bust springs. They are the next step, and in the game they bounce with her real bob, as you signed off in round 23.</li>
+      <li>Cloth moving with the walk: the Court's cape and front panel and the Drape's panel hang still here. If they should swing, say so in the notes.</li>
+      <li>Her tail holds one pose while she walks here. In the game it keeps its own mood and loop.</li>
+    </ul>
+  </section>
+</div>
+<div class="dock" role="region" aria-label="Submit">
+  <button class="submit" type="button" id="submit">Submit redesign 42</button>
+  <span class="status" id="submitted">Saves every pick and note, sends them to Claude, and says here whether Claude got them.</span>
+</div>

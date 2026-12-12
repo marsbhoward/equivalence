@@ -86,9 +86,12 @@ namespace Convergence.Bosses
             if (rb != null) rb.interpolation = RigidbodyInterpolation2D.Interpolate;
             b._at = at;
 
-            b._figure = TexelPicture.Attach<ViriditasFigure>(b.transform, "figure", Vector2.zero, 46 * Tuning.Boss.FigureFine, 8 * Tuning.Boss.FigureFine, 100 * Tuning.Boss.FigureFine, 0, TexelFx.Body * Tuning.Boss.FigureFine);
-            b._figure.UseFine(Tuning.Boss.FigureFine);
-            DepthSorted.Attach(b.gameObject, 0f, false, b._figure.GetComponent<SpriteRenderer>());
+            // the figure at the player's density, from cached pieces (ViriditasPainter, ViriditasRig): the Conker, or
+            // the Grove-Old from band 3
+            var fgo = new GameObject("figure");
+            fgo.transform.SetParent(b.transform, false);
+            b._figure = fgo.AddComponent<ViriditasFigure>();
+            b._figure.Build(target, b.GroveOld);
             b._glow = Glow.Attach(b.gameObject, 2.6f, ItsLight, 0.6f, 0.04f);
 
             var room = new GameObject("viriditas.room");
@@ -130,7 +133,10 @@ namespace Convergence.Bosses
 
         /// <summary>Its death (the user's pick): a seed again, and a sapling grows out of it.</summary>
         public override void DeathPicture()
-            => ViriditasDeath.At(transform.position, _figure != null ? _figure.Look : default);
+            => ViriditasDeath.At(transform.position, _figure != null ? _figure.Look : default, GroveOld);
+
+        /// <summary>The Grove-Old's look (moss, lichen, sprouts from the seam) from Tuning.ViriditasLook.GroveFromBand.</summary>
+        bool GroveOld => Band >= Tuning.ViriditasLook.GroveFromBand;
 
         void Update()
         {

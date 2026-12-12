@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fortuna Redesign</title>
+<meta name="claude:search" content="Round 1 of a pick sheet for redrawing a pixel-art game boss, a half-human half-cat gambler: her description, her figure as it is now, and three new designs painted at the player's density in four moments each, with head close-ups. You choose a design or a mix and submit the picks.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* VOICE: a working pick sheet for a game's art, in the game's own dark look.
+   IDEA: a sketchbook spread - the brief, the figure as it stands, three studies side by side.
+   PICTURE: the three designs, each in three moments, painted live on canvases.
+   COLOUR and TYPE: the game's night ground, its bronze-gold accent; Pixelify Sans for titles, IBM Plex Sans for text.
+   LAYOUT: one column - description, now, three designs, picks, Submit. */
+:root {
+  --bg: #121318; --panel: #1b1d24; --line: #2c2f3a; --fg: #e6e2d8; --muted: #9a978e;
+  --accent: #e0b44a; --chip: #262934; --picked: #2e2614;
+  --display: "Pixelify Sans", "Courier New", monospace; --body: "IBM Plex Sans", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { background: var(--bg); color: var(--fg); margin: 0; }
+body { font-family: var(--body); font-size: 15px; line-height: 1.5; padding: 24px max(16px, 3vw) 48px; overflow-x: clip; }
+.wrap { max-width: 1240px; margin: 0 auto; display: grid; gap: 24px; }
+h1, h2 { font-family: var(--display); font-weight: 700; letter-spacing: .02em; text-wrap: balance; margin: 0; }
+h1 { font-size: 40px; color: var(--accent); line-height: 1.05; }
+h2 { font-size: 22px; }
+.sub { color: var(--muted); margin: 4px 0 0; max-width: 78ch; }
+.sub strong { color: var(--fg); }
+.round { font: 700 13px var(--display); color: var(--accent); }
+.desc, .design, .spec, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.desc { padding: 14px 18px; }
+.desc dl { display: grid; grid-template-columns: 9em 1fr; gap: 6px 14px; margin: 8px 0 0; }
+.desc dt { font: 700 13px var(--display); color: var(--accent); }
+.desc dd { margin: 0; color: #d4d0c6; }
+.design { padding: 12px; display: grid; gap: 8px; }
+.design h3 { font: 700 20px var(--display); margin: 0; color: var(--accent); }
+.design p { margin: 0; color: var(--muted); max-width: 92ch; }
+canvas { display: block; width: 100%; height: auto; background: #0b0c10; border-radius: 4px; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+.poses { display: grid; grid-template-columns: repeat(3, 1fr); font: 700 12px var(--display); color: var(--muted); text-align: center; }
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+.card { padding: 14px; display: grid; gap: 10px; align-content: start; }
+.card.wide { grid-column: 1 / -1; }
+.card h3 { font: 700 16px var(--display); margin: 0; }
+.card p { margin: 0; color: var(--muted); font-size: 14px; }
+.opts { display: grid; gap: 8px; }
+.card.wide .opts { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.opt { text-align: left; font: 15px var(--body); color: var(--fg); background: var(--chip); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; cursor: pointer; display: grid; gap: 4px; min-height: 44px; }
+.opt small { color: var(--muted); font-size: 13px; }
+.opt canvas { max-width: 216px; justify-self: center; }
+.opt[aria-pressed="true"] { border-color: var(--accent); background: var(--picked); }
+.opt[aria-pressed="true"]::before { content: "Picked"; font: 700 12px var(--display); color: var(--accent); }
+.opt:focus-visible, textarea:focus-visible, button.submit:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+textarea { width: 100%; min-height: 54px; resize: vertical; font: 16px var(--body); color: var(--fg); background: #15171d; border: 1px solid var(--line); border-radius: 4px; padding: 6px 8px; }
+.status { font-size: 13px; color: var(--muted); }
+.submitrow { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+button.submit { font: 700 16px var(--display); padding: 10px 20px; min-height: 44px; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); background: var(--picked); cursor: pointer; }
+.spec { padding: 16px 18px; }
+.spec ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; max-width: 84ch; }
+.spec li { color: #d4d0c6; }
+.poses.four { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 620px) { h1 { font-size: 32px; } .desc dl { grid-template-columns: 1fr; } .poses { font-size: 10px; } }
+.map { width: 100%; border-collapse: collapse; font-size: 14px; }
+.map th, .map td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.map th { font: 700 13px var(--display); color: var(--accent); }
+.map td:first-child { color: var(--muted); white-space: nowrap; }
+.tablewrap { overflow-x: auto; }
+.kept { font: 700 12px var(--display); color: #10120c; background: var(--accent); border-radius: 3px; padding: 1px 6px; margin-left: 8px; vertical-align: middle; }
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; background: #17181ef2; border-top: 1px solid var(--accent); padding: 10px max(16px, 3vw); display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; }
+.dock .status { max-width: 70ch; }
+body { padding-bottom: 120px; }
+</style></head><body>

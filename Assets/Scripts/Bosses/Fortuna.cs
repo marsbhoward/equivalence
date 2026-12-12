@@ -57,6 +57,10 @@ namespace Convergence.Bosses
         [SerializeField] bool _redeal, _open, _hold, _bandOff, _cheating, _catchOpen, _fakeOpen, _caught, _accused, _drawing;
         [SerializeField] float _speed = 1f;
         [SerializeField] FortunaFigure _figure;
+        [SerializeField] FortunaRig _rig;
+        [SerializeField] FortunaPainter.Outfit _outfit;
+        [SerializeField] int _marks;   // breakage marks crossed (Tuning.Fortuna.BreakMarks)
+        [System.NonSerialized] bool _breakHooked;
         [SerializeField] FortunaFloor _floor;
         [SerializeField] FortunaDeal _deal;
         [SerializeField] Transform _room;
@@ -83,6 +87,9 @@ namespace Convergence.Bosses
             b._seed = NextSeed;
             b._figure = TexelPicture.Attach<FortunaFigure>(b.transform, "figure", Vector2.zero, 80, 16, 140, 0, FortunaCanvas.Ppu75);
             b._figure.Look.Mood = FortunaMood.Sway;
+            b._figure.Rigged = true;
+            b._outfit = (FortunaPainter.Outfit)new System.Random(b._seed * 7919 + 17).Next(Mathf.Clamp(Tuning.Fortuna.Outfits, 1, 3));   // one outfit a fight
+            b._rig = FortunaRig.Build(b.transform, b._figure, target, b._outfit);
             DepthSorted.Attach(b.gameObject, 0f, false, b._figure.GetComponent<SpriteRenderer>());
             b._glow = Glow.Attach(b.gameObject, 2.6f, CandleLight, 0.5f, 0.05f);
             var room = new GameObject("fortuna.room");
@@ -112,13 +119,67 @@ namespace Convergence.Bosses
         void Update()
         {
             if (Health != null && Health.BlocksHit == null) HookStrike();   // a delegate: lost to a domain reload
-            if (_figure != null) _figure.Look.Clock += Time.deltaTime * _speed;
+            if (Health != null && !_breakHooked) { Health.Damaged += Breaks; _breakHooked = true; }   // an event: lost the same way
+            if (_figure != null) { _figure.Look.Clock += Time.deltaTime * _speed; _figure.Look.Walking = false; }   // a step this frame sets it again (coroutines run after Update)
+        }
+
+        // ------------------------------------------------------------------ breakage
+
+        /// <summary>A hit that crossed a health mark breaks a piece: the nearest still on to where it landed, or every
+        /// piece left at the last mark. The Court breaks nothing at the enrage (the band and cape fall then).</summary>
+        void Breaks(DamageInfo info)
+        {
+            if (_figure == null || Health == null) return;
+            var marks = Tuning.Fortuna.BreakMarks;
+            while (_marks < marks.Length && Health.Current <= Health.Max * marks[_marks]) { BreakAt(_marks, info); _marks++; }
+        }
+
+        void BreakAt(int mark, DamageInfo info)
+        {
+            ref var o = ref _figure.Look;
+            var pool = FortunaPiece.Pool(_outfit);
+            bool last = mark == Tuning.Fortuna.BreakMarks.Length - 1, court = _outfit == FortunaPainter.Outfit.Court;
+            int took = 0;
+            if (last) { foreach (int i in pool) if (!FortunaPiece.IsOff(o.Off, i)) took |= 1 << i; }
+            else if (!(court && Tuning.Fortuna.BreakMarks[mark] == Tuning.Fortuna.EnrageAt))
+            {
+                Vector2 me = transform.position, from = info.Source != null ? (Vector2)info.Source.transform.position : Target != null ? (Vector2)Target.position : me;
+                float dx = from.x - me.x, up = from.y + Tuning.Fortuna.BlowChest - me.y;
+                int side = dx < -Tuning.Fortuna.BlowSide ? -1 : dx > Tuning.Fortuna.BlowSide ? 1 : 0;   // struck from the viewer's left: her right
+                int height = up < Tuning.Fortuna.BlowLow ? 0 : up < Tuning.Fortuna.BlowHigh ? 1 : 2;
+                int best = -1; float bd = float.MaxValue;
+                foreach (int i in pool)
+                {
+                    if (FortunaPiece.IsOff(o.Off, i)) continue;
+                    float d = Mathf.Abs(side - FortunaPiece.Side[i]) + Tuning.Fortuna.BlowHeightWeight * Mathf.Abs(height - FortunaPiece.Height[i]);
+                    if (d < bd) { bd = d; best = i; }
+                }
+                if (best >= 0) took = 1 << best;
+            }
+            o.Off |= took;
+            if (court) { o.Tear = Mathf.Max(o.Tear, Tuning.Fortuna.CourtTear[mark]); if (last) o.Bikini = true; }
+            else if (_outfit == FortunaPainter.Outfit.Drape) { o.Tear = Mathf.Max(o.Tear, Tuning.Fortuna.DrapeTear[mark]); o.Holes = Mathf.Max(o.Holes, Tuning.Fortuna.DrapeHoles[mark]); }
+            for (int i = 0; i < FortunaPiece.Keys.Length; i++)
+            {
+                if ((took & (1 << i)) == 0) continue;
+                var at = (Vector2)transform.position + new Vector2(FortunaPiece.At[i].x, -FortunaPiece.At[i].y) * 4f / Tuning.Fortuna.Ppu;
+                Glow.Flash(at, 1.2f, CandleLight, 0.45f, 0.5f);
+                Convergence.Audio.Sfx.Play(Convergence.Audio.Sound.Clash, at);
+            }
         }
 
         public override void Cease()
         {
             base.Cease();
             if (_room != null) Destroy(_room.gameObject);
+        }
+
+        /// <summary>Her death, "the house folds" (<see cref="FortunaDeath"/>): to her knees, the deck spilt, the mask spun
+        /// down onto the seed's face, her body come apart into cards that turn face down.</summary>
+        public override void DeathPicture()
+        {
+            if (_figure == null) { base.DeathPicture(); return; }
+            FortunaDeath.At(transform.position, _figure.Look, _outfit, _seed, Target);
         }
 
         /// <summary>A strike that did not land: it catches a glinting cheat, is a false accusation against a fake, or draws a card.</summary>
@@ -626,7 +687,6 @@ namespace Convergence.Bosses
             Phase = Movement.Enraging;
             SetMood(FortunaMood.Lash);
             float s = Tuning.Fortuna.FallSeconds;
-            if (_figure != null) { _figure.Look.Tatter = Tuning.EnemyBands.FortunaTatter[B]; _figure.Look.Bikini = B >= Tuning.EnemyBands.FortunaBikiniFromBand; }
             Glow.Flash((Vector2)transform.position + Vector2.up * 1.2f, 3.5f, new Color(1f, 0.5f, 0.35f), 0.6f, 1.2f);
             for (float t = 0f; t < s * 2.2f; t += Time.deltaTime)
             {
@@ -662,7 +722,15 @@ namespace Convergence.Bosses
             {
                 var at = (Vector2)transform.position;
                 if ((to - at).magnitude < 0.05f) break;
-                transform.position = Vector2.MoveTowards(at, to, Tuning.Fortuna.WalkSpeed * _speed * Time.deltaTime);
+                var next = Vector2.MoveTowards(at, to, Tuning.Fortuna.WalkSpeed * _speed * Time.deltaTime);
+                transform.position = next;
+                if (_figure != null)
+                {   // the walk: her steps from the distance covered, turned to the way she goes (the larger axis wins)
+                    var d = next - at;
+                    _figure.Look.Walking = true;
+                    _figure.Look.Walk = Mathf.Repeat(_figure.Look.Walk + d.magnitude / FortunaPainter.WalkCycleUnits, 1f);
+                    _figure.Look.View = Mathf.Abs(d.x) >= Mathf.Abs(d.y) ? (d.x >= 0f ? 1 : 2) : (d.y > 0f ? 3 : 0);
+                }
                 Physics2D.SyncTransforms();
                 yield return null;
                 if (token != Token) yield break;

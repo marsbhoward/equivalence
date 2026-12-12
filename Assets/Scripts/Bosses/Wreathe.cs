@@ -81,10 +81,12 @@ namespace Convergence.Bosses
             // path pointing at where it is going.
             var b = CreateBody<Wreathe>("boss.wreathe", at, target, parent, floor, 0.55f, Tuning.Boss.Hp);
             b._band = b.Band;
-            b._figure = TexelPicture.Attach<WreatheFigure>(b.transform, "figure", Vector2.zero, 34 * Tuning.Boss.FigureFine, 6 * Tuning.Boss.FigureFine, 64 * Tuning.Boss.FigureFine, 0, TexelFx.Body * Tuning.Boss.FigureFine);
-            b._figure.UseFine(Tuning.Boss.FigureFine);
+            // the figure at the player's density, from cached pieces (WreathePainter, WreatheRig)
+            var fgo = new GameObject("figure");
+            fgo.transform.SetParent(b.transform, false);
+            b._figure = fgo.AddComponent<WreatheFigure>();
             b._figure.Look.Prelude = -1f;
-            DepthSorted.Attach(b.gameObject, 0f, false, b._figure.GetComponent<SpriteRenderer>());
+            b._figure.Rig(target);
             b._glow = Glow.Attach(b.gameObject, 3.2f, EmberLight, 0.9f, 0.12f);
             b._floor = WreatheFloor.Build(parent);
             b.StartCoroutine(b.Fight());
@@ -97,7 +99,7 @@ namespace Convergence.Bosses
             if (_floor != null) Destroy(_floor.gameObject);
         }
 
-        public override void DeathPicture() => WreatheDeath.At(transform.position);
+        public override void DeathPicture() => WreatheDeath.At(transform.position, Target);
 
         // ------------------------------------------------------------------ the fight
 

@@ -296,9 +296,9 @@ namespace Convergence.Bosses
                         Put(x, y, c, 0.9f);
                     }
             }
-            // the toppled block's shadow
-            for (int y = Mathf.RoundToInt(3.45f * B); y < Mathf.RoundToInt(4.9f * B); y++)
-                for (int x = Mathf.RoundToInt(-1.2f * B); x < Mathf.RoundToInt(1.87f * B); x++)
+            // the toppled block's shadow, down and to the right of where it lies (the Knight's block, round 6)
+            for (int y = Mathf.RoundToInt(2.2f * B); y < Mathf.RoundToInt(2.6f * B); y++)
+                for (int x = Mathf.RoundToInt(-1.3f * B); x < Mathf.RoundToInt(1.85f * B); x++)
                     Put(x, y, dark, 0.35f);
 
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };

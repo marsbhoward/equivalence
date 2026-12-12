@@ -18,6 +18,10 @@ namespace Convergence.Bosses
         public readonly Color32[] Px;
         public readonly byte[] Own;
 
+        /// <summary>Texels a unit: the old look's 75, or the Knight's 112.5.</summary>
+        public readonly float Ppu = ColossusPainter.U;
+        readonly Vector2? _corner;
+
         public ColossusCanvas(int x0, int y0, int x1, int y1)
         {
             X0 = x0; Y0 = y0; W = Mathf.Max(1, x1 - x0); H = Mathf.Max(1, y1 - y0);
@@ -25,11 +29,22 @@ namespace Convergence.Bosses
             Own = new byte[W * H];
         }
 
+        /// <summary>A canvas placed by its world corner (the Knight's pieces): rows bottom-up, W x H at <paramref name="ppu"/>.</summary>
+        public ColossusCanvas(Vector2 corner, int w, int h, float ppu)
+        {
+            X0 = 0; Y0 = 0; W = Mathf.Max(1, w); H = Mathf.Max(1, h); Ppu = ppu; _corner = corner;
+            Px = new Color32[W * H];
+            Own = new byte[W * H];
+        }
+
+        /// <summary>A blank canvas the same size and place as another.</summary>
+        public ColossusCanvas Like() => _corner.HasValue ? new ColossusCanvas(_corner.Value, W, H, Ppu) : new ColossusCanvas(X0, Y0, X0 + W, Y0 + H);
+
         public bool In(int x, int y) => x >= X0 && y >= Y0 && x < X0 + W && y < Y0 + H;
         public int Index(int x, int y) => (H - 1 - (y - Y0)) * W + (x - X0);
 
         /// <summary>Where the canvas's bottom-left corner stands in the world.</summary>
-        public Vector2 Corner => new(X0 / ColossusPainter.U - Arena.HalfExtents.x, Arena.HalfExtents.y - (Y0 + H) / ColossusPainter.U);
+        public Vector2 Corner => _corner ?? new(X0 / ColossusPainter.U - Arena.HalfExtents.x, Arena.HalfExtents.y - (Y0 + H) / ColossusPainter.U);
     }
 
     /// <summary>
@@ -882,6 +897,9 @@ namespace Convergence.Bosses
         readonly System.Diagnostics.Stopwatch _sw = new();
 
         public bool Busy => _jobs.Count > 0;
+        /// <summary>DEV (tests): a bigger budget a frame, so a stepped fight paints ahead quickly. 0 = Tuning's.</summary>
+        public static float DevBudgetMs;
+        public int Pending => _jobs.Count;
         public bool Has(string key) { foreach (var j in _jobs) if (j.Key == key) return true; return false; }
 
         /// <summary>Queue a job (or replace the queued one with the same key). <paramref name="first"/> puts it at the front.</summary>
@@ -904,7 +922,7 @@ namespace Convergence.Bosses
         {
             if (_jobs.Count == 0) return;
             _sw.Restart();
-            while (_jobs.Count > 0 && _sw.Elapsed.TotalMilliseconds < T.PaintBudgetMs)
+            while (_jobs.Count > 0 && _sw.Elapsed.TotalMilliseconds < (DevBudgetMs > 0f ? DevBudgetMs : T.PaintBudgetMs))
             {
                 var j = _jobs[0];
                 bool more;
@@ -917,6 +935,14 @@ namespace Convergence.Bosses
         }
 
         public void Clear() => _jobs.Clear();
+
+        /// <summary>Move a queued job to the front without starting it again.</summary>
+        public void Promote(string key)
+        {
+            int i = _jobs.FindIndex(j => j.Key == key);
+            if (i <= 0) return;
+            var j = _jobs[i]; _jobs.RemoveAt(i); _jobs.Insert(0, j);
+        }
     }
 
     // ====================================================================== a piece on screen
@@ -932,8 +958,11 @@ namespace Convergence.Bosses
         public Vector2 Offset;
         public float Alpha = 1f;
         [NonSerialized] public ColossusCanvas Shown;
-        Texture2D _tex;
-        Vector2 _corner;
+        // kept through a domain reload (the canvas is not): the piece goes on being placed where it was shown
+        [SerializeField] Texture2D _tex;
+        [SerializeField] Vector2 _corner;
+        [SerializeField] float _ppu;
+        [SerializeField] bool _pivoted;
 
         public static ColossusPiece Make(Transform parent, string name, int order)
         {
@@ -946,25 +975,26 @@ namespace Convergence.Bosses
             return p;
         }
 
-        public bool Ready => Shown != null && Sr != null && Sr.sprite != null;
+        public bool Ready => Sr != null && Sr.sprite != null;
 
         public void Show(ColossusCanvas cv)
         {
             if (cv == null || Sr == null) return;
-            if (_tex == null || _tex.width != cv.W || _tex.height != cv.H)
+            if (_tex == null || _tex.width != cv.W || _tex.height != cv.H || _ppu != cv.Ppu || _pivoted)
             {
+                _ppu = cv.Ppu; _pivoted = false;
                 if (Sr.sprite != null) Destroy(Sr.sprite);
                 if (_tex != null) Destroy(_tex);
                 _tex = new Texture2D(cv.W, cv.H, TextureFormat.RGBA32, false)
                 {
                     filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave,
                 };
-                Sr.sprite = Sprite.Create(_tex, new Rect(0, 0, cv.W, cv.H), Vector2.zero, ColossusPainter.U, 0, SpriteMeshType.FullRect);
+                Sr.sprite = Sprite.Create(_tex, new Rect(0, 0, cv.W, cv.H), Vector2.zero, cv.Ppu, 0, SpriteMeshType.FullRect);
             }
             _tex.SetPixels32(cv.Px);
             _tex.Apply();
             Shown = cv;
-            _corner = cv.Corner;
+            _corner = cv.Corner; _ppu = cv.Ppu;
             Place();
         }
 
@@ -980,7 +1010,8 @@ namespace Convergence.Bosses
             };
             _tex.SetPixels32(cv.Px);
             _tex.Apply();
-            Sr.sprite = Sprite.Create(_tex, new Rect(0, 0, cv.W, cv.H), new Vector2(pivotTexels.x / cv.W, pivotTexels.y / cv.H), ColossusPainter.U, 0, SpriteMeshType.FullRect);
+            Sr.sprite = Sprite.Create(_tex, new Rect(0, 0, cv.W, cv.H), new Vector2(pivotTexels.x / cv.W, pivotTexels.y / cv.H), cv.Ppu, 0, SpriteMeshType.FullRect);
+            _pivoted = true; _ppu = cv.Ppu;
             Shown = cv;
             _corner = Vector2.zero;
         }
@@ -989,9 +1020,10 @@ namespace Convergence.Bosses
 
         void Place()
         {
-            if (Sr == null || Shown == null) return;
+            if (Sr == null || _ppu <= 0f) return;
             var at = _corner + Offset;
-            transform.position = new Vector3(Mathf.Round(at.x * ColossusPainter.U) / ColossusPainter.U, Mathf.Round(at.y * ColossusPainter.U) / ColossusPainter.U, 0f);
+            float u = _ppu;
+            transform.position = new Vector3(Mathf.Round(at.x * u) / u, Mathf.Round(at.y * u) / u, 0f);
             var c = Sr.color;
             if (!Mathf.Approximately(c.a, Alpha)) Sr.color = new Color(1f, 1f, 1f, Alpha);
             Sr.enabled = Alpha > 0.002f;

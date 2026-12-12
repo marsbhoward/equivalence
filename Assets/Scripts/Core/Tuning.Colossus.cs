@@ -32,7 +32,7 @@ namespace Convergence.Core
             public static readonly UnityEngine.Vector2 FistL = new(-7.7f, -0.4f), FistR = new(7.1f, -1.8f);
             public const float FistW = 3.0f, FistD = 1.8f, FistH = 1.4f;
             /// <summary>The block fallen between the feet long ago - solid.</summary>
-            public static readonly UnityEngine.Rect Toppled = new(-1.35f, 3.75f, 2.7f, 1.1f);
+            public static readonly UnityEngine.Rect Toppled = new(-1.5f, 2.45f, 3.0f, 0.8f);   // the Knight's fallen block (round 6), lying between the toes
 
             // ---- asleep ----
             /// <summary>It wakes when the player comes this close to a foot (or strikes one).</summary>
@@ -55,6 +55,13 @@ namespace Convergence.Core
             public const float Knockback = 3.5f;
             /// <summary>A healed clench (POWER) multiplies every hit by this; a hurt one (SPEED) shortens every tell.</summary>
             public const float PowerScale = 1.4f, SpeedTell = 0.8f;
+
+            // ---- the feet's plate (the user's rule, 2026-12-11) ----
+            /// <summary>A plated foot takes this share of a blow (chip damage) until its plate breaks.</summary>
+            public const float PlateChip = 0.25f;
+            /// <summary>Blows landed on a foot (in its open window, not ticks) that crack, crumble and break its plate.
+            /// The plate is whole again at every kneel.</summary>
+            public const int PlateCrack = 2, PlateCrumble = 4, PlateHits = 6;
 
             // ---- the kneel and the fists ----
             public const float KneelDown = 1.0f, KneelUp = 0.9f;

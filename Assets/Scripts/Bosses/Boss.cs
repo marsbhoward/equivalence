@@ -7,7 +7,7 @@ namespace Convergence.Bosses
     /// <summary>Which boss a boss floor holds. Picked by Rifts.FloorPlanner.BossFor.</summary>
     /// <summary>Every boss. APPEND-ONLY: a boss's dev key is its place here counted from 1
     /// (GameBootstrap.DevBosses / DevFightBoss), so inserting one would renumber the rest.</summary>
-    public enum BossKind { Wreathe, Medusa, Viriditas, Mercurius, Icarus, Fortuna, Colossus, Alkahest, Manticore }
+    public enum BossKind { Wreathe, Medusa, Viriditas, Mercurius, Icarus, Fortuna, Colossus, Alkahest, Manticore, Darwin }
 
     /// <summary>
     /// What every boss shares, pulled out of the Cantor (now the Wreathe) when the second one arrived. A boss is a
@@ -42,6 +42,12 @@ namespace Convergence.Bosses
 
         /// <summary>For the HUD bar: where the fight is, in a word.</summary>
         public abstract string PhaseLabel { get; }
+
+        /// <summary>Parts with their own bars under the boss bar (Darwin's spear, shield and helmet); 0 for none.</summary>
+        public virtual int Parts => 0;
+        public virtual string PartName(int i) => "";
+        /// <summary>How much of part <paramref name="i"/> is left, 0..1 (0 = broken).</summary>
+        public virtual float PartFillAt(int i) => 0f;
 
         /// <summary>For the HUD bar: true dims it and names <see cref="PhaseLabel"/>, false lights it
         /// gold and reads OPEN. Immunity for a boss that has windows; a boss that can always be hit
@@ -79,6 +85,7 @@ namespace Convergence.Bosses
                 BossKind.Colossus => Colossus.Spawn(at, target, parent, floor),
                 BossKind.Alkahest => Alkahest.Spawn(at, target, parent, floor),
                 BossKind.Manticore => Manticore.Spawn(at, target, parent, floor),
+                BossKind.Darwin => Darwin.Spawn(at, target, parent, floor),
                 _ => Wreathe.Spawn(at, target, parent, floor),
             };
 

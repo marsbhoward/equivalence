@@ -22,7 +22,9 @@ namespace Convergence.Bosses
         AlkahestSpikes _spikes;
 
         // the burst: a snapshot of each body as it died
-        struct Dead { public Vector2 At; public float R, Reach; public Alkahest.Shape Shape; public ElementType El; public int Seed; }
+        struct Dead { public Vector2 At; public float R, Reach, Thin; public Alkahest.Shape Shape; public ElementType El; public int Seed; }
+        struct Shard { public SpriteRenderer Sr; public Vector2 At, V; public float Z, Vz, Spin, Rot; }
+        readonly List<Shard> _shards = new();
         readonly List<Dead> _dead = new();
         bool _bursting; float _deathT;
 
@@ -59,29 +61,37 @@ namespace Convergence.Bosses
 
         void OnDestroy() => AlkahestBodyView.Skins.Clear();
 
-        // the skins it will need first, painted one a frame while it waits (a skin needed before then is painted on the spot)
-        readonly Queue<AlkahestBodyView.SkinKey> _warm = new();
-        bool _warmed;
+        // the skins it will need, painted a few rows a frame while it waits (one needed before then is finished on the spot)
+        readonly List<AlkahestBodyView.SkinKey> _warm = new();
+        int _warmAt;
 
         void Warm()
         {
-            if (!_warmed)
+            if (_warm.Count == 0)
             {
-                _warmed = true;
-                foreach (ElementType e in System.Enum.GetValues(typeof(ElementType)))
-                {
-                    _warm.Enqueue(AlkahestBodyView.SkinKey.Of(Alkahest.Shape.Blob, T.R, T.Reach, false, e));
-                    _warm.Enqueue(AlkahestBodyView.SkinKey.Of(Alkahest.Shape.Sphere, T.R, T.Reach, false, e));
-                    _warm.Enqueue(AlkahestBodyView.SkinKey.Of(Alkahest.Shape.Club, T.R, T.Reach, false, e));
-                    _warm.Enqueue(AlkahestBodyView.SkinKey.Of(Alkahest.Shape.Club, T.R, T.Reach, true, e));
-                }
+                var shapes = new[] { Alkahest.Shape.Blob, Alkahest.Shape.Sphere, Alkahest.Shape.Club };
+                foreach (var s in shapes)
+                    foreach (ElementType e in System.Enum.GetValues(typeof(ElementType)))
+                        _warm.Add(AlkahestBodyView.SkinKey.Of(s, T.R, T.Reach, false, e));
+                if (_boss.BandNow >= 1)
+                    foreach (ElementType e in System.Enum.GetValues(typeof(ElementType)))
+                        _warm.Add(AlkahestBodyView.SkinKey.Of(Alkahest.Shape.Club, T.R, T.Reach, true, e));
+                if (_boss.BandNow >= T.SplitFromBand)
+                    foreach (var s in shapes)
+                        foreach (ElementType e in System.Enum.GetValues(typeof(ElementType)))
+                            _warm.Add(AlkahestBodyView.SkinKey.Of(s, T.RSplit, T.Reach, false, e));
             }
-            while (_warm.Count > 0)
+            // what the first body shows now, and next, goes first
+            if (_boss.Bodies.Count > 0)
             {
-                var k = _warm.Dequeue();
-                if (AlkahestBodyView.Skins.Has(k)) continue;
-                AlkahestBodyView.Skins.Get(k);
-                break;
+                var b = _boss.Bodies[0];
+                var now = AlkahestBodyView.SkinKey.Of(b.Shape, b.R, b.Reach, false, b.Show);
+                if (!AlkahestBodyView.Skins.Ready(now)) { AlkahestBodyView.Skins.Warm(now, T.WarmMs); return; }
+            }
+            while (_warmAt < _warm.Count)
+            {
+                if (AlkahestBodyView.Skins.Warm(_warm[_warmAt], T.WarmMs)) { _warmAt++; continue; }
+                return;
             }
         }
 
@@ -121,26 +131,62 @@ namespace Convergence.Bosses
             }
         }
 
+        /// <summary>
+        /// The pose from the fight (redesign rounds 2-4): the matter WORKED as it attacks - building through the gather
+        /// and the float, whole at the lock, held between the slams of a set - and let go at the last landing, where it
+        /// falls into the state its opposite forces for the window. The flourish TRANSMUTES the old element into the new;
+        /// a false flourish turns partway toward the false one and cracks white. Wrong-quarter blows FEED it from the
+        /// side they came from; wear THINS the matter.
+        /// </summary>
         static AlkahestPose PoseOf(Alkahest.Body b, Alkahest boss)
         {
-            bool open = b.St == Alkahest.St.Open || b.St == Alkahest.St.Flourish;
+            int B = boss.BandNow;
             var pose = new AlkahestPose
             {
                 Shape = b.Shape, R = b.R, Reach = b.Reach, Time = Time.time + b.Seed % 100, Seed = b.Seed,
-                Show = b.Show, From = b.From, InsideK = open ? 1f : 0.85f, Fill = 1f, Ripple = -1f,
+                Show = b.Show, From = b.From, HitX = -1f,
+                Thin = Mathf.Clamp(1f - T.WearThin * boss.Wear, T.MinThin, 1f),
                 Flash = Mathf.Clamp01(b.Flash / 0.12f) * 0.6f + Mathf.Clamp01(b.FlipFlash / 0.3f) * 0.5f,
             };
-            if (b.St == Alkahest.St.Flourish && !b.Waiting)
+            bool midSet = b.SlamsLeft < T.Slams[B];
+            switch (b.St)
             {
-                // DRAIN AND FILL (the user's pick): the old element drains out of the bottom, the shown one rises
-                float len = T.Flourish[boss.BandNow] + (b.Feint ? T.FeintFlip : 0f);
-                pose.Fill = b.Feint && b.Show == b.El ? 1f : Mathf.Clamp01(b.T / (b.Feint ? T.FeintFlip : len));
+                case Alkahest.St.Gather:
+                    pose.Atk = midSet ? 1f : T.AtkAtGather * Mathf.Clamp01(b.T / T.Gather);
+                    break;
+                case Alkahest.St.Float:
+                {
+                    float until = Mathf.Max(0.01f, T.Float[B] - T.Lock);
+                    pose.Atk = midSet || b.Locked ? 1f : T.AtkAtGather + (1f - T.AtkAtGather) * Mathf.Clamp01(b.T / until);
+                    break;
+                }
+                case Alkahest.St.Drop: pose.Atk = 1f; break;
+                case Alkahest.St.Splat:
+                    if (b.SlamsLeft > 1) pose.Atk = 1f;
+                    else { float o = Mathf.Clamp01(b.T / T.OpenIn); pose.Open = o; pose.Atk = 1f - o; }
+                    break;
+                case Alkahest.St.Open: pose.Open = 1f; break;
+                case Alkahest.St.Flourish:
+                    if (b.Waiting) break;
+                    pose.Trans = true;
+                    if (b.Feint && b.Show != b.El)
+                    {
+                        float p = Mathf.Clamp01(b.T / T.FeintFlip);
+                        pose.TransK = p * T.FeintTurn; pose.Crack = T.FeintCrack * Mathf.Clamp01((p - 0.6f) / 0.4f);
+                    }
+                    else if (b.Feint)
+                    {
+                        pose.TransK = Mathf.Clamp01((b.T - T.FeintFlip) / T.Flourish[B]);
+                        pose.Crack = T.FeintCrack * Mathf.Clamp01(b.FlipFlash / 0.3f);
+                    }
+                    else pose.TransK = Mathf.Clamp01(b.T / T.Flourish[B]);
+                    break;
             }
             if (b.Absorb > 0f)
             {
-                pose.Ripple = 1f - b.Absorb / 0.45f;
-                var d = b.AbsorbFrom - b.At; d = d.sqrMagnitude > 1e-4f ? d.normalized : Vector2.down;
-                pose.HitU = d.x * 0.95f; pose.HitV = 0.45f + d.y * 0.3f;
+                pose.Feed = Mathf.Clamp01(b.Absorb / T.FeedShow);
+                var d = b.AbsorbFrom - b.At;
+                pose.HitX = d.sqrMagnitude > 1e-4f ? Mathf.Clamp(d.normalized.x * 1.4f, -1f, 1f) : -1f;
             }
             if (b.Shape == Alkahest.Shape.Club && b.Spiked && b.Locked) pose.SpikeGrow = Mathf.Clamp01(b.Morph * 1.2f);
             return pose;
@@ -157,7 +203,8 @@ namespace Convergence.Bosses
         public void Burst(Alkahest boss)
         {
             _dead.Clear();
-            foreach (var b in boss.Bodies) _dead.Add(new Dead { At = b.At, R = b.R, Reach = b.Reach, Shape = b.Z > 0.3f ? Alkahest.Shape.Sphere : Alkahest.Shape.Blob, El = b.El, Seed = b.Seed });
+            float thin = Mathf.Clamp(1f - T.WearThin * boss.Wear, T.MinThin, 1f);
+            foreach (var b in boss.Bodies) _dead.Add(new Dead { At = b.At, R = b.R, Reach = b.Reach, Thin = thin, Shape = b.Z > 0.3f ? Alkahest.Shape.Sphere : Alkahest.Shape.Blob, El = b.El, Seed = b.Seed });
             for (int i = 0; i < _dead.Count; i++) { var d = _dead[i]; d.At.y = Mathf.Min(d.At.y, Arena.HalfExtents.y - 0.5f); _dead[i] = d; }
             _bursting = true; _deathT = 0f; _boss = null;
             if (GameBootstrap.FloorRoot != null) transform.SetParent(GameBootstrap.FloorRoot, true);
@@ -165,27 +212,87 @@ namespace Convergence.Bosses
             if (_floor != null) _floor.Dying(_dead.ConvertAll(d => (d.At, d.R, d.El)));
         }
 
+        /// <summary>
+        /// THE DEATH (the user's picks): it DISSOLVES ITSELF - the matter fading into the gel, its colour bleeding through
+        /// it until the body is clear - then the clear skin cracks white, bursts into curved shards with a splash, and the
+        /// spill stays on the floor as a clear pool.
+        /// </summary>
         void StepBurst()
         {
             _deathT += Time.deltaTime;
-            float crack = Mathf.Clamp01(_deathT / T.DeathCrack), q = Mathf.Clamp01((_deathT - T.DeathCrack) / 0.35f);
+            float dis = Mathf.Clamp01(_deathT / T.DeathDissolve), ct = _deathT - T.DeathDissolve;
+            float crack = Mathf.Clamp01(ct / T.DeathCrack), q = Mathf.Clamp01((ct - T.DeathCrack) / 0.35f);
+            if (q > 0f && _shards.Count == 0) Shatter();
             for (int i = 0; i < _dead.Count && i < _views.Count; i++)
             {
                 var d = _dead[i];
                 if (q >= 1f) { _views[i].Hide(); _glows[i].Intensity = 0f; continue; }
                 var pose = new AlkahestPose
                 {
-                    Shape = d.Shape, R = d.R, Reach = d.Reach, Time = Time.time, Seed = d.Seed, Show = d.El, From = d.El,
-                    InsideK = 1f, Fill = 1f, Ripple = -1f, Crack = crack, Flash = q > 0f ? Mathf.Clamp01(1f - q * 3f) : 0f,
+                    Shape = d.Shape, R = d.R, Reach = d.Reach, Time = Time.time, Seed = d.Seed, Show = d.El, From = d.El, HitX = -1f, Thin = d.Thin,
+                    Dis = dis, Bleed = dis * (1f - Mathf.Max(0f, dis - 0.6f) * 1.5f), Crack = crack, Flash = q > 0f ? Mathf.Clamp01(1f - q * 3f) : 0f,
                 };
                 float shake = crack * 0.04f * Mathf.Sin(_deathT * 60f + i);
                 float s = 1f - q;
-                _views[i].Show(pose, d.At + new Vector2(shake, 0f), 0f, new Vector2(s * (1f + 0.5f * q), s * (1f - 0.4f * q)), force: q > 0f);
-                _glows[i].Intensity = T.GlowIntensity * (1f - q);
+                _views[i].Show(pose, d.At + new Vector2(shake, 0f), 0f, new Vector2(s * (1f + 0.5f * q), s * (1f - 0.4f * q)));
+                _glows[i].Intensity = T.GlowIntensity * (1f - q) * (1f - 0.6f * dis);
                 _glows[i].Color = AlkahestPainter.Of(d.El);
             }
+            StepShards();
             if (q > 0f && _floor != null) _floor.Spill(q);
         }
+
+        static readonly Dictionary<ElementType, Sprite> _sliver = new();
+
+        static Sprite SliverOf(ElementType el)
+        {
+            if (_sliver.TryGetValue(el, out var sp) && sp != null) return sp;
+            var cv = new AlkahestCanvas(); float len = 0.45f; int n = Mathf.CeilToInt(len * AlkahestPainter.U) * 2 + 8;
+            cv.Size(n, n, n / 2, n / 2);
+            AlkahestPainter.Sliver(cv, AlkahestPainter.U, len, el);
+            var tex = new Texture2D(cv.W, cv.H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            tex.SetPixels32(cv.Px); tex.Apply(false, true);
+            sp = Sprite.Create(tex, new Rect(0, 0, cv.W, cv.H), new Vector2(0.5f, 0.5f), AlkahestPainter.U, 0, SpriteMeshType.FullRect);
+            _sliver[el] = sp; return sp;
+        }
+
+        void Shatter()
+        {
+            for (int i = 0; i < _dead.Count; i++)
+            {
+                var d = _dead[i];
+                for (int k = 0; k < T.BurstShards; k++)
+                {
+                    float a = Mathf.PI * (k + 0.5f) / T.BurstShards, h = Hash(k, d.Seed), sp = T.BurstSpeed * (0.7f + 0.6f * h);
+                    var go = new GameObject("shard"); go.transform.SetParent(transform, false);
+                    var sr = go.AddComponent<SpriteRenderer>(); sr.sprite = SliverOf(d.El); sr.sortingOrder = SortingOrders.DepthBase - 1;
+                    _shards.Add(new Shard
+                    {
+                        Sr = sr, At = d.At + new Vector2(Mathf.Cos(a) * d.R * 1.05f, 0f), Z = 0.3f + Mathf.Sin(a) * d.R * 1.1f,
+                        V = new Vector2(Mathf.Cos(a) * sp, -0.4f * sp * Hash(k + 7, d.Seed)), Vz = Mathf.Sin(a) * sp * 0.8f + 1.5f,
+                        Rot = a * Mathf.Rad2Deg - 90f, Spin = (h - 0.5f) * 720f,
+                    });
+                }
+            }
+        }
+
+        void StepShards()
+        {
+            float dt = Time.deltaTime;
+            for (int i = 0; i < _shards.Count; i++)
+            {
+                var s = _shards[i]; if (s.Sr == null) continue;
+                s.At += s.V * dt; s.Vz -= 14f * dt; s.Z = Mathf.Max(0f, s.Z + s.Vz * dt); s.Rot += s.Spin * dt;
+                if (s.Z <= 0f) { s.V *= 0.5f; s.Spin *= 0.5f; }
+                float life = _deathT - T.DeathDissolve - T.DeathCrack;
+                s.Sr.transform.SetPositionAndRotation(new Vector3(s.At.x, s.At.y + s.Z, 0f), Quaternion.Euler(0f, 0f, s.Rot));
+                s.Sr.color = new Color(1f, 1f, 1f, Mathf.Clamp01(1f - (life - T.BurstLife * 0.6f) / (T.BurstLife * 0.4f)));
+                if (life > T.BurstLife) { Destroy(s.Sr.gameObject); s.Sr = null; }
+                _shards[i] = s;
+            }
+        }
+
+        static float Hash(int k, int seed) { unchecked { uint h = (uint)(k * 374761393 + seed * 668265263); h = (h ^ (h >> 13)) * 1274126177u; return (h ^ (h >> 16)) / 4294967296f; } }
     }
 
     /// <summary>
@@ -247,6 +354,7 @@ namespace Convergence.Bosses
             }
             foreach (var s in _splashes) Ripple(s.at, s.el, s.t);
             foreach (var body in b.Bodies) Shadow(body);
+            Spikes(b);
             foreach (var t in b.Tells) Disc(t);
             if (b.Turning >= 0f) Arrows(b.Turning / T.TurnTell);
             return true;
@@ -300,7 +408,15 @@ namespace Convergence.Bosses
                     float d = Mathf.Sqrt(dx * dx / (rx * rx) + dy * dy / (ry * ry)) / n;
                     if (d > 1f) continue;
                     bool edge = d > 0.86f;
-                    Over(cx + dx, cy + dy, edge ? rim : c, alpha * (edge ? 0.75f : stays ? 0.5f : 0.42f));
+                    if (stays)
+                    {
+                        // the dissolved gel: clear, a faint tint, a dark lip and a glint
+                        var clear = (Color32)Color.Lerp(new Color(0.925f, 0.91f, 0.957f), c, 0.12f);
+                        bool lip = d > 0.93f, glint = dy > 0 && dy < ry * 0.35f && dx < 0 && dx > -rx * 0.55f && Mathf.Abs(dy - ry * 0.18f + dx * 0.05f) < 1f;
+                        Over(cx + dx, cy + dy, lip ? (Color32)AlkahestPainter.DarkOf(el) : glint ? (Color32)Color.white : clear, alpha * (lip ? 0.7f : glint ? 0.6f : 0.3f));
+                        continue;
+                    }
+                    Over(cx + dx, cy + dy, edge ? rim : c, alpha * (edge ? 0.75f : 0.42f));
                 }
         }
 
@@ -324,6 +440,33 @@ namespace Convergence.Bosses
             {
                 int w = Mathf.RoundToInt(rx * Mathf.Sqrt(Mathf.Max(0f, 1f - dy * dy / (ry * ry))));
                 for (int dx = -w; dx < w; dx++) Over(cx + dx, cy + dy, Black, 0.35f * k);
+            }
+            // the light its gel focuses on the floor, low right, in its element (the redraw)
+            var lit = (Color32)Color.Lerp(AlkahestPainter.Of(body.Show), Color.white, 0.25f);
+            float lx = (0.55f + 0.1f * (1f - k)) * half * B, lrx = 0.55f * half * B * (0.8f + 0.2f * k), lry = lrx * 0.24f;
+            int lcx = Mathf.RoundToInt(body.At.x * B + lx), lcy = Mathf.RoundToInt(body.At.y * B - 0.3f * half * B * k);
+            for (int dy = -Mathf.CeilToInt(lry); dy <= lry; dy++)
+                for (int dx = -Mathf.CeilToInt(lrx); dx <= lrx; dx++)
+                {
+                    float qq = Mathf.Sqrt(dx * dx / (lrx * lrx) + dy * dy / (lry * lry)); if (qq > 1f) continue;
+                    Over(lcx + dx, lcy + dy, lit, 0.32f * k * (1f - qq * qq));
+                }
+        }
+
+        // ---- the spikes in the air: their shadows, and a splintering one's dotted line at the player ----
+
+        void Spikes(Alkahest b)
+        {
+            var player = b.PlayerAt;
+            foreach (var k in b.Spikes)
+            {
+                if (k.Hit) continue;
+                int sx = Mathf.RoundToInt(k.At.x * B), sy = Mathf.RoundToInt(k.At.y * B);
+                for (int i = -3; i <= 3; i++) Over(sx + i, sy, Black, 0.25f);
+                if (!(k.Splinters && k.T >= k.SplitAt - T.SplinterTell)) continue;
+                var to = (player - k.At) * B;
+                int n = Mathf.Max(1, Mathf.RoundToInt(to.magnitude / 3f));
+                for (int i = 0; i < n; i += 2) Over(sx + Mathf.RoundToInt(to.x * i / n), sy + Mathf.RoundToInt(to.y * i / n), Bone, 0.45f);
             }
         }
 
@@ -384,83 +527,65 @@ namespace Convergence.Bosses
     }
 
     /// <summary>
-    /// The spikes and the shards in the air, at body density over the room: a tapered shaft in its element, the
-    /// tip bone-white, an outline, a small shadow on the floor under it. A spike about to SPLINTER cracks white and
-    /// a faint dotted line points at the player (the user's notes). None can be parried, so each wears the violet
-    /// mark (Combat.UnparryableMark).
+    /// The spikes and the shards in the air, at the body's density: SPIKES OF THE WORKED MATTER (the user's pick) -
+    /// icicles, stone shards, dust-glass needles, molten glass with a flame on its tip - each a sprite painted once
+    /// per element and kind (<see cref="AlkahestPainter.Cone"/>) and turned along its flight. One about to SPLINTER
+    /// cracks white (its dotted line at the player is the floor's). None can be parried, so each wears the violet mark.
     /// </summary>
-    public sealed class AlkahestSpikes : TexelPicture
+    public sealed class AlkahestSpikes : MonoBehaviour
     {
-        const float B = TexelFx.Body;
-        static readonly Color32 Tip = new(243, 239, 230, 255), K = new(10, 9, 14, 255), Aim = new(243, 239, 230, 255);
         [SerializeField] Alkahest _boss;
-        [System.NonSerialized] UnparryableMark.Layer _marks;
-        readonly List<Vector2Int> _cells = new();
-        readonly List<(int x, int y, Color32 c)> _pix = new();
+        readonly List<SpriteRenderer> _pool = new();
+        static readonly Dictionary<int, Sprite> _sprites = new();
 
         public static AlkahestSpikes Build(Transform look, Alkahest boss)
         {
             var go = new GameObject("alkahest.spikes");
             go.transform.SetParent(look, false);
-            go.transform.position = Vector3.zero;
-            int hw = Mathf.CeilToInt(Arena.HalfExtents.x * B) + 30, hh = Mathf.CeilToInt(Arena.HalfExtents.y * B) + 30;
-            var s = Attach<AlkahestSpikes>(go.transform, "spikes", Vector2.zero, hw, hh, hh, TexelFx.Air);
+            var s = go.AddComponent<AlkahestSpikes>();
             s._boss = boss;
             return s;
         }
 
-        protected override bool Draw()
+        /// <summary>A spike's picture, pointing along +x, its pivot where the old picture centred it (60% along).</summary>
+        static Sprite SpriteOf(ElementType el, bool shard, bool crack)
         {
-            _marks ??= new UnparryableMark.Layer(transform);
-            _marks.Begin();
-            if (_boss == null || _boss.Spikes.Count == 0) { _marks.End(); return false; }
-            var player = _boss.PlayerAt + Vector2.up * 0.4f;
-            var corner0 = (Vector2)transform.position;
-            foreach (var k in _boss.Spikes)
-            {
-                if (k.Hit) continue;
-                var dir = k.V.sqrMagnitude > 1e-4f ? k.V.normalized : Vector2.right;
-                var side = new Vector2(-dir.y, dir.x);
-                float len = (k.Shard ? 0.6f : 1.25f) * B, half = (k.Shard ? 0.13f : 0.26f) * B;
-                bool cracking = k.Splinters && k.T >= k.SplitAt - T.SplinterTell;
-                var c = AlkahestPainter.Of(k.El);
-                var dk = AlkahestPainter.DarkOf(k.El);
-                var at = k.At + Vector2.up * 0.5f;
-                int ox = Mathf.RoundToInt(at.x * B), oy = Mathf.RoundToInt(at.y * B);
-
-                // its shadow on the floor
-                int sx = Mathf.RoundToInt(k.At.x * B), sy = Mathf.RoundToInt(k.At.y * B);
-                for (int i = -3; i <= 3; i++) Over(sx + i, sy, K, 0.25f);
-
-                if (cracking)
-                {
-                    var to = (player - at) * B;
-                    int n = Mathf.Max(1, Mathf.RoundToInt(to.magnitude / 3f));
-                    for (int i = 0; i < n; i += 2) Over(ox + Mathf.RoundToInt(to.x * i / n), oy + Mathf.RoundToInt(to.y * i / n), Aim, 0.45f);
-                }
-                _pix.Clear();
-                for (float along = 0f; along <= len; along += 0.7f)
-                {
-                    float w = half * (1f - along / len);   // the point leads
-                    for (float across = -w; across <= w; across += 0.7f)
-                    {
-                        var p = dir * (along - len * 0.6f) + side * across;
-                        int x = Mathf.RoundToInt(p.x), y = Mathf.RoundToInt(p.y);
-                        Color32 col = along > len - 4f ? Tip : across > 0f ? (Color32)Color.Lerp(c, Color.white, 0.3f) : (Color32)dk;
-                        if (cracking && (Mathf.RoundToInt(along) % 4 == 1)) col = Tip;
-                        _pix.Add((x, y, col));
-                    }
-                }
-                _cells.Clear();
-                foreach (var p in _pix) foreach (var nb in N4) Over(ox + p.x + nb.x, oy + p.y + nb.y, K, 0.8f);
-                foreach (var p in _pix) { Put(ox + p.x, oy + p.y, p.c); _cells.Add(new Vector2Int(p.x, p.y)); }
-                var corner = corner0 + new Vector2((Cx + ox) / Ppu, (Cy + oy) / Ppu);
-                _marks.Mark(_cells, corner, Ppu, true, k.Seed, Sr.sortingLayerID, Sr.sortingOrder + 1);
-            }
-            _marks.End();
-            return true;
+            int key = (int)el * 4 + (shard ? 2 : 0) + (crack ? 1 : 0);
+            if (_sprites.TryGetValue(key, out var sp) && sp != null) return sp;
+            float U = AlkahestPainter.U, len = shard ? 0.5f : 1.45f;
+            int w = Mathf.CeilToInt((len + 0.5f) * U) + 8, h = Mathf.CeilToInt(0.9f * U) + 8;
+            var cv = new AlkahestCanvas(); cv.Size(w, h, 4, h / 2);
+            AlkahestPainter.Cone(cv, U, 0f, 0f, 1f, 0f, el, 7 + key, 0f, crack, shard);
+            var tex = new Texture2D(cv.W, cv.H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            tex.SetPixels32(cv.Px); tex.Apply(false, false);   // readable: the mark traces it
+            float pl = (shard ? 0.5f : 1.28f) * 0.6f * U;
+            sp = Sprite.Create(tex, new Rect(0, 0, cv.W, cv.H), new Vector2((cv.BaseX + pl) / cv.W, (cv.BaseY + 0.5f) / cv.H), U, 0, SpriteMeshType.FullRect);
+            _sprites[key] = sp; return sp;
         }
 
-        static readonly Vector2Int[] N4 = { new(1, 0), new(-1, 0), new(0, 1), new(0, -1) };
+        void LateUpdate()
+        {
+            int used = 0;
+            if (_boss != null)
+                foreach (var k in _boss.Spikes)
+                {
+                    if (k.Hit) continue;
+                    if (used >= _pool.Count)
+                    {
+                        var go = new GameObject("spike"); go.transform.SetParent(transform, false);
+                        var r = go.AddComponent<SpriteRenderer>(); r.sortingOrder = TexelFx.Air;
+                        UnparryableMark.On(r, null);
+                        _pool.Add(r);
+                    }
+                    var sr = _pool[used++];
+                    bool cracking = k.Splinters && k.T >= k.SplitAt - T.SplinterTell;
+                    sr.sprite = SpriteOf(k.El, k.Shard, cracking && !k.Shard);
+                    var dir = k.V.sqrMagnitude > 1e-4f ? k.V.normalized : Vector2.right;
+                    var at = k.At + Vector2.up * 0.5f;
+                    sr.transform.SetPositionAndRotation(new Vector3(at.x, at.y, 0f), Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg));
+                    sr.enabled = true;
+                }
+            for (int i = used; i < _pool.Count; i++) _pool[i].enabled = false;
+        }
     }
 }

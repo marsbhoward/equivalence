@@ -360,7 +360,7 @@ namespace Convergence.Rifts
         /// outgrow the eight mini-boss floors (10..90 less the avatars), so each run meets a
         /// different set. The Wreathe stays in it until there are enough to replace it.
         /// </summary>
-        static readonly Bosses.BossKind[] MiniBossPool = { Bosses.BossKind.Wreathe, Bosses.BossKind.Medusa, Bosses.BossKind.Viriditas, Bosses.BossKind.Mercurius, Bosses.BossKind.Icarus, Bosses.BossKind.Fortuna, Bosses.BossKind.Colossus, Bosses.BossKind.Alkahest, Bosses.BossKind.Manticore };
+        static readonly Bosses.BossKind[] MiniBossPool = { Bosses.BossKind.Wreathe, Bosses.BossKind.Medusa, Bosses.BossKind.Viriditas, Bosses.BossKind.Mercurius, Bosses.BossKind.Icarus, Bosses.BossKind.Fortuna, Bosses.BossKind.Colossus, Bosses.BossKind.Alkahest, Bosses.BossKind.Manticore, Bosses.BossKind.Darwin };
 
         /// <summary>
         /// THE SHOWCASE'S POOL keeps the original six (the user's rule, 2026-11-30): a planned mini-boss built

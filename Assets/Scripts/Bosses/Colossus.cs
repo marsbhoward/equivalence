@@ -49,6 +49,10 @@ namespace Convergence.Bosses
             public float T, Dur, Z, Open, Flash;
             public float[] Gaps;
             public int Tell = -1;
+            /// <summary>Blows its plate has taken this stomp phase; at <see cref="Tuning.Colossus.PlateHits"/> it
+            /// is broken off and the foot takes full damage until the next kneel.</summary>
+            public int Plate;
+            public bool Bare => Plate >= Convergence.Core.Tuning.Colossus.PlateHits;
         }
 
         [Serializable] public struct Pose { public float A, R, Zh, Zs; }
@@ -439,6 +443,8 @@ namespace Convergence.Bosses
             {
                 var f = _feet[i];
                 f.Lifting = false; f.Z = 0f; f.Open = 0f;
+                if (f.Plate > 0 && _look != null) _look.Plated(f);
+                f.Plate = 0;               // the plate grows back while it kneels
                 AddTell(new Tell { Kind = TellKind.Rect, At = new Vector2(f.At.x, f.At.y - T.KneeReach), W = T.FootW * 0.9f, D = 1.6f, Owner = 20 + i });
             }
             Sfx.Play(Sound.ColossusKneel, new Vector2(0f, 3f));
@@ -653,9 +659,10 @@ namespace Convergence.Bosses
 
         /// <summary>A part's blow landed: the bar takes it (no second event - the part already flashed, numbered
         /// and sounded it), and the fight reads the cuts.</summary>
-        public void Took(ColossusPart part, float amount)
+        public void Took(ColossusPart part, float amount, bool tick = false)
         {
             if (Health == null || Health.IsDead || amount <= 0f) return;
+            if (part.Index < 2 && !tick) PlateHit(_feet[part.Index]);
             if (part.Index >= 2 && part.Index - 2 < _fists.Count) _fists[part.Index - 2].Dealt += amount;
             float left = Health.Current - amount;
             if (_stop > 0f && left - _stop < Snap) left = _stop;       // a hair above a cut is the cut
@@ -676,10 +683,24 @@ namespace Convergence.Bosses
                     if (!_thresholdDone[i] && hp <= Health.Max * T.FistsAt[i] + Snap) { _thresholdDone[i] = true; _pendingFists = true; }
                 if (!_final && hp <= Health.Max * T.LastStandAt + Snap) { _pendingFists = false; BeginFinal(); }
             }
-            _stop = Phase == Movement.Stomping ? NextStop() : PalmStop();
+            // a cut reached holds there until the kneel: one open window never carries on to the next cut
+            _stop = Phase == Movement.Stomping ? (_pendingFists ? hp : NextStop()) : PalmStop();
         }
 
         // ------------------------------------------------------------------ what a part's strike does
+
+        /// <summary>A foot's share of a blow: chip damage while its plate holds, all of it once it is broken.</summary>
+        public float FootScale(int index) => index < 2 && index < _feet.Count && !_feet[index].Bare ? T.PlateChip : 1f;
+
+        /// <summary>A blow landed on a foot: its plate cracks, crumbles, breaks off (the vein bared).</summary>
+        void PlateHit(Foot f)
+        {
+            if (f.Bare) return;
+            f.Plate++;
+            if (f.Bare) { Sfx.Play(Sound.Vulnerable, f.At); Sfx.Play(Sound.Rubble, f.At, 0.7f); }
+            else if (f.Plate == T.PlateCrack || f.Plate == T.PlateCrumble) Sfx.Play(Sound.Chip, f.At);
+            if (_look != null) _look.PlateWorn(f);
+        }
 
         public bool PartOpen(int index)
         {
@@ -998,7 +1019,7 @@ namespace Convergence.Bosses
             if (Health == null || _owner == null) return;
             Health.Immune = !_owner.PartOpen(_index) && !(_owner.Dormant && _index < 2) && !StandingFoot;
             if (Health.BlocksHit == null) Health.BlocksHit = info => _owner == null || _owner.Struck(this, info);
-            if (Health.ModifyIncoming == null) Health.ModifyIncoming = amount => _owner != null ? Mathf.Min(amount, _owner.Room) : amount;
+            if (Health.ModifyIncoming == null) Health.ModifyIncoming = amount => _owner != null ? Mathf.Min(amount * _owner.FootScale(_index), _owner.Room) : amount;
         }
 
         /// <summary>A foot outside its window still clangs (it is there to be struck, just not hurt).</summary>
@@ -1009,7 +1030,7 @@ namespace Convergence.Bosses
             if (Health == null) return;
             float taken = Deep - Health.Current;
             Health.Restore(Deep);
-            if (_owner != null) _owner.Took(this, taken);
+            if (_owner != null) _owner.Took(this, taken, info.Tick);
         }
 
         protected override void OnDestroy()

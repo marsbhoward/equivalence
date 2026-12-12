@@ -2774,6 +2774,135 @@ namespace Convergence.Core
             /// <summary>How far the floor's edge crumbles in, at most (inside the walls' colliders).</summary>
             public const float EdgeBite = 0.45f;
             public const float ShaftRadius = 5f, ShaftIntensity = 0.6f;
+
+            // ---- the look (redesign signed off 2026-12-06: the Duellist's helm, the Bastion's pauldron, the Fallen
+            // Sun's scorched body, the eagle wing - BOSSES.md "Icarus") ----
+            /// <summary>Texels a unit: THE PLAYER'S DENSITY (Locomotion8.ArenaTexelsPerUnit), as Darwin's.</summary>
+            public const float Ppu = 112.5f;
+            /// <summary>Texels a rig unit (the redesign page's U): about 2.3 rig units to the helm's top, 2.09 world units.</summary>
+            public const float RigTexels = 102f;
+            /// <summary>The wing is painted once per upper-arm angle step and lift step, and turned the rest of the way.</summary>
+            public const int WingSteps = 24, WingLifts = 3;
+            /// <summary>His melt (the death) starts from one painted picture: the pose is held this long first.</summary>
+            public const float DeathHold = 2.4f;
+        }
+
+        /// <summary>The Wreathe's figure (the Vestment, redesign signed off 2026-12-07 - BOSSES.md "The Wreathe").</summary>
+        public static class WreatheLook
+        {
+            /// <summary>Texels a unit: THE PLAYER'S DENSITY, four to each of the old body texels.</summary>
+            public const float Ppu = 112.5f;
+            /// <summary>The robe's sway: this many cached frames, played forward and back, each held this long.</summary>
+            public const int RobeFrames = 8;
+            public const float RobeFrameSeconds = 0.12f, RobeFrameClock = 0.15f;
+            /// <summary>Enraged, the double runs this far behind, this dark and this see-through, swaying this many
+            /// old texels round its offset.</summary>
+            public const float DoubleLag = 0.35f, DoubleAlpha = 0.55f, DoubleSway = 5f, DoubleOffset = 4f;
+            public static readonly UnityEngine.Color DoubleTint = new(0.62f, 0.26f, 0.26f, DoubleAlpha);
+            /// <summary>Open: each strand spreads this many old texels a band out from the middle, and bobs this much.</summary>
+            public const float StrandSpread = 2.2f, StrandBob = 2f;
+            /// <summary>The swap from the whole figure to its strands, over this share of the opening.</summary>
+            public const float StrandSwap = 0.3f;
+            public const float DeathSeconds = 1.6f;
+        }
+
+        /// <summary>Medusa at the player's density (the Oracle, slender: the user's redesign signed off 2026-12-07).</summary>
+        public static class MedusaLook
+        {
+            /// <summary>Texels a unit: THE PLAYER'S DENSITY, four to each of the old body texels.</summary>
+            public const float Ppu = 112.5f;
+            /// <summary>Her crown's sway, the blindfold's ends and the tail's tip: one loop this long, in this many cached frames.</summary>
+            public const float LoopSeconds = 1.9635f;   // 2 pi / 3.2, the crown's own sway
+            public const int LoopFrames = 10;
+            /// <summary>The scales tip through this many cached steps, level to the gaze's full tilt (radians).</summary>
+            public const int TiltSteps = 6;
+            public const float TiltMax = 0.45f;
+            /// <summary>The tail's heave: the coil spreads this much wider and taller at a full heave, its tip lashing this
+            /// much faster.</summary>
+            public const float HeaveWide = 0.42f, HeaveTall = 0.28f, HeaveLash = 2.5f;
+            /// <summary>Open: she sinks this many old texels and her head bows this far right and down.</summary>
+            public const float BowX = 1.5f, BowY = 1.6f;
+            /// <summary>Her death: the stone climbs her in Climb seconds, holds, then she breaks over Break.</summary>
+            public const float DeathClimb = 0.9f, DeathHold = 0.25f, DeathBreak = 0.9f;
+        }
+
+        /// <summary>Viriditas at the player's density (the Conker; the Grove-Old from band 3: the user's redesign signed
+        /// off 2026-12-07).</summary>
+        public static class ViriditasLook
+        {
+            /// <summary>Texels a unit: THE PLAYER'S DENSITY, four to each of the old body texels.</summary>
+            public const float Ppu = 112.5f;
+            /// <summary>The Grove-Old (moss, lichen, sprouts from the seam) from this band on; the Conker below it.</summary>
+            public const int GroveFromBand = 3;
+            /// <summary>Its rear for the stomp, cached in this many steps past level; the upper body rises Lift old texels a
+            /// full rear.</summary>
+            public const int RearSteps = 4;
+            public const float Lift = 6f;
+            /// <summary>Split open, each half of the shell slides this many old texels from the seam.</summary>
+            public const float SplitApart = 7f;
+            /// <summary>Curling, the upper body sinks this many old texels by the moment it turns to the seed.</summary>
+            public const float CurlSink = 9f;
+            /// <summary>The seed's spin, cached in this many frames a turn.</summary>
+            public const int RollFrames = 24;
+            /// <summary>The lotus, cached in this many sizes up to Full Bloom; enraged, it stays open at Enraged.</summary>
+            public const int LotusSteps = 10;
+            public const float Enraged = 0.38f;
+            /// <summary>The ward's beetles, cached facing this many ways.</summary>
+            public const int BugHeadings = 16;
+            /// <summary>Walking, a leg lifts its foot this many old texels (its knee half that), three legs at a time, a
+            /// step each half of a stride this fast (radians a second).</summary>
+            public const float WalkLift = 2f, WalkRate = 9f;
+            /// <summary>Dazed, the stars circle this high over its feet (standing, or curled into the seed).</summary>
+            public const float StarsUp = 45f, SeedStarsUp = 42f;
+            /// <summary>Its death: it curls for Curl seconds, then lies as a seed (turned DeathRoll); the husk darkens from
+            /// HuskAt over HuskSeconds and the sapling grows from SproutAt over SproutSeconds, in DeathFrames cached steps.</summary>
+            public const float DeathCurl = 0.4f, DeathRoll = 0.15f, HuskAt = 1.0f, HuskSeconds = 1.0f, SproutAt = 1.1f, SproutSeconds = 1.6f;
+            public const int DeathFrames = 20;
+        }
+
+        /// <summary>
+        /// Mercurius at the player's density (the user's redesign signed off 2026-12-09: the Relic's coil, tail, halo,
+        /// wings and belly scales round the Wyrm's torso and raised forelegs, the mixed skull; abyss water, heavy wear,
+        /// green patina in bloom, azure eyes). Lengths in the mock's body texels (four frame pixels each).
+        /// </summary>
+        public static class MercuriusLook
+        {
+            /// <summary>Texels a unit: THE PLAYER'S DENSITY, four to each body texel.</summary>
+            public const float Ppu = 112.5f;
+            /// <summary>Its pattern's spout (the swirl), cached in this many frames a turn, turning this many times a second.</summary>
+            public const int SpoutFrames = 12;
+            public const float SpoutTurns = 0.8f;
+            /// <summary>The foam turning on its coil as it gathers and pours, cached in this many frames, this many a second.</summary>
+            public const int FoamFrames = 8;
+            public const float FoamRate = 10f;
+            /// <summary>The recovery's bow (Sag 1): its head and halo settle HeadDrop and lean HeadLean, its wings WingDrop.</summary>
+            public const float HeadDrop = 7.5f, HeadLean = 0.75f, WingDrop = 4.5f;
+            /// <summary>Gathering, a limb that has no lifted pose rises this much.</summary>
+            public const float RaiseUp = 1.5f;
+            /// <summary>Its pale (open) water from this much Sag; the water limb's alpha; how much paler the water.</summary>
+            public const float PaleFrom = 0.5f, GhostAlpha = 0.55f, Pale = 0.35f;
+            /// <summary>The recovery: a piece starts rising at Gather RiseStart + its order x RiseStagger, taking RiseSpan;
+            /// it rises from the floor's water this far out to the side of its place.</summary>
+            public const float RiseStart = 0.04f, RiseStagger = 0.09f, RiseSpan = 0.32f, RiseOut = 5f;
+            /// <summary>A knocked piece falls this fast (texels a second) and lies in the floor's water SinkSeconds, sinking;
+            /// the burst where the hit lands shows SpraySeconds; the regrown limb's ring of spray RingSeconds.</summary>
+            public const float FallSpeed = 60f, SinkSeconds = 1.5f, SpraySeconds = 0.25f, RingSeconds = 0.4f;
+            /// <summary>The regroup: at Sink 1 it is this far under the floor's water (whose surface is WaterU up).</summary>
+            public const float SinkDepth = 92f, WaterU = 1.2f;
+            /// <summary>Standing, the surface mask is parked this far below the water (texels), under all it clips.</summary>
+            public const float MaskPark = 40f;
+            /// <summary>The sequence's shape, hung round its head as a tell: this many, this far out (and up and down),
+            /// turning this fast (radians a second).</summary>
+            public const int Icons = 5;
+            public const float IconRx = 13f, IconRu = 4f, IconU = 66f, IconTurn = 0.9f;
+            /// <summary>Breathing: its head bobs a frame pixel up and down this fast (radians a second).</summary>
+            public const float BobRate = 2.6f;
+            /// <summary>Its death (always the skull alone): the water drains in DrainSteps cached levels, the skull riding
+            /// it down; dark-eyed, it tips onto its side in ToppleSteps (ToppleAngle radians).</summary>
+            public const int DrainSteps = 8, ToppleSteps = 6;
+            public const float ToppleAngle = 1.38f, DrainAt = 0.2f, DrainSeconds = 1.0f, ToppleAt = 1.8f, ToppleSeconds = 0.7f;
+            /// <summary>Its light: azure, as its eyes.</summary>
+            public const float LightR = 0.44f, LightG = 0.61f, LightB = 1f;
         }
 
         /// <summary>
@@ -2790,7 +2919,7 @@ namespace Convergence.Core
             public const float EnrageAt = 0.35f;
             /// <summary>Where she deals from: north of the middle, behind the games.</summary>
             public static readonly UnityEngine.Vector2 DealerSpot = new(0f, 2.6f);
-            public const float WalkSpeed = 2.2f * Player.EnemyPace;
+            public const float WalkSpeed = 1.53f * Player.EnemyPace;   // 1.9 units/s: her strut at ~4 steps a second (round 42; was 2.2, 2.73/s, read as hurrying)
             public const float BodyRadius = 0.55f;
 
             // ---- the deal: a tarot card flips over her head and names the game ----
@@ -2843,6 +2972,59 @@ namespace Convergence.Core
 
             // ---- the enrage: the band and the cape fall, the armour breaks ----
             public const float FallSeconds = 0.8f;
+
+            // ---- the look at the player's density (redraw signed off 2026-12-11 - BOSSES.md "Fortuna", the redraw) ----
+            /// <summary>Texels a unit: THE PLAYER'S DENSITY, four to each of the mock's body texels.</summary>
+            public const float Ppu = 112.5f;
+            /// <summary>The outfits a fight rolls from (Court, Mail, Drape in order); one a fight, from its seed.</summary>
+            public const int Outfits = 3;
+            /// <summary>The tail's loop is cached at this many frames a second of each mood's loop.</summary>
+            public const float TailFps = 8f;
+            /// <summary>The band's two ribbon tails: frames over their loop (2pi/3 s).</summary>
+            public const int RibbonFrames = 8;
+            /// <summary>Steps cached for the hips' sway, a tell's amount, the Bluff arm's raise and claws, the hand to the
+            /// band, the band's slip.</summary>
+            public const int SwaySteps = 5, TellSteps = 4, RaiseSteps = 6, ClawSteps = 2, HandSteps = 4, SlipSteps = 6;
+            /// <summary>Painting ahead stops for the frame past this (one layer is always painted).</summary>
+            public const float PaintBudgetMs = 4f;
+            /// <summary>Her walk (rounds 42-43): whole-figure frames a cycle (two steps) in each of her four views, turned to
+            /// the way she moves (sideways the profile, up her back, down face on); face on again once she stops.</summary>
+            public const int WalkFrames = 8;
+            /// <summary>The mask tell's coin-flip: steps cached over the turn (edge on at the middle), and how thin it gets edge
+            /// on (a share of its width).</summary>
+            public const int MaskSteps = 6;
+            public const float MaskEdge = 0.14f;
+            /// <summary>The enrage's falls: the band drifts across (units) and tumbles (degrees) as it drops, flattening to this
+            /// share of its height; the cape crumples to this share of its height, spreading this much wider.</summary>
+            public const float FallDrift = 0.05f, FallTumble = 35f, FallFlat = 0.35f, CapeCrumple = 0.08f, CapeSpread = 1.08f;
+            /// <summary>Her death, "the house folds" (rounds 44-45): she drops to her knees over <see cref="DeathKneel"/> (seconds
+            /// from the blow; the picture comes down the shin's length, <see cref="DeathDrop"/> body units, in
+            /// <see cref="DeathKneelFrames"/> painted steps); her deck spills from her hand (<see cref="DeathSpillCards"/> cards
+            /// from <see cref="DeathSpill"/>, one every <see cref="DeathSpillGap"/>); the mask spins down over
+            /// <see cref="DeathMask"/> and lands on a face the fight's seed picks; she comes apart into cards over
+            /// <see cref="DeathApart"/>; from <see cref="DeathFold"/> the spread's <see cref="DeathSlots"/> places turn face down,
+            /// one every <see cref="DeathFoldGap"/>, each turn lasting <see cref="DeathFoldTurn"/>. The spread and mask stay.</summary>
+            public static readonly UnityEngine.Vector2 DeathKneel = new(0.45f, 0.95f), DeathMask = new(1.05f, 1.75f), DeathApart = new(1.75f, 3.35f);
+            public const float DeathSpill = 1.0f, DeathSpillGap = 0.045f, DeathFlight = 0.42f, DeathCellFlight = 0.4f, DeathFold = 3.5f, DeathFoldGap = 0.07f, DeathFoldTurn = 0.14f, DeathDrop = 12f;
+            public const int DeathKneelFrames = 8, DeathSpillCards = 12, DeathSlots = 26;
+            /// <summary>The bust on its springs (round 22, BOUNCY signed off round 23; jig.js): each side a damped spring hung
+            /// from the chest, thrown by her body's acceleration - her steps' bob and her starts and stops. Hz, damping (0 rings
+            /// forever), how far it is thrown (sideways a share of that), the sides' frequencies apart by this much, the reach
+            /// each way (body units: four to a texel), the squash a unit of drop gives, the step it is cached at (a texel), the
+            /// integration step.</summary>
+            public const float JigHz = 2.5f, JigDamp = 0.15f, JigThrow = 0.85f, JigSideThrow = 0.55f, JigSpread = 0.05f;
+            public const float JigMaxX = 0.45f, JigMaxY = 0.95f, JigSquash = 0.12f, JigStep = 0.25f, JigDt = 1f / 480f;
+
+            // ---- breakage (the redraw's round 19): the blow that crosses a mark breaks the piece nearest where it landed;
+            // at the last mark everything still on comes off ----
+            public static readonly float[] BreakMarks = { 0.8f, 0.6f, EnrageAt, 0.15f };
+            /// <summary>The cloth at each mark: the Court's tear, the Drape's tear and holes (the Mail has none).</summary>
+            public static readonly float[] CourtTear = { 0f, 0f, 0.45f, 1f }, DrapeTear = { 0f, 0f, 0.5f, 0.9f }, DrapeHoles = { 0.12f, 0.2f, 0.35f, 0.5f };
+            /// <summary>Where a blow lands, from the striker (its feet + BlowChest up) to her feet: across, the middle within
+            /// BlowSide either way; up her, low below BlowLow (struck from in front), high past BlowHigh (from behind her).</summary>
+            public const float BlowChest = 0.5f, BlowSide = 0.35f, BlowLow = 0f, BlowHigh = 0.9f;
+            /// <summary>Picking the nearest piece: a step in height counts this much against one across.</summary>
+            public const float BlowHeightWeight = 1.5f;
         }
 
 
@@ -3068,6 +3250,36 @@ namespace Convergence.Core
         /// MARGIN IS THE ONE NUMBER BETWEEN FALSE TENSION (too much) AND FALSE HOPE (too little),
         /// and it is the one to tune by playing.
         /// </summary>
+        /// <summary>
+        /// How a Rift tears open (the user's pick, 2026-12-07, mock 5RN5sNa4L6qAi9TRdNZfen: "A - point, line,
+        /// tear", 1.0 s, with all four extras). The air is drawn in to a point; a hard white point; it stretches
+        /// into a line the tear's height; the line is pulled apart, past its width and back. At the rip the
+        /// camera kicks, the hub's light spills out and fades, slivers and flakes are thrown off the rim.
+        /// Times are fractions of <see cref="Seconds"/> unless named in seconds.
+        /// </summary>
+        public static class RiftOpening
+        {
+            /// <summary>Seconds the air spirals in before the point (the opening proper starts after it).</summary>
+            public const float Air = 0.5f;
+            /// <summary>Seconds from the point to the tear standing open.</summary>
+            public const float Seconds = 1.0f;
+            /// <summary>The point alone, then the line stretching (ends at <see cref="Rip"/>).</summary>
+            public const float Point = 0.15f, Rip = 0.45f;
+            /// <summary>The line's width, a share of the tear's.</summary>
+            public const float LineWidth = 0.075f;
+            /// <summary>How far the pull overshoots the tear's width before it settles (a back-out ease).</summary>
+            public const float Overshoot = 1.5f;
+            /// <summary>Seconds the white rim takes to cool to its cyan shimmer once open.</summary>
+            public const float WhiteFade = 0.4f;
+            /// <summary>Seconds the hub's light wash takes to fade from the rip; its strength over the opening and on the light pool.</summary>
+            public const float Spill = 0.6f, SpillAlpha = 0.9f, SpillGlow = 0.5f;
+            /// <summary>Seconds the slivers and the burst of flakes live, and how many.</summary>
+            public const float SliverSeconds = 0.8f, BurstSeconds = 1.2f;
+            public const int Slivers = 9, BurstFlakes = 18, AirFlecks = 16;
+            /// <summary>The camera's kick at the rip, world units (a hit's is 0.10).</summary>
+            public const float Kick = 0.12f;
+        }
+
         public static class CollapsingRift
         {
             public const float Margin = 1.2f;
@@ -6982,9 +7194,7 @@ namespace Convergence.Core
             public static readonly int[] FortunaTellShuffle = { 0, 1, 2, 3, 4 };
             public const int FortunaFakesFromBand = 4;
             public const float FortunaFakeChance = 0.35f;
-            public static readonly float[] FortunaTatter = { 0.15f, 0.35f, 0.55f, 0.75f, 0.95f };
             public static readonly float[] FortunaEnragedSpeed = { 1f, 1.1f, 1.2f, 1.35f, 1.5f };
-            public const int FortunaBikiniFromBand = 3;
             /// <summary>Band 1 on she throws a spread mid-shuffle.</summary>
             public const int FortunaThrowsWhileShufflingFromBand = 1;
 
@@ -9147,31 +9357,55 @@ namespace Convergence.Core
         /// </summary>
         public static class DamageNumbers
         {
-            /// <summary>Seconds a number is on screen before it is destroyed.</summary>
-            public const float LifeSeconds = 0.7f;
+            /// <summary>POP AND HOLD (the user's pick, hit feedback round 1, 2026-12-07): a number pops in, barely rises
+            /// (<see cref="RiseDistance"/> world units, eased out over <see cref="RiseSeconds"/>), holds at full strength
+            /// until <see cref="HoldSeconds"/>, then fades out by <see cref="LifeSeconds"/>.</summary>
+            public const float LifeSeconds = 0.95f, HoldSeconds = 0.7f;
+            public const float RiseDistance = 0.25f, RiseSeconds = 0.25f;
 
-            /// <summary>How far it rises, in world units, over its whole life.</summary>
-            public const float RiseDistance = 0.9f;
-
-            /// <summary>Horizontal scatter so two hits landing the same frame don't overlap exactly.</summary>
+            /// <summary>Horizontal scatter so two hits landing close together don't overlap exactly (a hash of the hit,
+            /// never UnityEngine.Random).</summary>
             public const float Jitter = 0.25f;
 
             public const int FontSize = 30;
             public const int FinisherFontSize = 42;
 
-            /// <summary>A crit's own font size, on top of whichever of the two above it would
-            /// otherwise have used - see CritSizeMul.</summary>
-            public const float CritSizeMul = 1.35f;
+            /// <summary>A crit's own font size, on top of whichever of the two above it would otherwise have used: gold
+            /// and about twice a basic's (the user's pick, "white, crits gold").</summary>
+            public const float CritSizeMul = 1.67f;
 
-            /// <summary>Seconds a crit spends easing down from its oversized spawn scale back to
-            /// 1x - the "pop" that tells a crit apart from a same-sized number that's merely big.</summary>
-            public const float CritPopSeconds = 0.15f;
+            /// <summary>Every number spawns oversized and eases back to 1x - the pop; a crit's is bigger and slower.</summary>
+            public const float PopScale = 1.3f, PopSeconds = 0.08f;
+            public const float CritPopScale = 1.6f, CritPopSeconds = 0.12f;
 
-            /// <summary>Scale a crit number spawns at, before easing down to 1x over CritPopSeconds.</summary>
-            public const float CritPopScale = 1.6f;
+            /// <summary>White, a weapon art's a pale cream, a crit gold - each with a dark edge and a drop shadow so it
+            /// reads on any floor (screen pixels).</summary>
+            public static readonly UnityEngine.Color Color = new UnityEngine.Color(1f, 1f, 1f);
+            public static readonly UnityEngine.Color FinisherColor = new UnityEngine.Color(1f, 0.949f, 0.839f);
+            public static readonly UnityEngine.Color CritColor = new UnityEngine.Color(1f, 0.824f, 0.227f);
+            public static readonly UnityEngine.Color EdgeColor = new UnityEngine.Color(0.071f, 0.059f, 0.063f);
+            public const float Edge = 3f, Shadow = 4f;
+        }
 
-            public static readonly UnityEngine.Color Color = new UnityEngine.Color(1f, 0.92f, 0.6f);
-            public static readonly UnityEngine.Color FinisherColor = new UnityEngine.Color(1f, 0.55f, 0.15f);
+        /// <summary>
+        /// What a hit from the player leaves at the body (the user's picks, hit feedback round 1, 2026-12-07): a
+        /// four-pointed STAR at the point of contact (gold on a crit), white FLECKS thrown on along the blow (not on a
+        /// thrown hit - those throw their element's chips already), and CUT LINES through the target on every hit -
+        /// one on a basic, two on a weapon art. Never on a tick. Combat/ImpactMarks.cs.
+        /// </summary>
+        public static class ImpactMarks
+        {
+            /// <summary>The star's rays (body texels) and how long it shows.</summary>
+            public const int StarRays = 6, CritStarRays = 9;
+            public const float StarSeconds = 0.1f;
+            /// <summary>The flecks: how many, their speed (texels a second), their spread (radians) and life.</summary>
+            public const int Flecks = 6;
+            public const float FleckSpeed = 34f, FleckSpread = 1.4f, FleckSeconds = 0.25f;
+            /// <summary>The cut lines: half their length (world units), the gap between a weapon art's two, and how far
+            /// from straight across the blow they lie (radians, alternating side by hit).</summary>
+            public const float CutHalf = 0.62f, CutGap = 0.08f, CutTilt = 0.6f;
+            /// <summary>The point of contact: this far from the body's middle toward the player (world units).</summary>
+            public const float ContactInset = 0.2f;
         }
 
         /// <summary>

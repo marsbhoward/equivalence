@@ -39,10 +39,12 @@ namespace Convergence.Combat
         {
             if (info.Amount <= 0f) return;
             if (_player == null || info.Source != _player) return;
+            ImpactMarks.Hit(hp, info, _player);   // the star, flecks and cut lines - shown even when the numbers are hidden
             Spawn(hp.transform.position, info.Amount, info.IsFinisher, info.Crit);
         }
 
         static Canvas _canvas;
+        static int _serial;
 
         static Canvas EnsureCanvas()
         {
@@ -80,7 +82,10 @@ namespace Convergence.Combat
             int baseSize = finisher ? Tuning.DamageNumbers.FinisherFontSize : Tuning.DamageNumbers.FontSize;
             text.fontSize = crit ? Mathf.RoundToInt(baseSize * Tuning.DamageNumbers.CritSizeMul) : baseSize;
             text.fontStyle = FontStyle.Bold;
-            text.color = finisher ? Tuning.DamageNumbers.FinisherColor : Tuning.DamageNumbers.Color;
+            text.color = crit ? Tuning.DamageNumbers.CritColor : finisher ? Tuning.DamageNumbers.FinisherColor : Tuning.DamageNumbers.Color;
+            // a dark edge and a drop shadow, so it reads on any floor
+            var edge = go.AddComponent<Outline>(); edge.effectColor = Tuning.DamageNumbers.EdgeColor; edge.effectDistance = new Vector2(Tuning.DamageNumbers.Edge, -Tuning.DamageNumbers.Edge);
+            var drop = go.AddComponent<Shadow>(); drop.effectColor = Tuning.DamageNumbers.EdgeColor; drop.effectDistance = new Vector2(0f, -Tuning.DamageNumbers.Shadow);
             text.alignment = TextAnchor.MiddleCenter;
             text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.verticalOverflow = VerticalWrapMode.Overflow;
@@ -94,7 +99,7 @@ namespace Convergence.Combat
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.sizeDelta = new Vector2(400f, 100f);
 
-            var jitter = new Vector3(Random.Range(-Tuning.DamageNumbers.Jitter, Tuning.DamageNumbers.Jitter), 0f);
+            var jitter = new Vector3((FireArt.Hash(_serial++, 17, 3) * 2f - 1f) * Tuning.DamageNumbers.Jitter, 0f);   // a hash, never Random
             go.AddComponent<DamageNumberLabel>().Begin(worldPos + jitter, crit);
         }
     }

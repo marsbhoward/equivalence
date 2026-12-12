@@ -15,7 +15,7 @@ namespace Convergence.Bosses
         public float Slip, Hand;
         /// <summary>The enrage: the band falling to the floor, the cape crumpling there (both stay), 0..1.</summary>
         public float Fall, CapeDrop;
-        /// <summary>How broken the dark plate is (EnemyBands.FortunaTatter), 0..1.</summary>
+        /// <summary>How broken the dark plate is, 0..1 (the old figure; the redraw breaks pieces off whole instead).</summary>
         public float Tatter;
         /// <summary>The top bands' enrage: the long panel gone, the belt a bikini.</summary>
         public bool Bikini;
@@ -31,6 +31,35 @@ namespace Convergence.Bosses
         public float Clock;
         /// <summary>The window: she sags, open.</summary>
         public float Open;
+        /// <summary>The pieces broken off (<see cref="FortunaPiece"/> bits), each lying on the floor where it fell; the cloth
+        /// torn (0..1, the Court's loincloth, the Drape's cloth) and the Drape's holes (0..1).</summary>
+        public int Off;
+        public float Tear, Holes;
+        /// <summary>Walking this frame (set each frame she moves), how far through her walk cycle (cycles, from the
+        /// distance walked), and the view she is turned to (<see cref="FortunaPainter.View"/>: 0 face on, 1 right, 2 left, 3 back).</summary>
+        public bool Walking;
+        public float Walk;
+        public int View;
+    }
+
+    /// <summary>Her breakable pieces (the redraw's round 19): one bit each, the painter's key, where on her it sits (side -1
+    /// her right, 0 the middle, 1 her left; height 0 low, 1 mid, 2 high) - a blow takes the nearest still on.</summary>
+    public static class FortunaPiece
+    {
+        public static readonly string[] Keys = { "plR", "plL", "armR", "armL", "legR", "legL", "gorget", "collar", "mail", "bar", "corset" };
+        public static readonly int[] Side = { -1, 1, -1, 1, -1, 1, 0, 0, 0, 0, 0 };
+        public static readonly int[] Height = { 2, 2, 1, 1, 0, 0, 2, 2, 0, 2, 1 };
+        /// <summary>Where each sits on her, body texels (y up negative) - the flash when it breaks.</summary>
+        public static readonly Vector2[] At = { new(-5.3f, -44f), new(5.3f, -44f), new(-8.5f, -36f), new(8.5f, -36f), new(-3f, -10f), new(3f, -10f), new(0f, -46f), new(0f, -45f), new(0f, -14f), new(0f, -41f), new(0f, -30f) };
+        /// <summary>What can break on each outfit (indices into <see cref="Keys"/>): the Court only on her right, so she ends
+        /// with her right side bare.</summary>
+        public static int[] Pool(FortunaPainter.Outfit o) => o switch
+        {
+            FortunaPainter.Outfit.Mail => new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8 },
+            FortunaPainter.Outfit.Drape => new[] { 0, 1, 2, 3, 4, 5, 9, 10 },
+            _ => new[] { 0, 2, 4 },
+        };
+        public static bool IsOff(int bits, int i) => (bits & (1 << i)) != 0;
     }
 
     public static class FortunaTell { public const int None = 0, Slip = 1, Ear = 2, Mask = 3, Sleeve = 4, Serpent = 5, Smirk = 6; }
@@ -772,9 +801,12 @@ namespace Convergence.Bosses
     public class FortunaFigure : FortunaCanvas
     {
         public FortunaLook Look;
+        /// <summary>Drawn by her <see cref="FortunaRig"/> at the player's density: this canvas only holds the look.</summary>
+        public bool Rigged;
 
         protected override bool Draw()
         {
+            if (Rigged) return false;
             Figure(Look);
             return true;
         }

@@ -96,7 +96,7 @@ namespace Convergence.Bosses
 
             b._figure = TexelPicture.Attach<IcarusFigure>(b.transform, "figure", Vector2.zero, 90 * Tuning.Boss.FigureFine, 16 * Tuning.Boss.FigureFine, 150 * Tuning.Boss.FigureFine, 0, TexelFx.Body * Tuning.Boss.FigureFine);
             b._figure.UseFine(Tuning.Boss.FigureFine);
-            DepthSorted.Attach(b.gameObject, 0f, false, b._figure.GetComponent<SpriteRenderer>());
+            b._figure.Rig(b.transform, target);
             b._glow = Glow.Attach(b.gameObject, 2.2f, StarLight, 0.55f, 0.05f);
 
             var room = new GameObject("icarus.room");
@@ -153,7 +153,7 @@ namespace Convergence.Bosses
         /// <summary>His death (the user's words): planted, the light thrown out, melted away - only the
         /// blackened sphere left.</summary>
         public override void DeathPicture()
-            => IcarusDeath.At(transform.position, _figure != null ? _figure.Look : default);
+            => IcarusDeath.At(transform.position, _figure != null ? _figure.Look : default, Target);
 
         // ------------------------------------------------------------------ every frame
 

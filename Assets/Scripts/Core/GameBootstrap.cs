@@ -2734,9 +2734,14 @@ namespace Convergence.Core
                 }
 
                 if (_boss != null && _boss.Health != null && _boss.ShowsBar)
+                {
                     _hud?.SetBoss(_boss.Health.Current / Mathf.Max(1f, _boss.Health.Max), _boss.DisplayName,
                                   _boss.PhaseLabel, _boss.Enraged, _boss.ReadsShut);
-                else _hud?.SetBoss(-1f, null, null, false, false);
+                    int parts = _boss.Parts;
+                    _hud?.SetBossParts(parts);
+                    for (int pi = 0; pi < parts; pi++) _hud?.SetBossPart(pi, _boss.PartName(pi), _boss.PartFillAt(pi));
+                }
+                else { _hud?.SetBoss(-1f, null, null, false, false); _hud?.SetBossParts(0); }
 
                 // A BOSS HOLDS ITS FLOOR ON ITS OWN. It is not in _alive (see the field), so
                 // without this the floor would read as cleared the instant the last minion died
@@ -4212,7 +4217,7 @@ namespace Convergence.Core
                                                    || bossKind == Bosses.BossKind.Viriditas || bossKind == Bosses.BossKind.Mercurius
                                                    || bossKind == Bosses.BossKind.Icarus || bossKind == Bosses.BossKind.Fortuna
                                                    || bossKind == Bosses.BossKind.Colossus || bossKind == Bosses.BossKind.Alkahest
-                                                   || bossKind == Bosses.BossKind.Manticore);
+                                                   || bossKind == Bosses.BossKind.Manticore || bossKind == Bosses.BossKind.Darwin);
 
             if (_hazardRoot != null)
             {

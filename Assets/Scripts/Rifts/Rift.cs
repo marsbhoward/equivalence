@@ -55,7 +55,18 @@ namespace Convergence.Rifts
         /// (GameBootstrap.SummonRedGuard), and it opens once that guard has fallen.
         /// </summary>
         public bool Sealed { get; private set; }
-        public bool Usable => !Unstable && !Sealed;
+        public bool Usable => !Unstable && !Sealed && !Opening;
+
+        // ---- the opening (Tuning.RiftOpening: the air drawn in, a point, a line, pulled apart) ----
+        [SerializeField] float _openAge;
+        [SerializeField] bool _sounded, _ripped, _settled;
+        [SerializeField] Convergence.Art.Lighting.Glow _glow;
+
+        /// <summary>Still tearing open: not usable yet, the rim and the aperture following <see cref="RiftOpening"/>.</summary>
+        public bool Opening => _openAge < Tuning.RiftOpening.Air + Tuning.RiftOpening.Seconds;
+        /// <summary>The opening's clock: fractions of <see cref="Tuning.RiftOpening.Seconds"/> from the point (negative
+        /// while the air is drawn in).</summary>
+        internal float OpenT => (_openAge - Tuning.RiftOpening.Air) / Tuning.RiftOpening.Seconds;
 
         /// <summary>Pieces pushed through this Rift's free capacity so far. Kept on the TEAR, not
         /// the screen, because the screen can now be closed and reopened - counted per opening,
@@ -101,7 +112,7 @@ namespace Convergence.Rifts
 
         public static Rift Open(Vector2 at, Transform parent, Transform player)
         {
-            Convergence.Audio.Sfx.Play(Convergence.Audio.Sound.RiftOpen, at);
+            // The sound comes with the point of light, after the air is drawn in (Update).
             var go = new GameObject("rift");
             if (parent != null) go.transform.SetParent(parent, false);
             go.transform.position = at;
@@ -148,12 +159,13 @@ namespace Convergence.Rifts
             r._mask.isCustomRangeActive = true;
             r._mask.frontSortingOrder = ViewOrder + 1;
             r._mask.backSortingOrder = ViewOrder - 1;
+            maskGo.SetActive(false);   // nothing seen through it until the line (Update)
 
             // The lit edge, ON TOP of the view - half on the aperture's last texel, half outside it,
             // which is what makes the boundary read as torn rather than as a cut-out.
             int hh = RiftShape.HalfHeight, hw = Mathf.CeilToInt(Width * 0.5f * TexelFx.Body);
-            r._rimPic = TexelPicture.Attach<RiftRim>(go.transform, "rim", Vector2.zero, hw + 14, hh + 2, hh + 16, ViewOrder + 2);
-            Convergence.Art.Lighting.Glow.Attach(go, Tuning.Lighting.RiftRadius, Tuning.Lighting.RiftColor, Tuning.Lighting.RiftIntensity, 0.1f);
+            r._rimPic = TexelPicture.Attach<RiftRim>(go.transform, "rim", Vector2.zero, hw + 34, hh + 12, hh + 16, ViewOrder + 2);   // room for the opening's air and flakes
+            r._glow = Convergence.Art.Lighting.Glow.Attach(go, Tuning.Lighting.RiftRadius, Tuning.Lighting.RiftColor, 0f, 0.1f);
 
             // Stands where it is torn, so the player can walk behind it like anything else.
             DepthSorted.Attach(go, -Height * 0.5f, isFixed: false,
@@ -255,6 +267,7 @@ namespace Convergence.Rifts
         void Update()
         {
             _t += Time.deltaTime;
+            if (!_settled) Tear();
 
             // The view drifts a little inside the aperture, so the room beyond feels like a place
             // being glimpsed rather than a photograph nailed behind a hole.
@@ -271,11 +284,43 @@ namespace Convergence.Rifts
                 PlayerNear = false;
                 return;
             }
-            PlayerNear = _player != null && Vector2.Distance(_player.position, transform.position) <= Reach;
+            PlayerNear = !Opening && _player != null && Vector2.Distance(_player.position, transform.position) <= Reach;
             if (Sealed) { PlayerInside = false; return; }
 
             if (_player != null)
                 PlayerInside = Vector2.Distance(_player.position, transform.position) <= Reach;
+        }
+
+        /// <summary>
+        /// The tear opening (the user's pick, 2026-12-07): the aperture follows the rim's shape - shut through the air
+        /// and the point, then a line, then pulled apart - and the room's light pool grows with it. At the rip the
+        /// camera kicks and the hub's light spills onto the floor round it, warm, and fades.
+        /// </summary>
+        void Tear()
+        {
+            _openAge += Time.deltaTime;
+            float t = OpenT;
+            RiftOpening.At(t, out float sw, out float sh, out _, out float pool);
+            if (_mask != null)
+            {
+                bool on = t >= Tuning.RiftOpening.Point;
+                if (_mask.gameObject.activeSelf != on) _mask.gameObject.SetActive(on);
+                _mask.transform.localScale = new Vector3(Mathf.Max(0.01f, sw), Mathf.Max(0.01f, sh), 1f);
+            }
+            if (!_sounded && t >= 0f) { _sounded = true; Convergence.Audio.Sfx.Play(Convergence.Audio.Sound.RiftOpen, transform.position); }
+            if (!_ripped && t >= Tuning.RiftOpening.Rip) { _ripped = true; CameraKick.Kick(Vector2.down, Tuning.RiftOpening.Kick); }
+            float spill = RiftOpening.Spill(t);
+            if (_glow != null)
+            {
+                _glow.Intensity = Mathf.Clamp01(Tuning.Lighting.RiftIntensity * pool + spill * Tuning.RiftOpening.SpillGlow);
+                _glow.Color = Color.Lerp(Tuning.Lighting.RiftColor, new Color(1f, 0.86f, 0.66f), spill);
+            }
+            if (!Opening && spill <= 0f)
+            {
+                _settled = true;
+                if (_mask != null) { _mask.gameObject.SetActive(true); _mask.transform.localScale = Vector3.one; }
+                if (_glow != null) { _glow.Intensity = Tuning.Lighting.RiftIntensity; _glow.Color = Tuning.Lighting.RiftColor; }
+            }
         }
 
         /// <summary>

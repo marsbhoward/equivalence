@@ -204,6 +204,52 @@ namespace Convergence.UI
         Image _bossFill;
         Text _bossName, _bossState;
 
+        /// <summary>
+        /// Parts with their own bars, a row under the boss bar (Darwin's spear, shield and helmet - each broken where
+        /// you hit it). <paramref name="n"/> 0 hides the row. Built lazily with the bar.
+        /// </summary>
+        public void SetBossParts(int n)
+        {
+            if (_bossRoot == null) { if (n <= 0) return; BuildBossBar(); }
+            if (n > 0 && _partRoot == null) BuildParts();
+            if (_partRoot == null) return;
+            for (int i = 0; i < _partRoot.Length; i++) _partRoot[i].gameObject.SetActive(i < n);
+        }
+
+        /// <summary>One part's bar: its name, and how much is left (0 = broken: the name reads BROKEN, dimmed).</summary>
+        public void SetBossPart(int i, string name, float fill)
+        {
+            if (_partRoot == null || i < 0 || i >= _partRoot.Length) return;
+            UiKit.SetFill(_partFill[i], Mathf.Clamp01(fill));
+            bool broken = fill <= 0f;
+            string text = broken ? name + "  ·  BROKEN" : name;
+            if (_partName[i].text != text) _partName[i].text = text;
+            _partName[i].color = broken ? new Color(0.45f, 0.44f, 0.42f) : new Color(0.82f, 0.78f, 0.7f);
+        }
+
+        RectTransform[] _partRoot;
+        Image[] _partFill;
+        Text[] _partName;
+
+        void BuildParts()
+        {
+            const int N = 3;
+            _partRoot = new RectTransform[N]; _partFill = new Image[N]; _partName = new Text[N];
+            for (int i = 0; i < N; i++)
+            {
+                var rt = UiKit.Rect(_bossRoot, "part" + i, new Vector2(i / (float)N, 0f), new Vector2((i + 1) / (float)N, 0f),
+                    new Vector2(i == 0 ? 0f : 6f, -40f), new Vector2(i == N - 1 ? 0f : -6f, -6f));
+                var barRt = UiKit.Rect(rt, "bar", new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 0), new Vector2(0, 7));
+                _partFill[i] = UiKit.Bar(barRt, new Color(0.70f, 0.58f, 0.34f), new Color(0.10f, 0.10f, 0.14f, 0.9f));
+                var lbl = UiKit.Rect(rt, "lbl", new Vector2(0, 0), new Vector2(1, 1), new Vector2(0, 9), new Vector2(0, 0));
+                _partName[i] = UiKit.Label(lbl, "", 13, new Color(0.82f, 0.78f, 0.7f), TextAnchor.LowerLeft);
+                _partName[i].font = UiKit.Caps;
+                _partName[i].fontSize = Mathf.RoundToInt(13 * UiKit.CapsScale);
+                UiKit.Legible(_partName[i]);
+                _partRoot[i] = rt;
+            }
+        }
+
         void BuildBossBar()
         {
             _bossRoot = UiKit.Rect(_root.transform as RectTransform, "boss",

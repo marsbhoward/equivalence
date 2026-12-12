@@ -79,15 +79,17 @@ namespace Convergence.Bosses
 
 
         /// <summary>Where her eyes are, in the world - the third eye's sight line and the look's flash.</summary>
-        Vector2 Eyes => (Vector2)transform.position + Vector2.up * ((MedusaCanvas.Base - 8) / TexelFx.Body);
+        Vector2 Eyes => (Vector2)transform.position + Vector2.up * MedusaPainter.Units(MedusaCanvas.Base - 9);
 
         public static Medusa Spawn(Vector2 at, Transform target, Transform parent, int floor)
         {
             var b = CreateBody<Medusa>("boss.medusa", at, target, parent, floor, 0.6f, Tuning.Boss.Hp);
 
-            b._figure = TexelPicture.Attach<MedusaFigure>(b.transform, "figure", Vector2.zero, 38 * Tuning.Boss.FigureFine, 10 * Tuning.Boss.FigureFine, 62 * Tuning.Boss.FigureFine, 0, TexelFx.Body * Tuning.Boss.FigureFine);
-            b._figure.UseFine(Tuning.Boss.FigureFine);
-            DepthSorted.Attach(b.gameObject, 0f, false, b._figure.GetComponent<SpriteRenderer>());
+            // the figure at the player's density, from cached pieces (MedusaPainter, MedusaRig)
+            var fgo = new GameObject("figure");
+            fgo.transform.SetParent(b.transform, false);
+            b._figure = fgo.AddComponent<MedusaFigure>();
+            b._figure.Build(target);
             b._glow = Glow.Attach(b.gameObject, 3.0f, HerLight, 0.75f, 0.05f);
 
             var room = new GameObject("medusa.room");
@@ -131,7 +133,7 @@ namespace Convergence.Bosses
         /// <summary>Her own stone (the user's pick): it climbs her from the tail and she breaks into
         /// a heap that lies there until the floor ends.</summary>
         public override void DeathPicture()
-            => MedusaDeath.At(transform.position, _figure != null ? _figure.Look : default);
+            => MedusaDeath.At(transform.position, _figure);
 
         void Update()
         {
@@ -338,7 +340,7 @@ namespace Convergence.Bosses
                 if (slot >= 0)
                 {
                     _ring.GlassMask = 1 << slot;
-                    if (_room != null) SightLine.Draw(_room, Eyes + Vector2.up * (3f / TexelFx.Body), _ring.SlotPosition(slot) + Vector2.up * 0.8f);
+                    if (_room != null) SightLine.Draw(_room, Eyes + Vector2.up * MedusaPainter.Units(2.8f), _ring.SlotPosition(slot) + Vector2.up * 0.8f);
                     StartCoroutine(GlassIn(token));
                 }
             }
@@ -433,7 +435,7 @@ namespace Convergence.Bosses
                 if (token != Token || Target == null || _room == null) yield break;
                 var at = ReleaseCanvas.Feet(Target) + Random.insideUnitCircle * 0.5f;
                 float dmg = Tuning.Medusa.VenomDamage * FloorDifficulty.Damage(Floor);
-                VenomShot.Lob(_room, Eyes + Vector2.up * (6f / TexelFx.Body), at, Target, dmg);
+                VenomShot.Lob(_room, Eyes + Vector2.up * MedusaPainter.Units(6f), at, Target, dmg);
                 StartCoroutine(HissPulse(token, 0.25f));
                 yield return new WaitForSeconds(gap);
             }
