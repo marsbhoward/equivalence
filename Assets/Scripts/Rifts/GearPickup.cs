@@ -46,7 +46,10 @@ namespace Convergence.Rifts
         public bool Taken => _taken;
 
         public bool InReach => _player != null && !_taken
-            && Vector2.Distance(_player.position, transform.position) <= Reach;
+            && Vector2.Distance(_player.position, transform.position) <= Reach * ReachMul;
+
+        /// <summary>Alchemy's Copper III: loose pickups reached from further (set at the run's build).</summary>
+        public static float ReachMul = 1f;
 
         public static GearPickup Drop(Vector2 at, MintedGearRecord record, Transform parent,
                                       Transform player, System.Action<MintedGearRecord> onTaken,

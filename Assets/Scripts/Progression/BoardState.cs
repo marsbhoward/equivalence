@@ -87,6 +87,48 @@ namespace Convergence.Progression
 
         // ---------------------------------------------------------------- totals
 
+        /// <summary>
+        /// ALCHEMY'S PERMANENT BONUSES (ALCHEMY.md): each metal's first two distillations add one board
+        /// unit of its planet's stat each, kept whether or not its spell drops - joined to the board's
+        /// points here so they pass the same curves and caps as gear and the board. The third
+        /// distillation's perk is a rule (ReleaseArsenal.Burden). Set by the game; read live, so call
+        /// <see cref="MarkDirty"/> after a distillation.
+        /// </summary>
+        public System.Func<MetalKind, int> AlchemyLevels;
+
+        /// <summary>Something outside the board changed what it adds (a distillation): recompute.</summary>
+        public void MarkDirty() => _dirty = true;
+
+        /// <summary>The planet's stat for a metal's distillation bonus; Lead's is the four statuses' power.</summary>
+        public static StatKind AlchemyStat(MetalKind m) => m switch
+        {
+            MetalKind.Iron => StatKind.Damage,
+            MetalKind.Gold => StatKind.AoeRadius,
+            MetalKind.Silver => StatKind.Resilience,
+            MetalKind.Quicksilver => StatKind.MoveSpeed,
+            MetalKind.Copper => StatKind.HealReceived,
+            MetalKind.Tin => StatKind.ElementGrowth,
+            _ => StatKind.None,
+        };
+
+        void AddAlchemy()
+        {
+            if (!Tuning.Alchemy.On || AlchemyLevels == null) return;
+            foreach (var m in Metals.All)
+            {
+                int n = Mathf.Min(AlchemyLevels(m), Tuning.Alchemy.MaxLevel - 1);
+                if (n <= 0) continue;
+                float units = n * Tuning.Alchemy.Bonus.UnitsPerDistillation;
+                var kind = AlchemyStat(m);
+                if (kind != StatKind.None) { GearRoller.Add(_points, kind, MasteryBoard.Unit(kind) * units); continue; }
+                foreach (var each in new[] { BoardStat.BurnPower, BoardStat.SoakPower, BoardStat.BleedPower, BoardStat.StaggerPower })
+                {
+                    _extras.TryGetValue(each, out var had);
+                    _extras[each] = had + MasteryBoard.Unit(BoardStat.StatusPower) * units;
+                }
+            }
+        }
+
         void Recompute(ElementType element)
         {
             if (!_dirty && element == _computedFor) return;
@@ -116,6 +158,7 @@ namespace Convergence.Progression
                 var rule = RuleOf(element, node);
                 if (rule != Notable.None) _notables.Add(rule);
             }
+            AddAlchemy();
             _computedFor = element;
             _dirty = false;
         }

@@ -78,7 +78,10 @@ namespace Convergence.Rifts
         public float LifeSeconds => _life;
 
         public bool InReach => _player != null && !_taken
-            && Vector2.Distance(_player.position, transform.position) <= Reach;
+            && Vector2.Distance(_player.position, transform.position) <= Reach * ReachMul;
+
+        /// <summary>Alchemy's Copper III: loose pickups reached from further (set at the run's build).</summary>
+        public static float ReachMul = 1f;
 
         /// <param name="life">Seconds before it collapses - a fresh drop's full span unless given
         /// (a resumed cleared room puts a box back with what it had left).</param>

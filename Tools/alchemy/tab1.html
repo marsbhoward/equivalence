@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alchemy: the tab and the drop</title>
+<meta name="claude:search" content="A game UI mock and pick sheet: the Alchemy tab with seven planetary spells, element variants, three distillations bought with calx and Rift Boxes, rune slots and synthesis slots; where the tab lives; how a spell drops in a run with a swap card and a synthesis offer; names that clash with existing game names; open design questions; and a submit button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:light-dark(#1b1722,#0b090d);--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+header{background:var(--band);color:var(--bandink);padding:24px 16px 16px}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:700 clamp(26px,3.6vw,40px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 6px;max-width:84ch;color:#cfc7da}
+main{padding:16px}
+h2{font:700 22px/1.15 Cinzel,serif;margin:34px 0 6px}
+h2:first-of-type{margin-top:6px}
+.lede{color:var(--mute);max-width:86ch;margin:0 0 12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px;margin:0 0 16px}
+.facts div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--cell);font-size:14px}
+.facts b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:2px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.chip{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:7px 14px;min-height:42px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar .lab{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-right:2px}
+/* ---- the game screen */
+.screen{--s-bg:#0e0c12;--s-face:#1c1a22;--s-panel:#1f1c22;--s-frame:#3b3746;--s-gold:#ffd95a;--s-gilt:#c9a23a;--s-bright:#f3ead8;--s-main:#e6e8ef;--s-body:#b8bfd1;--s-muted:#80879a;--s-burden:#f0a8a2;--s-good:#8ce699;
+ background:var(--s-bg);color:var(--s-main);border:2px solid var(--s-frame);border-radius:10px;padding:14px;aspect-ratio:16/9;min-height:620px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+@media (max-width:900px){.screen{aspect-ratio:auto}}
+.stop{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-bottom:1px solid var(--s-frame);padding-bottom:8px}
+.stabs{display:flex;gap:2px}
+.stab{font:700 15px Cinzel,serif;letter-spacing:.08em;color:var(--s-muted);padding:4px 12px;border-bottom:2px solid transparent}
+.stab.on{color:var(--s-gold);border-color:var(--s-gold)}
+.purse{margin-left:auto;display:flex;gap:12px;font:600 13px Inter;flex-wrap:wrap}
+.purse span{display:inline-flex;align-items:center;gap:5px}
+.purse i{width:12px;height:12px;border-radius:2px;display:inline-block;transform:rotate(45deg)}
+.sel{display:inline-flex;gap:4px}
+.sel button{font:600 12px Inter;border:1px solid var(--s-frame);background:var(--s-face);color:var(--s-body);border-radius:4px;padding:3px 8px;cursor:pointer;min-height:28px}
+.sel button[aria-pressed=true]{color:#fff}
+.sbody{flex:1;display:grid;grid-template-columns:290px 1fr;gap:12px;min-height:0}
+.sbody.ring{grid-template-columns:380px 1fr}
+@media (max-width:900px){.sbody,.sbody.ring{grid-template-columns:1fr}}
+.ladder{display:flex;flex-direction:column;gap:5px;overflow:auto}
+.lrow{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;background:var(--s-face);border:1px solid var(--s-frame);border-radius:6px;padding:6px 9px;cursor:pointer;color:var(--s-main);text-align:left;font:inherit;min-height:52px}
+.lrow[aria-pressed=true]{border-color:var(--s-gold);background:#2a2430}
+.lrow .gl{font-size:24px;line-height:1;text-align:center;color:var(--s-gilt)}
+.lrow[aria-pressed=true] .gl{color:var(--s-gold)}
+.lrow .nm{font:600 14px Inter;display:block}
+.lrow .sub{font-size:12px;color:var(--s-muted);display:block}
+.pips{display:inline-flex;gap:3px}
+.pips i{width:9px;height:9px;border:1px solid var(--s-gilt);transform:rotate(45deg);display:inline-block}
+.pips i.on{background:var(--s-gold);border-color:var(--s-gold)}
+.ringwrap{display:flex;align-items:center;justify-content:center}
+.ringwrap svg{width:100%;max-width:380px;height:auto}
+.seal{cursor:pointer}
+.seal:focus-visible circle.bd{stroke:#fff}
+.page{background:var(--s-panel);border:1px solid var(--s-frame);border-radius:8px;padding:12px 14px;overflow:auto;display:flex;flex-direction:column;gap:9px}
+.ph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.ph .big{font-size:40px;line-height:1;color:var(--s-gold)}
+.ph .t1{font:700 12px Inter;letter-spacing:.12em;color:var(--s-muted);text-transform:uppercase}
+.ph .t2{font:700 24px/1.1 Cinzel,serif;color:var(--s-bright)}
+.ph .t3{font:600 15px Inter}
+.ph .role{margin-left:auto;font-size:12px;color:var(--s-muted);border:1px solid var(--s-frame);border-radius:4px;padding:2px 7px}
+.vars{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+@media (max-width:700px){.vars{grid-template-columns:repeat(2,1fr)}}
+.var{border:1px solid var(--s-frame);border-radius:5px;padding:4px 7px;font-size:12px;color:var(--s-muted);background:var(--s-face)}
+.var b{display:block;font-size:13px}
+.var.on{color:var(--s-main)}
+.what{font-size:13px;color:var(--s-body);margin:0}
+.spec{display:grid;grid-template-columns:repeat(4,auto);gap:4px 16px;font-size:12px;justify-content:start}
+.spec span{color:var(--s-muted)}.spec b{color:var(--s-main);font-weight:600}
+@media (max-width:700px){.spec{grid-template-columns:repeat(2,auto)}}
+.burden{font-size:13px;color:var(--s-burden);border-left:3px solid var(--s-burden);padding:1px 8px}
+.burden b{font-weight:700;letter-spacing:.06em;font-size:11px;margin-right:6px}
+.sh{font:700 12px Inter;letter-spacing:.12em;text-transform:uppercase;color:var(--s-gilt);margin:4px 0 0;display:flex;gap:8px;align-items:baseline}
+.sh small{font:500 12px Inter;letter-spacing:0;text-transform:none;color:var(--s-muted)}
+.dists{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+@media (max-width:800px){.dists{grid-template-columns:1fr}}
+.dist{border:1px solid var(--s-frame);border-radius:6px;padding:7px 9px;background:var(--s-face);display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--s-body)}
+.dist.done{border-color:var(--s-gilt)}
+.dist.lock{opacity:.5}
+.dist .dn{font:700 13px Cinzel,serif;color:var(--s-bright);display:flex;justify-content:space-between;align-items:center}
+.dist .gift{color:var(--s-good)}
+.cost{display:inline-flex;gap:6px;font:600 12px Inter;flex-wrap:wrap}
+.cost span{display:inline-flex;align-items:center;gap:3px}
+.cost i{width:9px;height:9px;transform:rotate(45deg);display:inline-block}
+.go{font:700 12px Inter;letter-spacing:.08em;background:var(--s-gilt);color:#1a120a;border:0;border-radius:4px;padding:5px 10px;cursor:pointer;min-height:30px;margin-top:2px;align-self:flex-start}
+.go:disabled{background:#3a332c;color:#7d7770;cursor:default}
+.slots{display:flex;gap:6px;flex-wrap:wrap}
+.slot{width:150px;min-height:42px;border:1px dashed var(--s-gilt);border-radius:6px;padding:4px 8px;font-size:12px;color:var(--s-muted);display:flex;flex-direction:column;justify-content:center}
+.slot.full{border-style:solid;color:var(--s-main);background:#2a2430}
+.slot.lock{border-color:var(--s-frame);color:#5d5868}
+.slot b{font-size:13px}
+.rlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:5px}
+.r{border:1px solid var(--s-frame);border-radius:5px;padding:5px 8px;background:var(--s-face);font:12px/1.35 Inter;color:var(--s-body);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px}
+.r b{color:var(--s-main);font-size:13px;display:flex;justify-content:space-between;gap:6px}
+.r b em{font-style:normal;font-weight:600;font-size:11px;color:var(--s-gilt)}
+.r.in{border-color:var(--s-gold)}
+.r.in b em{color:var(--s-gold)}
+.r.no{opacity:.75}
+.syn{display:flex;gap:5px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--s-body)}
+.syn .sc{border:1px solid var(--s-frame);border-radius:4px;padding:2px 7px;background:var(--s-face)}
+.syn .sc.rw{border-color:#6a4aa5}.syn .sc.pf{border-color:#2b7a4b}
+.syn .sc.un{color:#5d5868;border-style:dashed}
+.shint{font-size:12px;color:var(--s-muted);margin:0}
+/* ---- option pictures */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--cell);display:flex;flex-direction:column;gap:8px}
+.card h3{font:600 16px Inter;margin:0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.card h3 .rec{font:600 11px Inter;text-transform:uppercase;letter-spacing:.05em;color:var(--gold);border:1px solid var(--gold);border-radius:4px;padding:0 5px}
+.card p{margin:0;font-size:14px}
+.pic{background:#0e0c12;border-radius:6px;border:1px solid #3b3746}
+.pic svg{display:block;width:100%;height:auto}
+.mini{background:#0e0c12;color:#e6e8ef;border:1px solid #3b3746;border-radius:8px;padding:12px;display:grid;gap:10px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:700px){.cmp{grid-template-columns:1fr}}
+.cside{background:#1f1c22;border:1px solid #3b3746;border-radius:6px;padding:10px;font-size:13px;color:#b8bfd1;display:flex;flex-direction:column;gap:4px}
+.cside.inc{border-color:#ffd95a}
+.cside .k{font:700 11px Inter;letter-spacing:.12em;color:#80879a}
+.cside .n{font:700 19px Cinzel,serif;color:#f3ead8}
+.cside .bd{color:#f0a8a2}
+.cside .lost{color:#f0a8a2;text-decoration:line-through}
+.mbtns{display:flex;gap:8px;justify-content:center}
+.mbtns span{font:700 12px Inter;letter-spacing:.1em;border:1px solid #c9a23a;color:#ffd95a;border-radius:4px;padding:6px 16px}
+.mbtns span.q{border-color:#3b3746;color:#80879a}
+.offers{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:700px){.offers{grid-template-columns:1fr}}
+.offer{background:#1f1c22;border:1px solid #3b3746;border-radius:6px;padding:9px;font-size:13px;color:#b8bfd1;display:flex;flex-direction:column;gap:3px}
+.offer .k{font:700 11px Inter;letter-spacing:.1em}
+.offer .n{font:700 17px Cinzel,serif;color:#f3ead8}
+.sline{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px;color:#80879a}
+.sline .ss{border:1px solid #c9a23a;border-radius:4px;padding:2px 8px;color:#e6e8ef}
+.sline .ss.e{border-style:dashed;color:#80879a}.sline .ss.l{border-color:#3b3746;color:#5d5868}
+/* ---- picks */
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 13px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:6px 10px;min-height:36px;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,.chip:focus-visible,textarea:focus-visible,#submit:focus-visible,.lrow:focus-visible,.r:focus-visible,.go:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:40px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:6px 8px;resize:vertical}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--cell);display:flex;flex-direction:column;gap:6px}
+.q h3{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.q .mine{font-size:13px;border-left:3px solid var(--gold);padding:2px 8px;color:var(--ink)}
+.pickrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.pickrow .lab{font:600 13px Inter;color:var(--mute)}
+table.names{width:100%;border-collapse:collapse;font-size:14px}
+.names th{text-align:left;font:600 12px Inter;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);border-bottom:1px solid var(--line);padding:6px}
+.names td{border-bottom:1px solid var(--line);padding:6px;vertical-align:top}
+.names td.nw{font-weight:600}
+.names .kind{font:600 11px Inter;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.names textarea{min-height:36px}
+@media (max-width:800px){.names thead{display:none}.names tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);padding:6px 0}.names td{border:0}.names td.full{grid-column:1/-1}}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:var(--red);color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Alchemy: the tab and the drop</h1>
+<p>The step after the runes: the screen where a player distils the seven metals, slots runes and sees what they've found, and how a spell and a synthesis reach a run. The tab below works: pick a metal, distil it, buy and slot runes, switch the element.</p>
+<p>Then four sets of picks: where the tab lives, how a metal drops, names that clash with ones already in the game, and the questions still open. Submit at the bottom.</p>
+</div></header>
+<main class="wrap">
+<div class="facts">
+ <div><b>Seven metals, one spell each</b>Your element picks the variant you cast. Levels belong to the metal, so switching element loses nothing.</div>
+ <div><b>Three distillations</b>Each: the spell grows, a permanent bonus, a rune slot, and a synthesis slot for runs.</div>
+ <div><b>Runes</b>One shared list per metal, bought with calx, swapped in the hub.</div>
+ <div><b>Syntheses</b>Found in runs, lost at the end; offers fit your spell and element.</div>
+</div>
+
+<h2>The tab</h2>
+<p class="lede">A sample character partway through the grind. Prices are my proposal (calx 9 Bronze, then 9 Silver + 2 Rift Boxes, then 9 Gold + 4; a rune 3 Bronze). Two layouts for the metal list: a ladder in the old order of the spheres (Saturn at the top, the Moon at the bottom), or the seven as a ring.</p>
+<div class="bar"><span class="lab">Layout</span><span id="lays"></span><span class="lab" style="margin-left:12px">Element</span><span id="elsel"></span><button class="chip" id="reset" style="margin-left:auto">Reset the sample</button></div>
+<div class="screen" id="screen" aria-label="The Alchemy tab mock">
+ <div class="stop"><div class="stabs"><span class="stab">Board</span><span class="stab on">Alchemy</span></div><div class="purse" id="purse"></div></div>
+ <div class="sbody" id="sbody"><div id="nav"></div><div class="page" id="page"></div></div>
+</div>
+<div class="pickrow"><span class="lab">Layout for the metals:</span><span class="opts" id="pick-layout"></span></div>
+
+<h2>Where the tab lives</h2>
+<p class="lede">The releases came off the mastery board and you said they get their own tab. Three homes. The mock above is drawn as the first.</p>
+<div class="cards" id="homes"></div>
+
+<h2>A metal drops in a run</h2>
+<p class="lede">You start a run with your element's Meteor. Other metals are offered now and then, never in place of the second weapon art. Three ways to offer one; the swap card after it is the same for all three.</p>
+<div class="cards" id="drops"></div>
+<h3 style="font:600 16px Inter;margin:16px 0 6px">The swap card</h3>
+<div class="mini">
+ <div class="cmp">
+  <div class="cside"><span class="k">CARRIED</span><span class="n">☉ Meteor · Meteor</span><span>Gold · distilled II · runes Shatter, Seeker</span><span>Syntheses this run: <span class="lost">Comet Shower</span>, Corona</span><span class="bd">Burden: 30% less meter gain</span></div>
+  <div class="cside inc"><span class="k">OFFERED</span><span class="n">♂ Bolt · Fireball</span><span>Iron · distilled II · runes Pierce, Brand (your hub loadout)</span><span>Synthesis slots: 2 of 3 open</span><span class="bd">Burden: 8% less weapon damage</span></div>
+ </div>
+ <div class="mbtns"><span>SWAP</span><span class="q">KEEP</span></div>
+ <p class="shint" style="color:#80879a;margin:0;font-size:12px">Comet Shower rewrites the Meteor, so it can't follow the swap. Corona works on any spell. What happens to each is a question below.</p>
+</div>
+<h3 style="font:600 16px Inter;margin:16px 0 6px">A synthesis offer (mini-boss reward, some Rifts)</h3>
+<div class="mini">
+ <div class="offers">
+  <div class="offer"><span class="k" style="color:#b79be8">REWRITE · BOLT</span><span class="n">Ember Fan</span><span>Fireball: each cast is a fan spray of flame in front of you, short and wide, hitting all it reaches.</span></div>
+  <div class="offer"><span class="k" style="color:#7fd19d">PERFECT</span><span class="n">Corona</span><span>A Perfect lets off a small ring of your element round you.</span></div>
+  <div class="offer"><span class="k" style="color:#7fd19d">PERFECT</span><span class="n">Solitude</span><span>A Perfect on a body with no other within 3 adds 30% of the hit as the element.</span></div>
+ </div>
+ <div class="sline">Iron's slots this run: <span class="ss">Imprint</span><span class="ss e">open</span><span class="ss l">distil Iron III</span> · take one; with no slot open, it replaces one you hold.</div>
+</div>
+
+<h2>Names that clashed (renamed)</h2>
+<p class="lede">These were already player-facing names (the exchange, a weapon art, the Forge, a relic), and Flare and Undertow were each a spell and a rune. Renamed to plain words a player can read at a glance, each checked against every name in the game. Settled: the sheets now use the new names.</p>
+<table class="names"><thead><tr><th>Was</th><th>What it is</th><th>Clashed with</th><th>Now</th></tr></thead><tbody id="names"></tbody></table>
+
+<h2>Still open</h2>
+<p class="lede">The questions left from the Alchemy notes, each with my suggestion.</p>
+<div class="qs" id="qs"></div>
+</main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+const ELS=["Fire","Water","Earth","Air"];
+const ELC={Fire:"#e2622b",Water:"#4a90d9",Earth:"#b58a3c",Air:"#8fb3c2"};
+const ELB={Fire:"#c2410c",Water:"#1d5fa8",Earth:"#7a5a1e",Air:"#4b6b78"};
+const CALX={b:["Bronze","#c8914f"],s:["Silver","#c9ccd6"],g:["Gold","#ffd95a"],box:["Rift Boxes","#a98be0"]};
+const DCOST=[{b:9},{s:9,box:2},{g:9,box:4}];
+const RUNE_COST={b:3};
+// Chaldean order: Saturn to the Moon.
+const METALS=[
+ {id:"curse",pl:"Saturn",gl:"♄",metal:"Lead",spell:"Curse",role:"sets up",input:"tap",cost:"40%",cd:"8 s",dmg:"+20% taken",burden:"6% less attack speed",
+  dist:["radius","duration","the curse spreads to the nearest body when a cursed one dies"],bonus:["+8% status duration","+8% status duration","statuses on you last 15% less"],
+  v:{Fire:["Kindle","A draining toggle: bodies round you are cursed, your hits on them burn, and your swings turn more aggressive."],Water:["Drench","Water falls on the area; the cursed stay soaked (your meter fills double on them) and are slowed."],Earth:["Petrify","Each hit lays stone; at 10 hits the cursed turn to stone for 1 s and the next hit shatters it."],Air:["Static","The cursed crackle, taking electric damage over time."]}},
+ {id:"aura",pl:"Jupiter",gl:"♃",metal:"Tin",spell:"Aura",role:"sustained",input:"tap on, tap off",cost:"drains",cd:"2 s",dmg:"its variant's",burden:"max health 10% lower",
+  dist:["slower drain","stronger and wider","when the meter runs dry it bursts its effect once"],bonus:["+5% meter gain","+5% meter gain","each floor starts with 25% meter"],
+  v:{Fire:["Furnace","A buff inside you: attack speed while on. Flame stands off your body; nothing round you is harmed."],Water:["Font","Ribbons of water circle you: regeneration, and the drain slows while you hit soaked bodies."],Earth:["Stoneskin","A crust sets while you stand still, damage reduction growing; moving sheds it. Melee hits on it strike back."],Air:["Breeze","Attack speed and reach while on; the drain slows while you keep moving."]}},
+ {id:"bolt",pl:"Mars",gl:"♂",metal:"Iron",spell:"Bolt",role:"single target",input:"tap, chain of 3",cost:"25 / 25 / 50%",cd:"0.6 s, 4 s after",dmg:"3 / 3 / 5",burden:"8% less weapon damage",
+  dist:["damage","range and projectile speed","the third cast splits into three"],bonus:["+3% damage","+3% damage","a kill refunds 5% meter"],
+  v:{Fire:["Fireball","A short coil, then the bolt snaps out and bursts on impact, setting what it hits alight."],Water:["Tide Lance","Two flowing ribbons that pierce a line and soak, then a slow frost orb spraying shards."],Earth:["Boulder","Rolled along the ground through bodies, knocking them aside with a stagger; the third is bigger."],Air:["Wind Blades","Fast homing crescents: two a cast, five on the third."]}},
+ {id:"meteor",pl:"Sun",gl:"☉",metal:"Gold",spell:"Meteor",role:"crowd",input:"tap",cost:"100%",cd:"12 s",dmg:"12 to all",burden:"30% less meter gain",
+  dist:["radius","damage","a second impact 1 s after the first"],bonus:["+4% area","+4% area","elites take 10% more from spells"],
+  v:{Fire:["Meteor","Molten rock falls on the spot with a white flash; the crater burns for 3 s."],Water:["Deluge","A column shoots up out of a pool and slams down, soaking all; the pool stays 4 s."],Earth:["Monolith","A pillar slams down, staggers all round it and stands as cover for 6 s."],Air:["Downburst","A column of wind slams down; a funnel wanders 3 s, lifting bodies and dropping them."]}},
+ {id:"pull",pl:"Venus",gl:"♀",metal:"Copper",spell:"Pull",role:"gathers",input:"tap, chain of 3",cost:"33% a strike",cd:"8 s after",dmg:"2 / 3 / 5",burden:"25% less healing received",
+  dist:["reach","damage","the third strike holds what it gathers for 1 s"],bonus:["+3% healing received","+3% healing received","pickups drawn in from twice as far"],
+  v:{Fire:["Firestorm","Rings of flame start at the cone's edge and close in on you, carrying bodies."],Water:["Whirlpool","A whirlpool opens in front of you and pulls bodies in round it, soaking them."],Earth:["Magnet","A stone drops; a crisp ring sweeps in to it and bodies slam into it and each other."],Air:["Twister","The wind reversed: streaks rush in toward you, carrying bodies."]}},
+ {id:"leap",pl:"Mercury",gl:"☿",metal:"Quicksilver",spell:"Dash",role:"repositions",input:"tap + stick",cost:"30%",cd:"3 s",dmg:"2 each",burden:"10% less movement speed",
+  dist:["distance","a second dash within 1 s at no cost","immune during the dash (still no parry)"],bonus:["+3% move speed","+3% move speed","dash cooldown 15% shorter"],
+  v:{Fire:["Flame Dash","A pounce with a flame trail and heat round you; bodies passed through catch."],Water:["Rimeglide","A glide on frost that carries past the end; bodies passed are slowed."],Earth:["Shoulder Charge","Shorter and heavier: slams the first heavy body back with a stagger."],Air:["Zephyr","Longer (6), a crackling streak along the path."]}},
+ {id:"push",pl:"Moon",gl:"☽",metal:"Silver",spell:"Push",role:"makes space",input:"hold to charge",cost:"50%",cd:"6 s",dmg:"2 to 5",burden:"6% more damage taken",
+  dist:["charges faster","bigger radius and push","the ring breaks enemy shots it passes"],bonus:["+3% damage reduction","+3% damage reduction","a parry fills 10% meter"],
+  v:{Fire:["Heatwave","Three impact waves of fire; the closer a body stands, the further it's thrown."],Water:["Geyser Ring","Columns burst up in a ring, soak and drop bodies outward."],Earth:["Quake","A root and a stamp: the ground heaves out in a ring and staggers."],Air:["Blowback","The widest throw; charging doesn't slow you."]}}];
+const RUNES={
+ bolt:[["Pierce","Casts pass through two bodies."],["Charged","Hold a cast to charge it: +50% damage and range."],["Brand","A cast marks the body; your next weapon art on it bursts for 30% of the cast."],["Overheat","The third cast staggers."],["Freeze","The third cast roots a body carrying your status for 1 s."],["Scree","A cast breaks on impact into fragments that hit what is near."]],
+ meteor:[["Shatter","Breaks on impact into pools of the element."],["Seeker","With no lock-on it lands on the densest group."],["Firewall","The rim stands as a wall of the element for 3 s."],["Recall","Each body it hits takes 0.5 s off its cooldown."],["Seep","40% less on impact; a pool of the element ticks for 4 s."],["Implosion","The impact draws bodies in instead of pushing them out."],["Drift","What the impact leaves drifts toward the nearest body."]],
+ push:[["Second Wave","One more wave at full charge."],["Wall Slam","Bodies thrown into walls, pillars or others take extra."],["Brace","30% less damage taken while charging."],["Repel","A release as a blow lands on you counts as a parry."],["Mist","A cloud for 3 s; shots at you inside it miss 25%."],["Faultline","The ring leaves the element on the ground for 3 s."]],
+ leap:[["Burst","The dash ends in a burst."],["Triple","Three chainable dashes."],["Tracks","The path keeps the element for 2 s."],["Refund","Each body passed through refunds 3% meter."],["Follow-through","The first weapon art after a dash deals +30%."],["Glaze","The path holds an effect per element for 4 s."],["Avalanche","Bodies dashed through are carried to the end."],["Chain","The dash ends in a strike that jumps to the nearest body within 3."],["Arc Trail","Bodies dashed through carry your status for 2 s."]],
+ pull:[["Crash","Gathered bodies strike each other."],["Anchor","Bodies gather where you aim."],["Soften","Pulled bodies take 15% more for 3 s."],["Slow","Pulled bodies are slowed 2 s."],["Linger","The last strike keeps pulling for 2 s."],["Scatter","The third strike throws what it gathered outward."],["Ionise","Pulled bodies carry your status for 3 s."]],
+ aura:[["Crackle","Every fifth hit while on lets off a small burst."],["Vigil","A parry while on refunds 5% meter."],["Edge","Weapon arts deal +15% while on."],["Rally","Once a floor: your hits heal 20% of their damage, up to 5%."]],
+ curse:[["Combust","A weapon art makes the cursed flare for extra damage."],["Drain","Hits on the cursed refund 1% meter."],["Wither","The cursed deal 10% less damage."],["Leech","Killing a cursed body heals 2%."],["Hoarfrost","A weapon art on a cursed body roots it for 1 s."],["Arc","The curse's damage jumps between cursed bodies within 2."],["Storm Mark","Each dash strikes every cursed body."]]};
+const REWRITES={Fire:{bolt:["Ember Fan"],meteor:["Comet Shower"],curse:["Pyre's Mark"]},Water:{meteor:["Tidal Wave"],pull:["Tide Hook"],curse:["Drown"]},Earth:{meteor:["Bastion"],curse:["Statue","Fracture","Healstone"]},Air:{pull:["Grapple"],meteor:["Skyward","Eye","Thunderhead"],curse:["Jolt"]}};
+const PERFECTS=["Corona","Imprint","Resonance","Meniscus","Incubation","Epicycle","Catalysis","Infusion","Permeation","Diffusion","Reaction","Catharsis","Crescendo","Activation","Slipstep","Solitude"];
+const SAMPLE=()=>({lv:{curse:0,aura:1,bolt:2,meteor:1,pull:0,leap:1,push:0},purse:{b:20,s:10,g:2,box:3},
+ own:{bolt:["Pierce","Brand"],meteor:["Shatter"],leap:["Burst"],aura:[]},slot:{bolt:["Pierce","Brand",null],meteor:["Shatter",null,null],leap:[null,null,null],aura:[null,null,null]},
+ seen:["Ember Fan","Comet Shower","Corona","Imprint","Resonance","Solitude","Catalysis"],wish:null});
+let S=SAMPLE(),el="Fire",sel="bolt",layout="ladder";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const M=id=>METALS.find(m=>m.id===id);
+const pips=n=>`<span class="pips" aria-label="distilled ${n} of 3">${[0,1,2].map(i=>`<i class="${i<n?"on":""}"></i>`).join("")}</span>`;
+const costH=c=>`<span class="cost">${Object.entries(c).map(([k,v])=>`<span><i style="background:${CALX[k][1]}"></i>${v} ${CALX[k][0]}</span>`).join("")}</span>`;
+const can=c=>Object.entries(c).every(([k,v])=>S.purse[k]>=v);
+const pay=c=>{for(const [k,v] of Object.entries(c))S.purse[k]-=v;};
+function purse(){$("purse").innerHTML=["b","s","g","box"].map(k=>`<span><i style="background:${CALX[k][1]}"></i>${S.purse[k]} ${k==="box"?"Rift Boxes":CALX[k][0]+" calx"}</span>`).join("");}
+function nav(){
+ $("sbody").className="sbody"+(layout==="ring"?" ring":"");
+ if(layout==="ladder"){$("nav").className="ladder";
+  $("nav").innerHTML=METALS.map(m=>`<button class="lrow" data-m="${m.id}" aria-pressed="${m.id===sel}"><span class="gl">${m.gl}</span><span><span class="nm">${m.spell} · <span style="color:${ELC[el]}">${esc(m.v[el][0])}</span></span><span class="sub">${m.pl} · ${m.metal}</span></span>${pips(S.lv[m.id])}</button>`).join("");return;}
+ $("nav").className="ringwrap";
+ const cx=190,cy=190,R=128;
+ let g=`<svg viewBox="0 0 380 380" role="group" aria-label="The seven metals"><circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#3b3746" stroke-width="2"/><circle cx="${cx}" cy="${cy}" r="${R-58}" fill="none" stroke="#2a2430" stroke-width="1"/>`;
+ METALS.forEach((m,i)=>{const a=-Math.PI/2+i*2*Math.PI/7,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a),on=m.id===sel,n=S.lv[m.id];
+  g+=`<g class="seal" data-m="${m.id}" tabindex="0" role="button" aria-pressed="${on}" aria-label="${m.pl}, ${m.spell}, distilled ${n}"><circle class="bd" cx="${x}" cy="${y}" r="34" fill="${on?"#2a2430":"#1c1a22"}" stroke="${on?"#ffd95a":"#c9a23a"}" stroke-width="${on?3:1.5}"/>`;
+  for(let k=0;k<3;k++){const px=x+45*Math.cos(a)-(k-1)*12*Math.sin(a),py=y+45*Math.sin(a)+(k-1)*12*Math.cos(a);g+=`<rect x="${px-4}" y="${py-4}" width="8" height="8" transform="rotate(45 ${px} ${py})" fill="${k<n?"#ffd95a":"none"}" stroke="#c9a23a"/>`;}
+  g+=`<text x="${x}" y="${y+4}" text-anchor="middle" font-size="24" fill="${on?"#ffd95a":"#c9a23a"}">${m.gl}</text><text x="${x}" y="${y+21}" text-anchor="middle" font-size="9.5" font-family="Inter" fill="#b8bfd1">${m.spell.toUpperCase()}</text></g>`;});
+ const s=M(sel);g+=`<text x="${cx}" y="${cy-6}" text-anchor="middle" font-size="44" fill="#ffd95a">${s.gl}</text><text x="${cx}" y="${cy+22}" text-anchor="middle" font-size="15" font-family="Cinzel" fill="${ELC[el]}">${esc(s.v[el][0])}</text></svg>`;
+ $("nav").innerHTML=g;}
+function page(){
+ const m=M(sel),lv=S.lv[m.id],own=S.own[m.id]||[],sl=S.slot[m.id]||[null,null,null];
+ const rw=(REWRITES[el][m.id]||[]);const synPool=[...rw,...PERFECTS];const seen=synPool.filter(n=>S.seen.includes(n));
+ let h=`<div class="ph"><span class="big">${m.gl}</span><span><span class="t1">${m.pl} · ${m.metal}</span><br><span class="t2">${m.spell}</span> <span class="t3" style="color:${ELC[el]}">${esc(m.v[el][0])}</span></span><span class="role">${m.role}</span></div>
+ <div class="vars">${ELS.map(e=>`<div class="var${e===el?" on":""}" style="${e===el?`border-color:${ELC[e]}`:""}"><b style="color:${ELC[e]}">${esc(m.v[e][0])}</b>${e}</div>`).join("")}</div>
+ <p class="what">${esc(m.v[el][1])}</p>
+ <div class="spec"><span>Input <b>${m.input}</b></span><span>Meter <b>${m.cost}</b></span><span>Cooldown <b>${m.cd}</b></span><span>Hits <b>${m.dmg}</b></span></div>
+ <div class="burden"><b>BURDEN</b>${m.burden}, while carried</div>
+ <div class="sh">Distillations <small>${lv} of 3</small></div><div class="dists">`;
+ for(let i=0;i<3;i++){const done=i<lv,next=i===lv,ok=next&&can(DCOST[i]);
+  h+=`<div class="dist${done?" done":""}${!done&&!next?" lock":""}"><span class="dn">${["I","II","III"][i]}${done?' <span style="color:#8ce699;font:600 11px Inter">DISTILLED</span>':""}</span>
+   <span>${i<2?"The spell: ":"Adds: "}${m.dist[i]}</span><span class="gift">Always: ${m.bonus[i]}</span><span>Opens rune slot ${i+1} · synthesis slot ${i+1}</span>
+   ${done?"":costH(DCOST[i])}${next?`<button class="go" data-distil="${i}" ${ok?"":"disabled"}>${ok?"DISTIL":"NOT ENOUGH"}</button>`:""}</div>`;}
+ h+=`</div><div class="sh">Runes <small>${sl.filter(Boolean).length} slotted · ${lv} of 3 slots open · a rune costs ${costH(RUNE_COST)}</small></div>
+ <div class="slots">${[0,1,2].map(i=>i<lv?(sl[i]?`<div class="slot full"><b>${esc(sl[i])}</b>slot ${i+1}</div>`:`<div class="slot">slot ${i+1}: empty</div>`):`<div class="slot lock">slot ${i+1}: distil ${["I","II","III"][i]}</div>`).join("")}</div>
+ <div class="rlist">${RUNES[m.id].map(([n,t])=>{const o=own.includes(n),inn=sl.includes(n);
+  return `<button class="r${inn?" in":""}${o?"":" no"}" data-rune="${esc(n)}"><b>${esc(n)}<em>${inn?"SLOTTED":o?(lv&&sl.slice(0,lv).includes(null)?"SLOT":"OWNED"):"BUY 3"}</em></b>${esc(t)}</button>`;}).join("")}</div>
+ <div class="sh">Syntheses <small>found in runs · ${lv} of 3 slots open when you carry ${m.spell}</small></div>
+ <div class="syn">${synPool.map(n=>{const k=rw.includes(n)?"rw":"pf",s=S.seen.includes(n);return `<span class="sc ${k}${s?"":" un"}">${s?esc(n)+(S.wish===n?" ★":""):"?"}</span>`;}).join("")}</div>
+ <p class="shint">${seen.length} of ${synPool.length} found for ${esc(m.v[el][0])}${rw.length?` (${rw.length} rewrite${rw.length>1?"s":""} of it, the rest Perfects)`:" (Perfects only: no rewrite for it in "+el+")"}. Wish: ${costH({b:3})} makes one you've found twice as likely next run. ${seen.length?`<button class="go" data-wish="1" ${can({b:3})?"":"disabled"}>WISH: ${esc(seen[(seen.indexOf(S.wish)+1)%seen.length])}</button>`:""}</p>`;
+ $("page").innerHTML=h;}
+function sels(){
+ $("lays").innerHTML=[["ladder","Ladder"],["ring","Ring"]].map(([v,l])=>`<button class="chip" data-lay="${v}" aria-pressed="${v===layout}">${l}</button>`).join(" ");
+ $("elsel").innerHTML=ELS.map(e=>`<button class="chip" data-el="${e}" aria-pressed="${e===el}" style="${e===el?`background:${ELB[e]};border-color:${ELB[e]};color:#fff`:""}">${e}</button>`).join(" ");}
+function draw(){sels();purse();nav();page();}
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-m],[data-lay],[data-el],[data-distil],[data-rune],[data-wish],#reset");if(!t)return;
+ if(t.id==="reset"){S=SAMPLE();draw();return;}
+ if(t.dataset.m){sel=t.dataset.m;draw();return;}
+ if(t.dataset.lay){layout=t.dataset.lay;draw();return;}
+ if(t.dataset.el){el=t.dataset.el;draw();return;}
+ if(t.dataset.distil){const i=+t.dataset.distil;if(S.lv[sel]===i&&can(DCOST[i])){pay(DCOST[i]);S.lv[sel]++;}draw();return;}
+ if(t.dataset.wish){const m=M(sel),pool=[...(REWRITES[el][m.id]||[]),...PERFECTS].filter(n=>S.seen.includes(n));if(can({b:3})){pay({b:3});S.wish=pool[(pool.indexOf(S.wish)+1)%pool.length];}draw();return;}
+ if(t.dataset.rune){const n=t.dataset.rune;S.own[sel]=S.own[sel]||[];S.slot[sel]=S.slot[sel]||[null,null,null];const sl=S.slot[sel],lv=S.lv[sel];
+  if(!S.own[sel].includes(n)){if(can(RUNE_COST)){pay(RUNE_COST);S.own[sel].push(n);}}
+  else if(sl.includes(n))sl[sl.indexOf(n)]=null;
+  else{const k=sl.slice(0,lv).indexOf(null);if(k>=0)sl[k]=n;}
+  draw();}
+});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList?.contains("seal")){e.preventDefault();sel=e.target.dataset.m;draw();}});
+
+// ---- option pictures
+const ring=(x,y,r,c,w=2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#1c1a22" stroke="${c}" stroke-width="${w}"/>`;
+const T=(x,y,s,txt,c="#b8bfd1",a="middle",f="Inter")=>`<text x="${x}" y="${y}" font-size="${s}" fill="${c}" text-anchor="${a}" font-family="${f}">${txt}</text>`;
+const PIC={
+ mastery:`<svg viewBox="0 0 320 170">${T(64,22,12,"BOARD","#80879a")}${T(132,22,12,"ALCHEMY","#ffd95a")}<line x1="104" y1="28" x2="162" y2="28" stroke="#ffd95a" stroke-width="2"/><line x1="10" y1="34" x2="310" y2="34" stroke="#3b3746"/>${[0,1,2,3,4,5,6].map(i=>`<rect x="16" y="${42+i*17}" width="80" height="13" rx="2" fill="${i===2?"#2a2430":"#1c1a22"}" stroke="${i===2?"#ffd95a":"#3b3746"}"/>`).join("")}<rect x="106" y="42" width="198" height="115" rx="4" fill="#1f1c22" stroke="#3b3746"/>${T(205,100,11,"the metal's page","#80879a")}</svg>`,
+ fixture:`<svg viewBox="0 0 320 170"><rect x="0" y="120" width="320" height="50" fill="#17141b"/><rect x="110" y="96" width="100" height="28" fill="#3a2c22" stroke="#5a4636"/><path d="M140 96 q0-34 20-34 q20 0 20 34z" fill="#2a3a44" stroke="#8fb3c2"/><path d="M178 70 l40 -18 l4 6 l-40 18z" fill="#2a3a44" stroke="#8fb3c2"/><rect x="218" y="56" width="14" height="40" fill="#24323a" stroke="#8fb3c2"/><circle cx="160" cy="84" r="5" fill="#ffd95a" opacity=".8"/><rect x="132" y="118" width="56" height="8" fill="#c2410c" opacity=".7"/><rect x="70" y="104" width="12" height="20" fill="#d8c8a8"/><circle cx="76" cy="98" r="6" fill="#d8c8a8"/>${T(160,40,11,"[ E ] ALCHEMY","#ffd95a")}${T(160,160,10,"a still on the hub floor","#80879a")}</svg>`,
+ forge:`<svg viewBox="0 0 320 170">${T(40,22,12,"GEAR","#80879a")}${T(92,22,12,"DYE","#80879a")}${T(140,22,12,"KIT","#80879a")}${T(206,22,12,"ALCHEMY","#ffd95a")}<line x1="176" y1="28" x2="236" y2="28" stroke="#ffd95a" stroke-width="2"/><line x1="10" y1="34" x2="310" y2="34" stroke="#3b3746"/>${T(300,22,11,"◆ 20 calx","#c8914f","end")}<rect x="16" y="44" width="288" height="113" rx="4" fill="#1f1c22" stroke="#3b3746"/>${T(160,104,11,"the same page, beside the calx it spends","#80879a")}</svg>`,
+ ring5:`<svg viewBox="0 0 320 170">${ring(160,30,18,"#c9a23a")}${ring(160,140,18,"#c9a23a")}${ring(96,85,18,"#c9a23a")}${ring(224,85,18,"#c9a23a")}${ring(160,85,24,"#ffd95a",3)}${T(160,93,22,"♂","#ffd95a")}${T(160,34,9,"ART")}${T(160,144,9,"ART")}${T(96,89,9,"HEAL")}${T(224,89,9,"CALX")}${T(258,30,10,"the metal, taken free","#ffd95a")}</svg>`,
+ arena:`<svg viewBox="0 0 320 170"><rect x="0" y="0" width="320" height="170" fill="#1a1820"/><g stroke="#2a2730">${[0,1,2,3,4,5,6,7].map(i=>`<line x1="${i*40}" y1="0" x2="${i*40}" y2="170"/>`).join("")}${[0,1,2,3].map(i=>`<line x1="0" y1="${i*45}" x2="320" y2="${i*45}"/>`).join("")}</g><ellipse cx="200" cy="96" rx="30" ry="9" fill="#ffd95a" opacity=".18"/><circle cx="200" cy="80" r="15" fill="#1c1a22" stroke="#ffd95a" stroke-width="2"/>${T(200,88,20,"♂","#ffd95a")}<rect x="80" y="86" width="12" height="22" fill="#d8c8a8"/><circle cx="86" cy="80" r="6" fill="#d8c8a8"/><path d="M228 118 l20 8 l-6 -14z" fill="#5d4a4a"/>${T(200,140,10,"the metal falls where the elite or boss dies","#80879a")}</svg>`,
+ rift:`<svg viewBox="0 0 320 170"><rect x="0" y="0" width="320" height="170" fill="#140f1c"/><path d="M160 20 l10 40 l-6 30 l12 60 l-16 -60 l6 -30z" fill="#a98be0" opacity=".9"/>${ring(90,80,20,"#ffd95a",2)}${T(90,88,20,"☿","#ffd95a")}${ring(230,80,20,"#ffd95a",2)}${T(230,88,20,"♀","#ffd95a")}${T(160,160,10,"a Rift kind that offers two metals: take one or neither","#80879a")}</svg>`};
+const HOMES=[["mastery","A tab on the mastery screen",true,"Board | Alchemy. The releases lived on the board; the player looks where they were. Calx and Rift Boxes show in the tab's purse."],
+ ["fixture","Its own hub fixture: a still",false,"Walk up and press [ E ], like the Forge. A new hub piece with the brand on show; another fixture to place in every theme."],
+ ["forge","A tab on the Forge",false,"Gear | Dye | Kit | Alchemy. Calx is spent here already, so the costs sit beside the purse; the Forge gets busier."]];
+const DROPS=[["ring5","A ring at the door's centre",true,"On a floor where a metal drops, the sigil door's centre holds it. Taken free, on top of the floor's ring, then the swap card. The reward screen stays the one place choices are made; pad and touch already know it."],
+ ["arena","Dropped in the arena",false,"The elite or mini-boss that dies leaves the metal's seal on the floor; walk over it for the swap card. More drama, but it interrupts a fight that may still be going."],
+ ["rift","At a Rift",false,"A Rift kind that offers two metals, take one or neither. Rarer and readable; Rifts already offer syntheses, so a Rift becomes the Alchemy stop."]];
+const pickCard=(id,[k,name,rec,txt])=>`<div class="card" data-card="${id}"><h3>${esc(name)}${rec?'<span class="rec">My pick</span>':""}</h3><div class="pic">${PIC[k]}</div><p>${esc(txt)}</p></div>`;
+$("homes").innerHTML=HOMES.map(h=>pickCard("home",h)).join("");
+$("drops").innerHTML=DROPS.map(h=>pickCard("drop",h)).join("");
+
+// ---- names
+// [kind, now, what it is, already used by, rename]
+const NAMES=[
+ ["Spell","Flare","Fire's Push","an exchange form; also a Curse rune","Heatwave"],
+ ["Spell","Shockwave","Earth's Push","an exchange boon","Quake"],
+ ["Spell","Gale","Air's Push","an exchange boon and a cost","Blowback"],
+ ["Spell","Pyre","Fire's Pull","an exchange boon","Firestorm"],
+ ["Spell","Undertow","Water's Pull","an exchange form; also a Push rune","Whirlpool"],
+ ["Spell","Lodestone","Earth's Pull","an exchange boon and a relic","Magnet"],
+ ["Spell","Vortex","Air's Pull","a weapon art","Twister"],
+ ["Spell","Forge","Fire's Aura","the hub's Forge","Furnace"],
+ ["Spell","Tailwind","Air's Aura","an exchange boon","Breeze"],
+ ["Rune","Flare","Curse: a weapon art makes the cursed flare","an exchange form; also Fire's Push","Combust"],
+ ["Rune","Undertow","Push: one more wave at full charge","an exchange form; also Water's Pull","Second Wave"],
+ ["Rune","Flood","Meteor: weaker impact, a ticking pool","an exchange boon","Seep"],
+ ["Rune","Riptide","Meteor: the impact draws bodies in","an exchange boon","Implosion"],
+ ["Rune","Rebuke","Push: a release as a blow lands is a parry","an exchange form","Repel"],
+ ["Rune","Trail","Dash: the path keeps the element","an exchange form","Tracks"],
+ ["Rune","Collide","Pull: gathered bodies strike each other","an exchange form","Crash"],
+ ["Rune","Expose","Pull: pulled bodies take 15% more","an exchange form","Soften"],
+ ["Rune","Snare","Pull: pulled bodies are slowed","an exchange form","Slow"],
+ ["Rune","Maelstrom","Pull: the last strike keeps pulling","an exchange evolution","Linger"],
+ ["Rune","Spindrift","Pull: the third strike throws outward","an exchange boon","Scatter"],
+ ["Rune","Spark","Aura: every fifth hit bursts","an exchange form","Crackle"],
+ ["Rune","Second Wind","Aura: once a floor, hits heal","an exchange boon","Rally"],
+ ["Rune","Sap","Curse: hits on the cursed refund meter","an exchange form","Drain"],
+ ["Synthesis","Quarry","Petrify: a shattered body drops a healing stone","an Albedo","Healstone"],
+ ["Synthesis","Updraft","Downburst: the funnel throws bodies higher","an exchange capstone","Skyward"]];
+const slug=s=>s.toLowerCase().replace(/[^a-z]+/g,"-");
+const NOPTS=[["rename","Rename"],["keep","Keep"]];
+// ---- questions
+const QS=[
+ {id:"q-swap-syn",t:"Syntheses when you swap metals",p:"You carry the Meteor with Comet Shower (a Meteor rewrite) and Corona (a Perfect), and take the Bolt.",mine:"Perfects follow you into the new metal's open slots; rewrites of the old spell are lost. A swap costs something, and Perfects never had a metal.",o:[["perfects","Perfects follow, rewrites lost"],["lost","All lost"],["dormant","All held, waiting if you swap back"]]},
+ {id:"q-unlock",t:"What puts a metal in a run's pool",p:"The tab decides the pool, the run decides the draw.",mine:"The first distillation (9 Bronze) unlocks a metal into the pool; the Meteor is always there as the start. A new player has one spell until they distil, which makes the first purchase matter.",o:[["first","The first distillation"],["all","All seven from the start"]]},
+ {id:"q-pool",t:"A metal you've distilled that never drops",p:"No guarantee a spell drops in a run.",mine:"Weighted offers: each distillation makes its metal more likely to be offered (capped, so the run still decides). No pity floor: it would make the run's draw predictable.",o:[["weighted","Weighted by distillation"],["pity","A pity floor"],["neither","Neither"]]},
+ {id:"q-burden",t:"Burdens and distilling",p:"Every spell has an equip burden at 30% of its worth.",mine:"Fixed. The third distillation already adds a property; thinning the burden as well would make distilled spells strictly better, and the swap choice is between burdens too.",o:[["fixed","Fixed"],["purify","Each distillation thins it; the third removes it"]]},
+ {id:"q-calx",t:"Distillation prices",p:"First 9 Bronze; second 9 Silver + 2 Rift Boxes; third 9 Gold + 4. All seven to III: 63 of each tier and 42 Rift Boxes.",mine:"As drawn: a distillation costs what three boxes of its tier would, so it's a real choice against gear.",o:[["asis","As drawn"],["cheaper","Cheaper"],["dearer","Dearer"]]},
+ {id:"q-runeprice",t:"Rune price",p:"Runes are bought with calx. 44 runes across the seven metals.",mine:"3 Bronze each (a box's worth): cheap enough to try runes, so the grind stays in the distillations.",o:[["b3","3 Bronze"],["tier","By slot tier (Bronze, Silver, Gold)"],["more","Dearer"]]},
+ {id:"q-where",t:"Where you can distil",p:"Calx and Rift Boxes are held in the hub.",mine:"The hub only. Rift Boxes are spent from the boxes kept at home, so the choice of what to bring into a run stays.",o:[["hub","Hub only"],["rifts","Hub and Rifts"]]},
+ {id:"q-wish",t:"The calx wish",p:"Spend calx to make one synthesis you've found twice as likely to be offered next run.",mine:"Keep it at 3 Bronze, one wish at a time, used up by the next run. A small say without making a build guaranteed.",o:[["keep","Keep as drawn"],["change","Change"],["cut","Cut"]]}];
+const QUESTIONS=[{id:"q-layout",title:"Metal list layout",opts:[["ladder","Ladder"],["ring","Ring"]]},{id:"q-home",title:"Where the tab lives",opts:HOMES.map(h=>[h[0],h[1]])},{id:"q-drop",title:"How a metal is offered",opts:DROPS.map(h=>[h[0],h[1]])},
+ ...QS.map(q=>({id:q.id,title:q.t,opts:q.o}))];
+const picks={};let db=null;
+const optBtns=(q,opts)=>opts.map(o=>`<button class="opt" data-q="${q}" data-v="${o[0]}" aria-pressed="${picks[q]?.choice===o[0]}">${esc(o[1])}</button>`).join("");
+const note=q=>`<textarea id="note-${q}" data-q="${q}" placeholder="Note" aria-label="Note">${esc(picks[q]?.note||"")}</textarea>`;
+function picksUI(){
+ $("pick-layout").innerHTML=optBtns("q-layout",QUESTIONS[0].opts);
+ document.querySelectorAll('.card[data-card="home"]').forEach((c,i)=>{if(!c.querySelector(".opts"))c.insertAdjacentHTML("beforeend",`<div class="opts">${optBtns("q-home",[[HOMES[i][0],"Pick this"]])}</div>`);});
+ document.querySelectorAll('.card[data-card="drop"]').forEach((c,i)=>{if(!c.querySelector(".opts"))c.insertAdjacentHTML("beforeend",`<div class="opts">${optBtns("q-drop",[[DROPS[i][0],"Pick this"]])}</div>`);});
+ $("homes").insertAdjacentHTML("afterend",`<div style="margin-top:8px">${note("q-home")}</div>`);
+ $("drops").insertAdjacentHTML("afterend",`<div style="margin-top:8px">${note("q-drop")}</div>`);
+ $("names").innerHTML=NAMES.map(n=>{const id=`name-${slug(n[0])}-${slug(n[1])}`;return `<tr><td><span class="kind">${n[0]}</span><br><b>${esc(n[1])}</b></td><td>${esc(n[2])}</td><td>${esc(n[3])}</td><td class="nw"><b>${esc(n[4])}</b></td></tr>`;}).join("");
+ $("qs").innerHTML=QS.map(q=>`<div class="q"><h3>${esc(q.t)}</h3><p>${esc(q.p)}</p><div class="mine">Mine: ${esc(q.mine)}</div><div class="opts">${optBtns(q.id,q.o)}</div>${note(q.id)}</div>`).join("");}
+function prog(){$("prog").textContent=`${QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length} of ${QUESTIONS.length} picked`;}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(qid){const ta=$("note-"+qid);const n=ta?ta.value:(picks[qid]?.note||"");picks[qid]={...(picks[qid]||{}),note:n};prog();
+ if(!db)return;try{await db.doc("picks/"+qid).set({choice:picks[qid].choice||null,note:n,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+function showPick(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+document.addEventListener("click",e=>{const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;const cur=picks[q]?.choice;picks[q]={...(picks[q]||{}),choice:cur===v?null:v};showPick(q);
+ if(q==="q-layout"&&picks[q].choice){layout=picks[q].choice;draw();}save(q);});
+let tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="tab1",ROUND_NAME="Alchemy tab sheet 1";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const c=await comments.canSendToClaude();
+   if(c==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+c+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");showPick(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+draw();picksUI();prog();
+window.__set=(o)=>{if(o.layout)layout=o.layout;if(o.el)el=o.el;if(o.sel)sel=o.sel;draw();};
+}
+</script>
+</body>
+</html>

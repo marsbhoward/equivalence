@@ -90,7 +90,11 @@ namespace Convergence.Core
             ["area weapon arts"] = "Weapon arts that hit everything in a zone, not only one target.",
             ["humour"] = "A status rule that lets any element apply burn, soak, bleed or stagger.",
             ["unit"] = "One unit of a stat is a quarter of what a Gold armor piece gives as its main stat.",
-            ["principle"] = "Sulfur, Mercury or Salt. Every node feeds one, and enough points in one unlock the next link of its chain.",
+            ["spell"] = "The one ability your [[element meter]] pays for in a run, from one of seven metals. Casting costs a little health, which comes back. Swapped for another at a metal Rift.",
+            ["distillation"] = "One of a metal's three upgrades, bought in the hub with calx and Rift Boxes. Each makes its [[spell]] stronger, gives a lasting bonus, and opens a [[rune]] slot and a [[synthesis]] slot.",
+            ["rune"] = "An effect slotted into a metal's [[spell]], bought with calx and kept for good. Swapped in the hub.",
+            ["synthesis"] = "An effect found in a run and lost at its end. A rewrite changes one [[spell]]; a Perfect one fires on a [[perfect]] weapon art.",
+            ["principle"] ="Sulfur, Mercury or Salt. Every node feeds one, and enough points in one unlock the next link of its chain.",
         };
 
         /// <summary>A system word's meaning, or empty if it is not defined.</summary>

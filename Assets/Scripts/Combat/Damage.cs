@@ -94,6 +94,10 @@ namespace Convergence.Combat
         /// </summary>
         public bool Tick;
 
+        /// <summary>The player's spell (Alchemy) dealt it - so a curse or an aura reacting to hits
+        /// never answers its own.</summary>
+        public bool Spell;
+
         /// <summary>
         /// The exchange entry this damage came from (a form's strike, a cost's burn), or null for
         /// the hit itself. Read only by the ledger's meter (Exchange.LedgerMeter) - changes nothing
@@ -114,6 +118,7 @@ namespace Convergence.Combat
             Price = false;
             IgnoresHeat = false;
             Tick = false;
+            Spell = false;
             Entry = null;
         }
     }

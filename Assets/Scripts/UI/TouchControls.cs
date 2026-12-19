@@ -90,6 +90,10 @@ namespace Convergence.UI
             /// <see cref="Progress"/>, so those keep the plain outline they always had.</summary>
             public Image Arc;
             public Text Label;
+            /// <summary>The label's own size, and the widest a name may run inside the disc: a longer
+            /// name (ABILITY's spell, "SHOULDER CHARGE") is set smaller to fit on one line.</summary>
+            public int LabelSize;
+            public float LabelWidth;
             /// <summary>The look (the user's pick, 2026-10-31, "Glass, gold lining"): a fine white
             /// EDGE on the disc's rim, a gold LINING just inside it, and an ICON over the label.
             /// The meter ring outside stays white - gold is the button, white is its timing.</summary>
@@ -219,7 +223,9 @@ namespace Convergence.UI
                    v => Controls.VirtualRelease = v, () => Controls.ReleaseReady != null && Controls.ReleaseReady(),
                    progress: () => Controls.ReleaseProgress01?.Invoke() ?? 0f,
                    key: "RMB", pad: () => GamepadGlyphs.Release, held: () => Controls.ReleaseHeld,
-                   icon: () => TouchIcons.Element(Art.Gear.Attunement.Current),
+                   icon: () => Controls.CarriedMetal?.Invoke() is MetalKind m ? TouchIcons.Metal(m) : TouchIcons.Element(Art.Gear.Attunement.Current),
+                   // The spell's own name in the element (the user, 2026-12-18): HEATWAVE, SHOULDER CHARGE.
+                   name: () => Controls.CarriedMetal?.Invoke() is MetalKind s ? Metals.Name(s, Art.Gear.Attunement.Current).ToUpperInvariant() : "ABILITY",
                    visible: () => !UseShown);
             // A RUN'S USE: picking up a drop or a Rift Box, the Rift, the Red seal, the blade blink.
             // In ABILITY's spot while something is in reach (UseShown); gone otherwise, so the
@@ -457,7 +463,7 @@ namespace Convergence.UI
                 Key = keyText, Keyboard = key, Pad = pad, Held = held,
                 Show = show, Set = set, Enabled = enabled, Visible = visible, Progress = progress,
                 DragAims = dragAims, Anchor = anchor, Offset = offset, Tag = tagText, TagText = tag,
-                LabelOf = name,
+                LabelOf = name, LabelSize = text.fontSize, LabelWidth = radius * 2f - 18f,
             });
         }
 
@@ -1116,7 +1122,17 @@ namespace Convergence.UI
             var name = LabelGold;
             name.a = down || live ? 0.95f : 0.35f;
             b.Label.color = name;
-            if (b.LabelOf != null) b.Label.text = b.LabelOf();
+            if (b.LabelOf != null)
+            {
+                string n = b.LabelOf();
+                if (b.Label.text != n)
+                {
+                    b.Label.text = n;
+                    b.Label.fontSize = b.LabelSize;
+                    float w = b.Label.preferredWidth;
+                    if (w > b.LabelWidth) b.Label.fontSize = Mathf.Max(9, Mathf.FloorToInt(b.LabelSize * b.LabelWidth / w));
+                }
+            }
             if (b.Icon != null)
             {
                 SetIcon(b.Icon, b.IconOf());

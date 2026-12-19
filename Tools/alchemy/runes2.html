@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alchemy: runes</title>
+<meta name="claude:search" content="A pick sheet for a game's spell runes: seven planetary spells in four elements, five runes per spell per element, each with what it does, a behaviour group, where it came from, and a keep, change or cut pick with a note; plus open questions on where runes come from and when they swap, and a submit button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:light-dark(#1b1722,#0b090d);--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+header{background:var(--band);color:var(--bandink);padding:24px 16px 16px}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:700 clamp(26px,3.6vw,40px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 6px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+h2{font:700 22px/1.15 Cinzel,serif;margin:4px 0 6px}
+.lede{color:var(--mute);max-width:84ch;margin:0 0 12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:0 0 16px}
+.facts div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--cell);font-size:14px}
+.facts b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:2px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.chip{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:7px 14px;min-height:42px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.Fire[aria-pressed=true]{background:#c2410c;border-color:#c2410c;color:#fff}.chip.Water[aria-pressed=true]{background:#1d5fa8;border-color:#1d5fa8;color:#fff}.chip.Earth[aria-pressed=true]{background:#7a5a1e;border-color:#7a5a1e;color:#fff}.chip.Air[aria-pressed=true]{background:#4b6b78;border-color:#4b6b78;color:#fff}
+.chip .n{font-weight:500;opacity:.8;margin-left:6px;font-size:12px}
+.elnote{border-left:3px solid var(--gold);padding:4px 12px;margin:4px 0 14px;max-width:90ch}
+.groups{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.g{display:inline-flex;align-items:center;gap:5px;font:600 12px Inter;border-radius:999px;padding:3px 9px 3px 6px;color:#fff}
+.g svg{width:16px;height:16px;flex:none}
+.g .c{opacity:.85;font-weight:500}
+.metal{border-top:1px solid var(--line);padding-top:14px;margin-top:18px}
+.mh{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.mh .pl{font-size:26px;line-height:1}
+.mh h2{margin:0}
+.mh .sp{color:var(--mute);font-weight:600}
+.third{font-size:14px;color:var(--mute);margin:2px 0 10px}
+.third b{color:var(--ink);font-weight:600}
+.runes{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:10px}
+.rune{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--cell);display:flex;flex-direction:column;gap:6px}
+.rune.cut{opacity:.55}
+.rt{display:flex;align-items:center;gap:6px 8px;flex-wrap:wrap}.rt h3{min-width:max-content}
+.rt .ico{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;flex:none;color:#fff}
+.rt .ico svg{width:22px;height:22px}
+.rt h3{font:600 16px Inter;margin:0;flex:1}
+.or{font:600 11px Inter;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--mute);white-space:nowrap}
+.or.pick{border-color:var(--gold);color:var(--gold)}.or.changed{border-color:var(--gold);color:var(--gold)}.or.open{border-color:var(--red);color:var(--red)}.or.water{border-color:#1d5fa8;color:#1d5fa8}
+.was{font-size:13px;color:var(--mute)}
+.cuts{font-size:14px;color:var(--mute);margin:8px 0 0}.cuts s{margin-right:8px}
+.sug{font-size:13px;border-left:3px solid var(--gold);padding:2px 8px}
+.gen2{font-size:14px;background:light-dark(#efecf3,#241f2b);border-radius:5px;padding:6px 8px}
+.gen2 b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute)}
+.elh{font:700 20px Cinzel,serif;margin:18px 0 8px}
+.rune p{margin:0;font-size:14px;flex:1}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 13px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:6px 10px;min-height:36px;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,.chip:focus-visible,textarea:focus-visible,#submit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:40px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:6px 8px;resize:vertical}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--cell)}
+.q h3{font:600 16px Inter;margin:0 0 4px}
+.q p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.q .opts{margin-bottom:6px}
+.gen{margin-top:30px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:var(--red);color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+#prog{font-size:13px;color:#cfc7da}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Alchemy: runes</h1>
+<p>Runes are one list per metal: a rune works the same in every element, and the element changes only its look. The shared lists are settled and shown below without picks.</p>
+<p>Everything on this sheet is settled: the element runes are folded into the shared lists, made syntheses, or cut. The picks are kept in the store as the record.</p>
+</div></header>
+<main class="wrap">
+<div class="facts">
+ <div><b>Shared</b>One list per metal; the element changes only how a rune looks.</div>
+ <div><b>Bought with calx</b>In the hub, like the distillations.</div>
+ <div><b>Swapped in the hub</b>Not during a run.</div>
+ <div><b>Groups stay internal</b>Players don't see them. They show here, and in the code, in case that changes.</div>
+</div>
+<h2>Settled: the shared runes</h2>
+<p class="lede">Decided and recorded. Nine Earth and Air runes joined the lists (four renamed, as names already in the game: Rubble → Scree, Squall → Drift, Bulldoze → Avalanche, Charge → Ionise); eight became syntheses; the rest are cut.</p>
+<div id="metals"></div>
+
+</main>
+<div class="dock" hidden style="display:none"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+// One list per metal (the user, 2026-12-17: shared; the element changes only the look). Ids keep Fire's, so the picks already made show.
+// [name, text, group, state, before]  state: kept | changed (my rewrite of the user's note) | open (no pick yet)
+const SHARED = {
+ bolt:[["Pierce","Casts pass through two bodies.","damage","kept"],["Charged","Hold a cast to charge it: +50% damage and range.","damage","kept"],
+  ["Brand","A cast marks the body; your next weapon art on it bursts for 30% of the cast.","chain","changed","weapon hit → weapon art"],["Overheat","The third cast staggers.","control","kept"],
+  ["Freeze","The third cast roots a body carrying your status for 1 s.","control","water","Water's frost orb, now any element"],
+  ["Scree","A cast breaks on impact into fragments that hit what is near.","area","earth","Earth's Rubble (renamed: Rubble is an Exchange release)"]],
+ meteor:[["Shatter","Breaks on impact into pools of the element (Fire: Erupt's fire pools).","area","kept"],["Seeker","With no lock-on it lands on the densest group.","area","kept"],
+  ["Firewall","The impact's rim stands as a wall of the element for 3 s that bodies cannot cross (Fire: it burns).","control","kept"],["Recall","Each body it hits takes 0.5 s off its cooldown.","meter","kept"],
+  ["Seep","The impact deals 40% less, and leaves a pool of the element for 4 s that hurts what stands in it each second.","area","water","your note: a weaker Meteor for a ticking pool, in any element"],
+  ["Implosion","The impact draws bodies in instead of pushing them out.","control","water","from Water"],
+  ["Drift","What the impact leaves behind drifts toward the nearest body.","area","air","Air's Squall (renamed: Squall is Air's Blast release)"]],
+ push:[["Second Wave","One more wave at full charge.","area","kept"],["Wall Slam","Bodies thrown into walls, pillars or other bodies take extra.","damage","kept"],["Brace","30% less damage taken while charging.","defence","kept"],
+  ["Repel","A release the moment a blow lands on you counts as a parry.","defence","kept"],
+  ["Mist","The release leaves a cloud of the element for 3 s; shots at you inside it miss 25% (smoke, mist, dust, a gust).","defence","water","from Water"],
+  ["Faultline","The ring leaves the element on the ground for 3 s.","area","earth","from Earth"]],
+ leap:[["Burst","The dash ends in a burst.","area","kept"],["Triple","Three chainable dashes.","movement","kept"],["Tracks","The path keeps the element for 2 s.","area","kept"],["Refund","Each body passed through refunds 3% meter.","meter","kept"],
+  ["Follow-through","The first weapon art after a dash deals +30%.","chain","changed","basic → weapon art"],
+  ["Glaze","The path holds an effect of its own per element for 4 s: Fire scorches (burn), Water frosts (slow 60%), Earth breaks into rubble (stagger on entry), Air leaves a slipstream (you move 20% faster along it).","control","water","your note: shared, a different effect per element"],
+  ["Avalanche","Bodies you dash through are carried to the end of the dash.","control","earth","Earth's Bulldoze (renamed: Bulldoze is an Exchange form)"],
+  ["Chain","The dash ends in a strike that jumps to the nearest body within 3.","damage","air","from Air"],
+  ["Arc Trail","Bodies you dash through carry your element's status for 2 s.","control","air","from Air"]],
+ pull:[["Crash","Gathered bodies strike each other.","damage","kept"],["Anchor","Bodies gather where you aim, not in front of you (into a pit, onto a pillar).","control","kept"],["Soften","Pulled bodies take 15% more for 3 s.","damage","kept"],
+  ["Slow","Pulled bodies are slowed 2 s.","control","kept"],
+  ["Linger","The last strike keeps pulling for 2 s.","control","water","from Water"],
+  ["Scatter","The third strike throws what it gathered outward when it lets go.","area","water","from Water"],
+  ["Ionise","Pulled bodies carry your element's status for 3 s.","control","air","Air's Charge (renamed: Charge is an Exchange form)"]],
+ aura:[["Crackle","Every fifth hit while on lets off a small burst.","area","kept"],["Vigil","A parry while on refunds 5% meter.","meter","kept"],["Edge","Weapon arts deal +15% while on.","damage","kept"],
+  ["Rally","Once a floor: after you switch on, your hits heal you for 20% of the damage they deal, up to 5% of your health in all.","sustain","changed","a flat 5% heal on every switch-on → healing from damage dealt, capped at 5%, once a floor, so standing still or kiting can't farm it"]],
+ curse:[["Combust","A weapon art makes the cursed flare for extra damage.","damage","kept"],["Drain","Hits on the cursed refund 1% meter.","meter","kept"],["Wither","The cursed deal 10% less damage.","defence","kept"],["Leech","Killing a cursed body heals 2%.","sustain","kept"],
+  ["Hoarfrost","A weapon art on a cursed body roots it for 1 s.","control","water","from Water"],
+  ["Arc","The curse's damage jumps between cursed bodies within 2.","damage","air","from Air"],
+  ["Storm Mark","Each dash strikes every cursed body.","damage","air","from Air"]]};
+const CUTS={bolt:["Kick","Wake","Roll"],meteor:["Suspend","Spring","Aftershock"],push:["Recoil","Rampart"],leap:["Pirouette"],pull:["Wrench","Brine"],aura:["Mend","Overflow"],curse:["Omen","Crumble","Overload"]};
+// Runes drafted for one element that lean on that element's own spell or status.
+// [element, metal, name, as drafted, shared form (null = none that isn't a repeat), my suggestion, why]
+const ELRUNES = [
+ ["Water","bolt","Freeze","The frost orb freezes soaked bodies for 1 s.","The third cast roots a body carrying your status for 1 s.","shared","works in any element: burning, soaked, staggered or static"],
+ ["Water","bolt","Wake","Each ribbon leaves a wet line for 2 s that soaks what crosses it.","Each cast leaves a line of the element for 2 s.","cut","the Dash's Tracks already does this"],
+ ["Water","meteor","Seep","The pool spreads to twice the size and stays 6 s.",null,"relic","only Water's Meteor leaves a pool"],
+ ["Water","meteor","Implosion","The ring after the slam draws bodies in instead of pushing them out.","The impact draws bodies in instead of pushing them out.","shared","every Meteor shoves on impact"],
+ ["Water","meteor","Spring","Standing in your own pool heals 1% a second.",null,"cut","healing from standing still, the farm your Rally note warns about"],
+ ["Water","push","Mist","The ring leaves a mist for 3 s; shots at you inside it miss 25%.","The release leaves a cloud of the element for 3 s; shots at you inside it miss 25% (smoke, mist, dust, a gust).","shared","each element draws its own cloud"],
+ ["Water","leap","Glaze","The frosted line stays 4 s and slows 60%.",null,"relic","Rimeglide's frost line is Water's own"],
+ ["Water","leap","Pirouette","The glide ends in a turn that soaks everything round you.",null,"cut","the shared Burst already ends the dash in a hit round you"],
+ ["Water","pull","Linger","The whirlpool stays 2 s longer and keeps pulling.","The last strike keeps pulling for 2 s.","shared","a lingering pull suits every element"],
+ ["Water","pull","Scatter","When the whirlpool closes it throws what it held outward.","The third strike throws what it gathered outward when it lets go.","shared",""],
+ ["Water","pull","Brine","Soaked bodies you pull take 15% more for 3 s.",null,"cut","the shared Soften already does this"],
+ ["Water","aura","Overflow","At full health the regeneration soaks whatever hits you.",null,"relic","Font's regeneration is Water's own"],
+ ["Water","curse","Hoarfrost","A weapon art on a drenched body freezes it for 1 s.","A weapon art on a cursed body roots it for 1 s.","shared",""],
+ ["Earth","bolt","Rubble","A boulder breaks into rubble that staggers what it rolls into.","A cast breaks on impact into fragments that hit what is near.","shared","a Bolt's answer to the Meteor's Shatter"],
+ ["Earth","bolt","Roll","The boulder rolls on after the first body, to the wall.",null,"cut","the shared Pierce already passes through"],
+ ["Earth","meteor","Aftershock","When the Monolith crumbles at the end it staggers round it again.",null,"cut","the third distillation already adds a second impact"],
+ ["Earth","meteor","Bastion","The Monolith stands 12 s and stops enemy shots.",null,"relic","only the Monolith stands"],
+ ["Earth","push","Faultline","The shockwave leaves a crack for 3 s that staggers what crosses it.","The ring leaves the element on the ground for 3 s.","shared","the Push's answer to the Dash's Tracks"],
+ ["Earth","push","Rampart","The release raises a low wall in front of you for 3 s.","The release raises a wall of the element in front of you for 3 s.","shared","sits beside the Meteor's Firewall"],
+ ["Earth","leap","Bulldoze","Bodies you hit are carried along to the end of the charge.","Bodies you dash through are carried to the end of the dash.","shared",""],
+ ["Earth","curse","Fracture","The shatter does double to a body that is staggered.",null,"relic","Petrify's shatter is Earth's own"],
+ ["Earth","curse","Healstone","A shattered body drops a stone; walking over it heals 2%.",null,"relic","Earth's own; needs the same care with healing as Rally"],
+ ["Earth","curse","Statue","A petrified body stays as cover for 3 s and stops shots.",null,"relic","Earth's own"],
+ ["Earth","curse","Crumble","Weapon arts build the stone 30% faster.","Weapon arts build the curse's effect 30% faster.","shared",""],
+ ["Air","meteor","Skyward","The funnel throws bodies higher; they land staggered.",null,"relic","Downburst's funnel is Air's own"],
+ ["Air","meteor","Eye","Standing in your own funnel, shots can't touch you.",null,"relic","Air's own"],
+ ["Air","meteor","Squall","The funnel wanders toward the nearest body.","What it leaves behind drifts toward the nearest body.","shared",""],
+ ["Air","meteor","Thunderhead","Lightning strikes each body the funnel lifts.",null,"relic","Air's own"],
+ ["Air","leap","Chain","After the dash, a bolt jumps to the nearest body within 3.","The dash ends in a strike that jumps to the nearest body within 3.","shared","a ranged cousin of Burst"],
+ ["Air","leap","Arc Trail","Bodies you pass through take static for 2 s.","Bodies you dash through carry your element's status for 2 s.","shared",""],
+ ["Air","pull","Charge","Pulled bodies carry static for 3 s.","Pulled bodies carry your element's status for 3 s.","shared",""],
+ ["Air","curse","Arc","The static jumps between cursed bodies within 2, hitting both.","The curse's damage jumps between cursed bodies within 2.","shared",""],
+ ["Air","curse","Overload","A weapon art on a cursed body sets off all its static at once.",null,"cut","the shared Combust already does this"],
+ ["Air","curse","Jolt","Every second tick stuns for 0.2 s.",null,"relic","Static's ticks are Air's own"],
+ ["Air","curse","Storm Mark","Lightning strikes the cursed each time you dash.","Each dash strikes every cursed body.","shared",""]];
+
+const ELS=["Earth","Air"];
+const METALS=[
+ {id:"bolt",pl:"♂",planet:"Mars",metal:"iron",name:"Bolt",third:"the third cast splits into three"},
+ {id:"meteor",pl:"☉",planet:"Sun",metal:"gold",name:"Meteor",third:"a second impact 1 s later"},
+ {id:"push",pl:"☽",planet:"Moon",metal:"silver",name:"Push",third:"the rings break enemy shots"},
+ {id:"leap",pl:"☿",planet:"Mercury",metal:"quicksilver",name:"Dash",third:"immune during the dash, still no parry"},
+ {id:"pull",pl:"♀",planet:"Venus",metal:"copper",name:"Pull",third:"the third strike holds what it gathers for 1 s"},
+ {id:"aura",pl:"♃",planet:"Jupiter",metal:"tin",name:"Aura",third:"when the meter runs dry it bursts once"},
+ {id:"curse",pl:"♄",planet:"Saturn",metal:"lead",name:"Curse",third:"spreads to the nearest body when a cursed one dies"}];
+const MN=Object.fromEntries(METALS.map(m=>[m.id,m.name]));
+const SPN={Water:{bolt:"Tide Lance",meteor:"Deluge",push:"Geyser Ring",leap:"Rimeglide",pull:"Whirlpool",aura:"Font",curse:"Drench"},
+ Earth:{bolt:"Boulder",meteor:"Monolith",push:"Quake",leap:"Shoulder Charge",pull:"Magnet",aura:"Stoneskin",curse:"Petrify"},
+ Air:{bolt:"Wind Blades",meteor:"Downburst",push:"Blowback",leap:"Zephyr",pull:"Twister",aura:"Breeze",curse:"Static"}};
+const GROUPS={
+ damage:["Damage","#b4361b",'<path d="M12 2l2.6 6.6L21 9l-5 4.6L17.4 21 12 17.3 6.6 21 8 13.6 3 9l6.4-.4z"/>'],
+ area:["Area","#946300",'<circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7" fill="none" stroke-width="2"/><circle cx="12" cy="12" r="10.5" fill="none" stroke-width="1.4"/>'],
+ chain:["Chain","#6a4aa5",'<rect x="2" y="8" width="10" height="8" rx="4" fill="none" stroke-width="2.4"/><rect x="12" y="8" width="10" height="8" rx="4" fill="none" stroke-width="2.4"/>'],
+ control:["Control","#1d5fa8",'<path d="M12 3v9a4 4 0 1 1-4-4" fill="none" stroke-width="2.6" stroke-linecap="round"/><path d="M5 5l3 3-3 3" fill="none" stroke-width="2.2"/>'],
+ defence:["Defence","#4b6b78",'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/>'],
+ sustain:["Sustain","#2b7a4b",'<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>'],
+ meter:["Meter","#86408f",'<rect x="2" y="8" width="20" height="8" rx="2" fill="none" stroke-width="2"/><rect x="4" y="10" width="11" height="4"/>'],
+ movement:["Movement","#0e7479",'<path d="M3 12h13M12 6l6 6-6 6" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>']};
+const svg=g=>`<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="0" aria-hidden="true">${GROUPS[g][2]}</svg>`;
+const ELC={Water:"#1d5fa8",Earth:"#7a5a1e",Air:"#4b6b78"};
+const STATE={kept:"kept",changed:"rewritten",open:"needs a pick",water:"from Water"};
+const OPTS=[["keep","Keep"],["change","Change"],["cut","Cut"]];
+const EOPTS=[["shared","Shared"],["relic","Synthesis"],["cut","Cut"]];
+const SUGN={shared:"shared, in the general form",relic:"a synthesis (a rewrite) for this element",cut:"cut"};
+const slug=s=>s.toLowerCase().replace(/[^a-z]+/g,"-");
+const SETTLED=new Set(["Bastion","Statue","Fracture","Healstone","Skyward","Eye","Thunderhead","Jolt"]);
+const OPEN=[]; // every element rune settled 2026-12-17 (runes4/runes5 picks kept in the db)
+const QUESTIONS=[];
+for(const r of OPEN)QUESTIONS.push({id:`elrune-${r[0].toLowerCase()}-${r[1]}-${slug(r[2])}`,title:`${r[0]} ${MN[r[1]]}: ${r[2]}`,opts:EOPTS});
+const picks={};let db=null,el="Earth";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const optBtns=(q,opts)=>opts.map(o=>`<button class="opt" data-q="${q}" data-v="${o[0]}" aria-pressed="${picks[q]?.choice===o[0]}">${esc(o[1])}</button>`).join("");
+const note=q=>`<textarea id="note-${q}" data-q="${q}" placeholder="Note" aria-label="Note">${esc(picks[q]?.note||"")}</textarea>`;
+const done=pre=>QUESTIONS.filter(q=>q.id.startsWith(pre)&&(picks[q.id]?.choice||picks[q.id]?.note));
+function chips(){if(!$("els"))return;$("els").innerHTML=ELS.map(e=>{const n=OPEN.filter(r=>r[0]===e).length;return `<button class="chip ${e}" data-el="${e}" aria-pressed="${e===el}">${e}<span class="n">${done(`elrune-${e.toLowerCase()}-`).length}/${n}</span></button>`}).join("");
+ const all=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${all} of ${QUESTIONS.length} picked`;}
+function shared(){
+ $("metals").innerHTML=`<div class="facts">`+METALS.map(m=>`<div><b>${m.pl} ${m.name}</b>${SHARED[m.id].map(r=>esc(r[0])).join(" · ")}</div>`).join("")+`<div><b>Cut</b>${Object.values(CUTS).flat().map(esc).join(" · ")}</div></div>`;}
+function elr(){if(!$("elrunes"))return;
+ $("elrunes").innerHTML=`<p class="elh" style="color:${ELC[el]}">${el}</p><div class="runes">`+OPEN.filter(r=>r[0]===el).map(r=>{const q=`elrune-${r[0].toLowerCase()}-${r[1]}-${slug(r[2])}`;
+  return `<article class="rune${picks[q]?.choice==="cut"?" cut":""}" data-card="${q}">
+   <div class="rt"><h3>${esc(r[2])}</h3><span class="or">${MN[r[1]]}: ${esc(SPN[r[0]][r[1]])}</span></div>
+   <p>${esc(r[3])}</p>
+   ${r[4]?`<div class="gen2"><b>General form</b>${esc(r[4])}</div>`:`<div class="gen2"><b>General form</b>None that isn't a repeat.</div>`}
+   <div class="sug">My suggestion: <b>${SUGN[r[5]]}</b>${r[6]?`, ${esc(r[6])}`:""}.</div>
+   <div class="opts">${optBtns(q,EOPTS)}</div>${note(q)}</article>`;}).join("")+`</div>`;}
+function render(){chips();shared();elr();}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(qid){const ta=$("note-"+qid);const n=ta?ta.value:(picks[qid]?.note||"");picks[qid]={...(picks[qid]||{}),note:n};chips();
+ if(!db)return;try{await db.doc("picks/"+qid).set({choice:picks[qid].choice||null,note:n,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const c=e.target.closest(".chip[data-el]");if(c){el=c.dataset.el;chips();elr();return;}
+ const o=e.target.closest(".opt");if(o){const q=o.dataset.q,v=o.dataset.v;const cur=picks[q]?.choice;picks[q]={...(picks[q]||{}),choice:cur===v?null:v};
+  document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q].choice)));
+  const card=document.querySelector(`[data-card="${q}"]`);if(card)card.classList.toggle("cut",picks[q].choice==="cut");save(q);}
+});
+let tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="runes4",ROUND_NAME="Alchemy runes sheet 4";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");
+    document.querySelectorAll(`.opt[data-q="${d.id}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===data.choice)));
+    const card=document.querySelector(`[data-card="${d.id}"]`);if(card)card.classList.toggle("cut",data.choice==="cut");}
+   chips();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+render();
+window.__el=e=>{el=e;chips();elr();};
+}
+</script>
+</body>
+</html>

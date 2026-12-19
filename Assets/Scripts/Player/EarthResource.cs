@@ -242,7 +242,7 @@ namespace Convergence.Player
         /// <summary>The aftershocks a release right now would carry - the rule Release spends.</summary>
         int Aftershocks => Mathf.FloorToInt(Charge * ChargeSeconds / AftershockPerSeconds);
 
-        public override string ReleaseName => TapKind == ReleaseKind.Blast && !HasHold && Aftershocks > 0 ? $"QUAKE +{Aftershocks}" : base.ReleaseName;
+        public override string ReleaseName => !Tuning.Alchemy.On && TapKind == ReleaseKind.Blast && !HasHold && Aftershocks > 0 ? $"QUAKE +{Aftershocks}" : base.ReleaseName;
         public override string SealTag
             => Tremoring ? $"TREMOR  {_tremorRemaining:0.0}s" : _quaking ? "AFTERSHOCKS" : _still ? "PLANTED" : Charge > 0f ? "MOVING" : null;
         public override int RimPips => Mathf.FloorToInt(ChargeSeconds / AftershockPerSeconds + 0.001f);

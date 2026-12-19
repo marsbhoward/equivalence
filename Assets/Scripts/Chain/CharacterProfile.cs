@@ -86,6 +86,11 @@ namespace Convergence.Chain
         /// </summary>
         public MasteryProfile Mastery = new();
 
+        /// <summary>ALCHEMY (ALCHEMY.md): each metal's distillations, the runes owned and slotted, the
+        /// syntheses ever found, the wish. Bought in the hub with calx and Rift Boxes. Additive: older saves
+        /// load with nothing distilled.</summary>
+        public AlchemyProfile Alchemy = new();
+
         // Cumulative counters - the fields a checkpoint transaction would actually write.
         public int TotalRuns;
         public int TotalKills;

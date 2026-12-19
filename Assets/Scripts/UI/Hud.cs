@@ -538,7 +538,8 @@ namespace Convergence.UI
                     _armorCondition != null ? _armorCondition() : 1f,
                     _armorDamageMultiplier != null ? _armorDamageMultiplier() : 1f,
                     _platingLeft != null ? _platingLeft() : 0f,
-                    _platingPerFloor != null ? _platingPerFloor() : 0f);
+                    _platingPerFloor != null ? _platingPerFloor() : 0f,
+                    _player.Resource != null && Core.Tuning.Alchemy.On ? _player.Resource.Arsenal.Toll : 0f);
         }
     }
 }

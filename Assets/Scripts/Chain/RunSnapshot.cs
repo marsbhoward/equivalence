@@ -54,6 +54,17 @@ namespace Convergence.Chain
         /// <summary>The run's releases by name (Core.ReleaseKind): fixed for the run, so a resume
         /// keeps them whatever the board says now. Empty on a snapshot from before the arsenal.</summary>
         public string TapRelease = "", HoldRelease = "";
+        /// <summary>ALCHEMY (ALCHEMY.md): the metal carried (Core.MetalKind by name), or empty - a snapshot
+        /// from before Alchemy, which resumes on the starting spell.</summary>
+        public string Spell = "";
+        /// <summary>The run's syntheses as "Metal:key" (the metal whose slots hold it). Those under a metal
+        /// not carried now are dormant and wake if it comes back.</summary>
+        public List<string> Syntheses = new();
+        /// <summary>The wish this run took from the profile at its start ("metal:Iron", "syn:pf.corona", or
+        /// empty) - used up by the run, so it lives here and no longer on the profile.</summary>
+        public string Wish = "";
+        /// <summary>Floors whose metal Rift has been answered (a metal taken or both refused).</summary>
+        public List<int> MetalRifts = new();
         public RunStage Stage;
 
         /// <summary>The floor being ENTERED (<see cref="RunStage.Entering"/>) or the one CLEARED.</summary>

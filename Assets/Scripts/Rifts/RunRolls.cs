@@ -31,6 +31,11 @@ namespace Convergence.Rifts
             Reward = 4,
             /// <summary>Which floor of a window owes the showcase's guaranteed Rift Box (index 0).</summary>
             BoxGuarantee = 5,
+            /// <summary>Alchemy's metal Rifts: which floors carry one (floor 0, index = the window) and
+            /// what a floor's offers (index 1).</summary>
+            MetalRift = 6,
+            /// <summary>Alchemy's synthesis offers (index = the offer on the floor).</summary>
+            Synthesis = 7,
         }
 
         /// <summary>A well-mixed seed for one roll (SplitMix-style), so neighbouring floors and

@@ -469,8 +469,9 @@ namespace Convergence.Player
             switch (EquippedDefensiveAbility)
             {
                 case Art.Gear.DefensiveAbility.Dash:
+                    Resource?.SpellArsenal?.OnDefensiveDash();   // Storm Mark (a Curse rune)
                     _defenseActiveTimer = Tuning.Defense.DashSeconds * window;
-                    _defenseCooldown = Tuning.Defense.DashCooldown * cdMul;
+                    _defenseCooldown = Tuning.Defense.DashCooldown * cdMul * (Resource?.SpellArsenal?.DashCooldownMul ?? 1f);   // Quicksilver III
                     if (Health != null) Health.Immune = true;
 
                     // Where the right stick aims, else where the player is moving, else the facing.
@@ -554,6 +555,7 @@ namespace Convergence.Player
                 ParryTell(attackerPosition);
                 Effects?.OnWardStopped(attackerPosition);   // a ward art's forms
                 Resource?.OnParried();
+                Resource?.SpellArsenal?.ParryPerk(Resource);   // Silver III
                 Ward.Flash();
                 return true;
             }
@@ -562,6 +564,7 @@ namespace Convergence.Player
             _parryWindowRemaining = 0f;
             ParryTell(attackerPosition);
             Resource?.OnParried();
+            Resource?.SpellArsenal?.ParryPerk(Resource);   // Silver III
 
             FireCounterStrike(attackerPosition, attacker);   // the weapon's own counter (PlayerController.Counter)
             Effects?.OnParried(attackerPosition);   // the Guard kind's parry forms, the Concords
@@ -738,7 +741,7 @@ namespace Convergence.Player
                                             + (Board != null ? Board.DamagePoints : 0f));
 
         float AttackSpeedPointsNow => Art.Gear.StatCurves.Character(Art.Gear.StatKind.AttackSpeed,
-                                          Raw.AttackSpeed + (Resource?.AttackSpeedPoints ?? 0f)
+                                          Raw.AttackSpeed + (Resource?.AttackSpeedPointsNow ?? 0f)
                                           + (Board != null ? Board.AttackSpeedPoints : 0f));
 
         float MoveSpeedPointsNow => Art.Gear.StatCurves.Character(Art.Gear.StatKind.MoveSpeed,
@@ -753,6 +756,11 @@ namespace Convergence.Player
         /// damage is counted in (Tuning.Elements), so a release grows with the character.
         /// </summary>
         public float HitUnit => (BaseDamage + Mods.BonusDamage) * (DamageDealtMultiplier?.Invoke() ?? 1f);
+
+        /// <summary>What a WEAPON hit (a basic, a weapon art, a thrown blade) is multiplied by: the run's
+        /// damage multiplier and the Bolt's burden while it is carried (Alchemy; a spell's own damage,
+        /// counted in HitUnit, is untouched).</summary>
+        float WeaponDamageMul => (DamageDealtMultiplier?.Invoke() ?? 1f) * (Resource?.SpellArsenal?.BurdenWeaponDamage ?? 1f);
 
         /// <summary>The unbuffed walk speed every bonus multiplies - MoveSpeed itself stays the
         /// character's own top speed, which the rig reads as its gait reference.</summary>
@@ -1308,7 +1316,8 @@ namespace Convergence.Player
             var ledger = Mods;
             float run = ledger.AttackSpeedMul
                         * (Effects != null ? ledger.Factor(Art.Gear.StatKind.AttackSpeed, Effects.AttackSpeedUp, Effects.AttackSpeedDown) : 1f);
-            float speed = Mathf.Max(0.1f, GlobalAttackTempo * run * statSpeed);
+            float speed = Mathf.Max(0.1f, GlobalAttackTempo * run * statSpeed
+                                          * (Resource?.SpellArsenal?.BurdenAttackSpeed ?? 1f));   // the Curse's burden
 
             // The disc's two halves have different cadences, and that difference IS the class.
             // The bow has one cadence but it is deliberately the slowest in the game - see
@@ -1322,7 +1331,7 @@ namespace Convergence.Player
         }
         float CurrentRange => (Art.Gear.StatPercents.Apply(BaseRange, Stats.Range)
                               + NextStep.RangeBonus
-                              + (Resource?.AttackRangeBonus ?? 0f)) * Mods.RangeMul
+                              + (Resource?.AttackRangeNow ?? 0f)) * Mods.RangeMul
                               * (Weapon == Art.Gear.WeaponClass.Disc ? Tuning.Disc.RangeMul
                                : Weapon == Art.Gear.WeaponClass.Bow ? Tuning.Bow.RangeMul
                                : 1f)
@@ -1406,7 +1415,12 @@ namespace Convergence.Player
             }
         }
 
-        float FinisherPowerMul => Art.Gear.StatPercents.Apply(1f, Stats.FinisherPower);
+        /// <summary>Alchemy's Repel (a Push rune): the parry window opened as the ring goes, so a blow landing
+        /// at that moment is parried.</summary>
+        public void OpenParryWindow(float seconds) => _parryWindowRemaining = Mathf.Max(_parryWindowRemaining, seconds);
+
+        float FinisherPowerMul => Art.Gear.StatPercents.Apply(1f, Stats.FinisherPower)
+                                  * (Resource?.SpellArsenal?.ArtDamageMul ?? 1f);   // Alchemy runes: Follow-through, Edge
 
         float SplashFraction => Stats.Splash / 100f;
         float PierceFraction => Weapon == Art.Gear.WeaponClass.Bow ? Stats.Pierce / 100f + Mods.PierceAdd : 0f;
@@ -2160,6 +2174,8 @@ namespace Convergence.Player
         void ReadRelease()
         {
             if (Resource == null) return;
+            // ALCHEMY: the button belongs to the one spell carried, which reads its own input.
+            if (Tuning.Alchemy.On) { _releaseDownFor = -1f; Resource.Arsenal.ReadSpell(Resource); return; }
             if (Core.Controls.ReleaseTapped) _releaseDownFor = 0f;
             if (_releaseDownFor < 0f) return;
             if (!Resource.HasHold) { _releaseDownFor = -1f; TryRelease(Resource.TapKind); return; }
@@ -2273,6 +2289,33 @@ namespace Convergence.Player
             Board?.OnReleased(Resource);
         }
 
+        /// <summary>
+        /// ALCHEMY: a spell was cast (ReleaseArsenal.Spell) - its light and sound, and the run's reactions.
+        /// A cast that spends a full bar is a release to the ledger, the board and the principles, as a
+        /// full-meter release always was; a part-bar cast is not yet (Phase 2 decides how parts count).
+        /// </summary>
+        public void OnSpellCast(float share)
+        {
+            if (Resource == null) return;
+            Convergence.Art.Lighting.Glow.Flash(transform.position, Tuning.Lighting.ReleaseRadius,
+                ElementInfo.Tint(Resource.Element), Tuning.Lighting.ReleaseSeconds);
+            var elementSound = Resource.Element switch { ElementType.Fire => Convergence.Audio.Sound.ReleaseFire, ElementType.Water => Convergence.Audio.Sound.ReleaseWater, ElementType.Earth => Convergence.Audio.Sound.ReleaseEarth, _ => Convergence.Audio.Sound.ReleaseAir };
+            if (share > 0f) Convergence.Audio.Sfx.Play(elementSound, transform.position, Mathf.Lerp(0.5f, 1f, Mathf.Clamp01(share)));
+            // Casts add up: each full bar spent, over however many casts, is one release to the run's
+            // reactions (refunds, repeats, fields) - so a part-bar cast counts, and a refund can never
+            // pay for the cast that earned it.
+            _spellBars += share;
+            while (_spellBars >= 0.999f)
+            {
+                _spellBars -= 1f;
+                Effects?.OnReleased(Resource);
+                Principles?.OnReleased();
+                Board?.OnReleased(Resource);
+            }
+        }
+
+        float _spellBars;
+
         void FixedUpdate()
         {
             // Keyboard and the on-screen stick, already merged. The stick applies its own dead
@@ -2373,6 +2416,7 @@ namespace Convergence.Player
             var target = input.normalized * tiltShare
                          * (BaseMoveSpeed * Art.Gear.StatPercents.Apply(1f, MoveSpeedPointsNow)
                             * mods.MoveSpeedMul * timed * terrain
+                            * (Resource != null ? Resource.SpellMoveScale : 1f)
                             * (Principles != null ? Principles.MoveSpeedMultiplier : 1f));
 
             // Blend rather than hard-set so knockback impulses still read. Drag slows the stop.
@@ -2411,12 +2455,14 @@ namespace Convergence.Player
                 // The ledger's conditional REDUCTIONS (Reactive Plate, Lapis, Fortitude,
                 // Committed, Retrograde Motion) are mitigation too, so they sit inside the floor.
                 Health.Vulnerability = Art.Gear.StatCurves.Incoming(
-                                           (1f - (Resource?.DamageReduction ?? 0f))
+                                           (1f - (Resource?.DamageReductionNow ?? 0f))
                                            * mods.DamageTakenMul
                                            * (IncomingDamageMultiplier?.Invoke() ?? 1f)
                                            * (Effects != null ? Effects.MitigationNow : 1f),
                                            mods.MitigationFloor)
                                        * mods.DamageTakenOutside
+                                       * (Resource?.SpellArsenal?.BurdenDamageTaken ?? 1f)   // the Push's burden, a cost: outside the floor
+                                       * (Resource?.SpellArsenal?.RuneDamageTaken ?? 1f)   // Brace (a Push rune), while charging
                                        * (Effects != null ? Effects.ExposureNow : 1f)   // the Nigredos' exposures
                                        * (ExposedSeconds > 0f ? _exposedMultiplier : 1f)
                                        * (Soaked ? 1f + Tuning.Hazards.WaterSoakDamageTaken : 1f)
@@ -2439,7 +2485,7 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(true, out bool bladeCrit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;   // finisher-only (Wanderblade / Cast)
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
 
             var element = Resource?.Element ?? ElementType.Fire;
 
@@ -2821,9 +2867,11 @@ namespace Convergence.Player
             if (gained)
             {
                 _perfectStreak++;
+                Resource?.SpellArsenal?.OnPerfect(_perfectStreak);   // Alchemy's Perfect syntheses
             }
             else if (_perfectStreak > 0)
             {
+                Resource?.SpellArsenal?.OnStreakBroken(_perfectStreak);   // Catharsis
                 _perfectStreak = 0;
             }
         }
@@ -3626,7 +3674,7 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(true, out bool crit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
             var element = Resource?.Element ?? ElementType.Fire;
             float falloff = CleaveFalloff(step.ChainFalloff);
 
@@ -3849,7 +3897,7 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(true, out bool crit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
             var element = Resource?.Element ?? ElementType.Fire;
 
             if (release > 0f) yield return new WaitForSeconds(release);
@@ -3908,7 +3956,7 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(true, out bool crit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
             var element = Resource?.Element ?? ElementType.Fire;
 
             bool struck = false, home = false;
@@ -4099,7 +4147,7 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(true, out bool crit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
             dmg *= watch.DamageMul;   // plant to fire
             var element = Resource?.Element ?? ElementType.Fire;
 
@@ -4273,7 +4321,7 @@ namespace Convergence.Player
             dmg *= RollCritFor(true, out bool crit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
             dmg *= watch.DamageMul;   // plant to fire
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
             var element = Resource?.Element ?? ElementType.Fire;
             OnWeaponUsed?.Invoke();   // one release's wear
 
@@ -4345,7 +4393,7 @@ namespace Convergence.Player
             dmg *= RollCritFor(true, out bool crit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
             dmg *= watch.DamageMul;   // plant to fire
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
             var element = Resource?.Element ?? ElementType.Fire;
             OnWeaponUsed?.Invoke();   // one release's wear
 
@@ -4559,7 +4607,7 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(true, out bool crit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
             var element = Resource?.Element ?? ElementType.Fire;
             OnWeaponUsed?.Invoke();
 
@@ -4831,7 +4879,7 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(true, out bool crit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
 
             // Heavy: it moves what it hits, and Finisher Knockback throws it further.
             float kick = step.Knockback * Art.Gear.StatPercents.Apply(1f, Stats.FinisherKnockback);
@@ -4936,7 +4984,7 @@ namespace Convergence.Player
             var facing = Facing;
             float baseAngle = Mathf.Atan2(facing.y, facing.x) * Mathf.Rad2Deg;
             float length = (Art.Gear.StatPercents.Apply(BaseRange, Stats.Range) + step.RangeBonus
-                            + (Resource?.AttackRangeBonus ?? 0f)) * Mods.RangeMul * Tuning.Disc.RangeMul;
+                            + (Resource?.AttackRangeNow ?? 0f)) * Mods.RangeMul * Tuning.Disc.RangeMul;
             for (int i = 0; i < QuintessenceElements.Length; i++)
             {
                 if (i > 0) yield return new WaitForSeconds(Core.Tuning.Quintessence.ConeStaggerSeconds);
@@ -5071,7 +5119,7 @@ namespace Convergence.Player
         /// </summary>
         IEnumerator LeapStrike(AttackStep step, bool isFinisher, float swingWindow)
         {
-            float radius = BaseRange + step.RangeBonus + (Resource?.AttackRangeBonus ?? 0f);
+            float radius = BaseRange + step.RangeBonus + (Resource?.AttackRangeNow ?? 0f);
             if (step.AreaOfEffect) radius *= AoeScale;
 
             // Phantom's own leap is fixed to its purple haze rather than the played element, the
@@ -5357,7 +5405,7 @@ namespace Convergence.Player
         IEnumerator PhantomPoof(float swingWindow)
         {
             float radius = (Art.Gear.StatPercents.Apply(BaseRange, Stats.Range)
-                           + (Resource?.AttackRangeBonus ?? 0f)) * Core.Tuning.Phantom.PoofRadiusFraction;
+                           + (Resource?.AttackRangeNow ?? 0f)) * Core.Tuning.Phantom.PoofRadiusFraction;
             var offset = Random.insideUnitCircle * radius;
             var tint = Core.Tuning.Phantom.Tint;
 
@@ -5969,7 +6017,7 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(true, out bool crit);
             dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
-            if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+            dmg *= WeaponDamageMul;
             var element = Resource?.Element ?? ElementType.Fire;
 
             if (release > 0f) yield return new WaitForSeconds(release);
@@ -6329,7 +6377,7 @@ namespace Convergence.Player
             // The circle's radius, as ResolveArc measures it - a body outside it is not swept, so
             // one walking in later in the turn can still be caught.
             float reach = (Art.Gear.StatPercents.Apply(BaseRange, Stats.Range) + step.RangeBonus
-                           + (Resource?.AttackRangeBonus ?? 0f)) * Mods.RangeMul * Tuning.Disc.RangeMul * AoeScale;
+                           + (Resource?.AttackRangeNow ?? 0f)) * Mods.RangeMul * Tuning.Disc.RangeMul * AoeScale;
             float dur = Mathf.Max(0.05f, end - start);
             // Each body is struck once a turn: its n-th hit is due when the sweep passes its
             // angle plus n-1 whole turns. Each hit is the turn's share of the step.
@@ -7449,7 +7497,7 @@ namespace Convergence.Player
             // Range comes from THIS step, not from NextStep. A charged strike resolves after the
             // chain has already advanced, so CurrentRange would describe the wrong swing entirely.
             float range = (Art.Gear.StatPercents.Apply(BaseRange, Stats.Range) + step.RangeBonus
-                          + (Resource?.AttackRangeBonus ?? 0f)) * Mods.RangeMul
+                          + (Resource?.AttackRangeNow ?? 0f)) * Mods.RangeMul
                           * (Weapon == Art.Gear.WeaponClass.Disc ? Tuning.Disc.RangeMul : 1f);
 
             // The heat finisher's circle grows with the blade's colour. Added AFTER the disc
@@ -7570,7 +7618,7 @@ namespace Convergence.Player
                 }
 
                 // Worn weapons hit softer.
-                if (DamageDealtMultiplier != null) dmg *= DamageDealtMultiplier();
+                dmg *= WeaponDamageMul;
 
                 // A pull is the same impulse inverted. The undertow pulls at full strength inside
                 // roughly twice the reach ring, and eases off with distance past that, out to the
@@ -7877,6 +7925,8 @@ namespace Convergence.Player
             {
                 s.TapRelease = Resource.TapKind.ToString();
                 s.HoldRelease = Resource.HasHold ? Resource.HoldKind.ToString() : "";
+                s.Spell = Resource.Arsenal.Spell.ToString();
+                s.Syntheses = new List<string>(Resource.Arsenal.Syntheses);
             }
         }
 
@@ -7894,6 +7944,12 @@ namespace Convergence.Player
                 Resource.TapKind = tap;
                 Resource.HasHold = ReleaseInfo.TryParse(s.HoldRelease, out var hold) && ReleaseInfo.Built(Resource.Element, hold);
                 if (Resource.HasHold) Resource.HoldKind = hold;
+            }
+            // ALCHEMY: the spell the run carried; a snapshot from before Alchemy resumes on the Meteor.
+            if (Resource != null)
+            {
+                Resource.Arsenal.Spell = Metals.TryParse(s.Spell, out var spell) ? spell : Metals.Start;
+                Resource.Arsenal.Syntheses = s.Syntheses != null ? new List<string>(s.Syntheses) : new List<string>();
             }
             if (s.Slots != null && s.Slots.Count > 0)
             {

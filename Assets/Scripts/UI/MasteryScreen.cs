@@ -15,7 +15,7 @@ namespace Convergence.UI
     /// level, and the total that account-wide progress is measured against. The grid below is
     /// where that total gets spent.
     /// </summary>
-    public class MasteryScreen : MonoBehaviour
+    public partial class MasteryScreen : MonoBehaviour
     {
         /// <summary>
         /// Content pixels per grid unit. Sized so one step of the board is wider than the circle
@@ -171,6 +171,7 @@ namespace Convergence.UI
             Core.GamePause.Hold(this);
             _pan = Vector2.zero;
             _selectedId = null;
+            _alchemyTab = false;   // opens on the board
 
             Build(canvas);
 
@@ -192,6 +193,8 @@ namespace Convergence.UI
             IsOpen = false;
             Core.GamePause.Release(this);
             if (_root) Destroy(_root);
+            _alchemyButtons.Clear();
+            _alchemyFocus.Clear();
             _nodeImages.Clear();
             _nodeRings.Clear();
             _elementChips.Clear();
@@ -225,6 +228,13 @@ namespace Convergence.UI
 
             var hint = UiKit.Rect(full, "hint", new Vector2(0, 1), new Vector2(1, 1),
                 new Vector2(36, -76), new Vector2(-36, -24));
+            if (_alchemyTab)
+                UiKit.Hint(hint,
+                    "click a metal    -    scroll the page    -    [M] or [ESC] close",
+                    "tap a metal    -    drag the page    -    BACK to close",
+                    16, new Color(0.42f, 0.45f, 0.52f), TextAnchor.MiddleRight,
+                    UI.GamepadGlyphs.Navigate + " to move    -    " + UI.GamepadGlyphs.Mastery + " or " + UI.GamepadGlyphs.Cancel + " close");
+            else
             UiKit.Hint(hint,
                 "drag to pan    -    scroll or two-finger swipe to zoom    -    [M] or [ESC] close",
                 "drag to pan    -    pinch to zoom    -    BACK to close",
@@ -232,6 +242,8 @@ namespace Convergence.UI
                 UI.GamepadGlyphs.Navigate + " to move    -    " + UI.GamepadGlyphs.ZoomOut + " / " + UI.GamepadGlyphs.ZoomIn + " zoom    -    "
                 + UI.GamepadGlyphs.Mastery + " or " + UI.GamepadGlyphs.Cancel + " close");
 
+            BuildTabs(full);
+            if (_alchemyTab) { BuildAlchemy(full); return; }
             BuildElementChips(full);
             BuildViewport(full);
             BuildDetail(full);
@@ -613,7 +625,8 @@ namespace Convergence.UI
 
             bool owned = _board.IsUnlocked(_viewing, node.Id);
             if (_actionRect) _actionRect.gameObject.SetActive(true);
-            bool arsenal = owned && node.Kind == NodeKind.Rebis;
+            // Alchemy takes the release button: the Rebis's tap and hold choice goes with it.
+            bool arsenal = owned && node.Kind == NodeKind.Rebis && !Tuning.Alchemy.On;
             if (_releaseRow) _releaseRow.gameObject.SetActive(arsenal);
             if (_detailBodyRect) _detailBodyRect.offsetMin = new Vector2(18, arsenal ? 140 : 90);
 
@@ -839,6 +852,7 @@ namespace Convergence.UI
             if (first != null) _focusRects.Insert(0, first);
             foreach (var chip in _elementChips) _focusRects.Add(chip.Rect);
             if (ReleaseRowShown) { _focusRects.Add(_tapButton); _focusRects.Add(_holdButton); }
+            if (_tabAlchemy != null) _focusRects.Add(_tabAlchemy);
             Core.Controls.SetFocusCandidates(_focusRects);
 
             // The board is bigger than the viewport, so the node the D-pad lands on is panned to
@@ -860,6 +874,8 @@ namespace Convergence.UI
         void Update()
         {
             if (!IsOpen) return;
+            if (_alchemyTab) { AlchemyUpdate(); return; }
+            if (TabClicked(Core.Controls.PointerPosition)) return;
 
             RegisterFocus();
 

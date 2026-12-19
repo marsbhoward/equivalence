@@ -48,6 +48,8 @@ namespace Convergence.UI
         static readonly Color32 RedMd = new(0xd9, 0x40, 0x59, 255);
         static readonly Color32 RedDk = new(0x8e, 0x23, 0x38, 255);
         static readonly Color32 Chip = new(0xff, 0xe2, 0xc4, 255);
+        /// <summary>Alchemy's toll: spent health that comes back, a pale rose over the track.</summary>
+        static readonly Color32 Pale = new(0x8a, 0x5a, 0x66, 255), PaleHi = new(0xb0, 0x7c, 0x88, 255);
         static readonly Color32 ChipDk = new(0xd8, 0xb0, 0x92, 255);
         static readonly Color32 SteelLt = new(0xc4, 0xd2, 0xe4, 255);
         static readonly Color32 SteelMd = new(0x8d, 0x9f, 0xb8, 255);
@@ -61,7 +63,7 @@ namespace Convergence.UI
         [SerializeField] Text _hpText, _armourText;
 
         Color32[] _px;
-        float _chip = -1f, _lastFraction = -1f, _hitAt, _healAt = -10f;
+        float _chip = -1f, _lastFraction = -1f, _hitAt, _healAt = -10f, _pale;
         int _platesLit = -1, _shatterPlate = -1;
         float _shatterAt = -10f;
         /// <summary>The phial beside the health number (Player.Phial) - set by the HUD; null hides it.</summary>
@@ -123,8 +125,9 @@ namespace Convergence.UI
 
         /// <param name="armour01">Armour condition, 0..1.</param>
         /// <param name="incoming">The live incoming-damage multiplier (wear x Resilience).</param>
+        /// <param name="toll">Health spent on casting that will come back (Alchemy): drawn pale above the fill.</param>
         public void Tick(float current, float max, float armour01, float incoming,
-                         float platingLeft = 0f, float platingFull = 0f)
+                         float platingLeft = 0f, float platingFull = 0f, float toll = 0f)
         {
             if (_texture == null) return;
             float now = Time.unscaledTime;
@@ -148,6 +151,8 @@ namespace Convergence.UI
             _platesLit = lit;
 
             bool low = fraction > 0f && fraction < LowFraction;
+            // The toll's stretch sits on top of the fill and never reads as a hit's chip.
+            _pale = max > 0f ? Mathf.Clamp01((current + Mathf.Max(0f, toll)) / max) : 0f;
             Redraw(fraction, armour01, low, now);
             Labels(current, max, armour01, incoming, low, platingLeft, platingFull);
         }
@@ -239,6 +244,7 @@ namespace Convergence.UI
                 if (low && !outer) c = Color32.Lerp(c, RedHi, throb * 0.4f);
                 if (heal > 0f) c = Color32.Lerp(c, Color.white, heal * 0.7f);
             }
+            else if (u < _pale) c = outer ? PaleHi : Pale;
             else if (u < _chip) c = outer ? Chip : ChipDk;
             else c = outer ? TrackHi : inner ? TrackDk : Track;
 

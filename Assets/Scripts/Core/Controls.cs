@@ -87,6 +87,10 @@ namespace Convergence.Core
         /// </summary>
         public static System.Func<bool> ReleaseReady;
 
+        /// <summary>The spell the run carries (Alchemy on), for the ability button's sign; null without Alchemy or a
+        /// run - the button shows the element's triangle then. Set by whoever owns the run, like ReleaseReady.</summary>
+        public static System.Func<MetalKind?> CarriedMetal;
+
         /// <summary>Same as <see cref="ReleaseReady"/>, for the chest's defensive ability (GUARD)
         /// - dim exactly while it's on cooldown, which a touch player has no other way to see.</summary>
         public static System.Func<bool> GuardReady;

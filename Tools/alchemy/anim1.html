@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alchemy: animation and application</title>
+<meta name="claude:search" content="An animated design sheet for a game's seven planetary spells in four elements: each pair plays on a small pixel arena with its timing bar, the body motion per weapon class, the picture it reuses, and how its damage and statuses land. Each pair takes a keep, rework or cut pick and a note, then a submit button sends the picks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:light-dark(#1b1722,#0b090d);--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+header{background:var(--band);color:var(--bandink);padding:24px 16px 14px}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:700 clamp(26px,3.6vw,40px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0;max-width:78ch;color:#cfc7da}
+main{padding:16px}
+h2{font:700 22px/1.15 Cinzel,serif;margin:4px 0 6px}
+h3{font:600 15px Inter;margin:14px 0 4px}
+.lede{color:var(--mute);max-width:82ch;margin:0 0 12px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
+.bar .lab{font:600 12px Inter;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;margin-right:4px;min-width:62px}
+.chip{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:7px 12px;min-height:40px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip .pl{font-size:18px;margin-right:4px;vertical-align:-2px}
+.chip.Fire[aria-pressed=true]{background:#c2410c;border-color:#c2410c;color:#fff}.chip.Water[aria-pressed=true]{background:#1d5fa8;border-color:#1d5fa8;color:#fff}.chip.Earth[aria-pressed=true]{background:#7a5a1e;border-color:#7a5a1e;color:#fff}.chip.Air[aria-pressed=true]{background:#4b6b78;border-color:#4b6b78;color:#fff}
+.chip .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--gold);margin-left:6px;vertical-align:1px}
+.layout{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.stage{background:#0e0c12;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+.tl{position:relative;height:46px;background:#18151d;border-top:1px solid #2c2733}
+.tl .seg{position:absolute;top:6px;height:16px;border-radius:3px;font:600 10px/16px Inter;color:#fff;padding:0 4px;overflow:hidden;white-space:nowrap}
+.tl .tick{position:absolute;top:26px;width:2px;height:12px;background:#ffe27a}
+.tl .head{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+.tl .scale{position:absolute;bottom:2px;font:500 9px Inter;color:#8d849a}
+.ctrl{display:flex;gap:6px;flex-wrap:wrap;padding:8px;background:#18151d;border-top:1px solid #2c2733;align-items:center}
+.ctrl button{font:600 13px Inter;background:#2a2531;color:#ece7f2;border:1px solid #3a3343;border-radius:5px;padding:6px 10px;min-height:36px;cursor:pointer}
+.ctrl button[aria-pressed=true]{background:#ece7f2;color:#141118}
+.ctrl .legend{color:#a9a1b4;font-size:12px;margin-left:auto}
+.card{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--cell)}
+.card h2 .pl{font-size:24px;margin-right:6px}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 12px;font-size:14px;margin:10px 0}
+.kv dt{font-weight:600;color:var(--mute)}.kv dd{margin:0}
+code{font:13px ui-monospace,Menlo,monospace;background:light-dark(#efecf3,#241f2b);padding:0 4px;border-radius:3px}
+.flag{border-left:3px solid var(--gold);padding:4px 10px;margin:8px 0;font-size:14px}
+.opts{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+.opt{font:500 13px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:6px 10px;min-height:36px;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,.chip:focus-visible,textarea:focus-visible,#submit:focus-visible,.ctrl button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:52px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:6px 8px;resize:vertical;margin-top:6px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--cell);font-weight:600;white-space:nowrap}
+td.p{font-weight:600;white-space:nowrap}
+.gen{margin-top:24px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:var(--red);color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Alchemy: animation and application</h1>
+<p>Each spell in each element, played on a small arena at the floor's texel scale: the timing bar under it, the body's motion per weapon class, the picture it builds on, and how its hits and statuses land. Pictures are sketches of timing and shape, not final art. Pick and note each pair, then Submit.</p>
+</div></header>
+<main class="wrap">
+<div class="bar"><span class="lab">Element</span><span id="els"></span></div>
+<div class="bar"><span class="lab">Spell</span><span id="sps"></span></div>
+<div class="bar"><span class="lab">Weapon</span><span id="wps"></span></div>
+<div class="layout">
+ <div>
+  <div class="stage">
+   <canvas id="cv" width="1024" height="576" aria-label="Animated preview of the chosen spell"></canvas>
+   <div class="tl" id="tl"></div>
+   <div class="ctrl">
+    <button id="play" aria-pressed="true">Pause</button>
+    <button data-speed="1" aria-pressed="true">1x</button>
+    <button data-speed="0.35" aria-pressed="false">Slow</button>
+    <button id="restart">Restart</button>
+    <span class="legend">Numbers are hit units. Bars: meter (top), health and the meter's health cost (below).</span>
+   </div>
+  </div>
+ </div>
+ <div class="card" id="card"></div>
+</div>
+
+<section class="gen">
+<h2>Rules every spell keeps</h2>
+<p class="lede">How the spells sit in what is built. These hold for all 28; a pair's card only notes where it differs.</p>
+<div class="scroll"><table><tbody id="rules"></tbody></table></div>
+</section>
+
+<section class="gen">
+<h2>All 28 at a glance</h2>
+<p class="lede">What each pair is built from. New means no picture or behaviour like it exists yet.</p>
+<div class="scroll"><table><thead><tr><th>Spell</th><th>Fire</th><th>Water</th><th>Earth</th><th>Air</th></tr></thead><tbody id="grid"></tbody></table></div>
+</section>
+</main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+const P = {Mars:"♂",Sun:"☉",Moon:"☽",Mercury:"☿",Venus:"♀",Jupiter:"♃",Saturn:"♄"};
+const SPELLS = [
+ {id:"bolt",pl:"Mars",name:"Bolt",base:"tap, up to 3 casts chained (25% / 25% / 50%); a projectile, range 7; damage 3 / 3 / 5"},
+ {id:"meteor",pl:"Sun",name:"Meteor",base:"tap, 100%; a floor tell, lands 0.8 s later, radius 3; 12 to every body caught"},
+ {id:"push",pl:"Moon",name:"Push",base:"hold to charge (1.2 s), let go, 50%; a ring out from you, radius 2.5 to 5, push 2 to 5"},
+ {id:"leap",pl:"Mercury",name:"Dash",base:"tap, 30%; a dash of 4 through bodies, 2 to each; no parry, no immunity until the third distillation"},
+ {id:"pull",pl:"Venus",name:"Pull",base:"tap, 3 strikes chained (33% each); a 60° cone, reach 3 / 4.5 / 6, drags bodies 1.5 in front of you"},
+ {id:"aura",pl:"Jupiter",name:"Aura",base:"tap on, tap off; drains at 1.5x the element's gain; a buff on you"},
+ {id:"curse",pl:"Saturn",name:"Curse",base:"tap, 40%; radius 2.5 on the target, 8 s; the cursed take +20% from everything"},
+];
+const ELS = ["Fire","Water","Earth","Air"];
+const WEAPONS = [["gs","Greatsword"],["disc","Discs"],["bow","Bow"]];
+const CHAR = {Fire:"aggressive, explosive, exaggerated",Water:"flowing chained movement, dance-like, graceful",Earth:"sturdy, precise, synchronized",Air:"body momentum, forceful actions, flowing follow-throughs, acrobatic"};
+const STYLE = {Fire:{gs:"Coil and snap",disc:"Coil and snap",bow:"Pounce"},Water:{gs:"Flow through",disc:"Flow through + Current",bow:"Undertow"},Earth:{gs:"Root",disc:"Root + Anvil drop",bow:"Anvil drop"},Air:{gs:"Gale lean + Featherstep",disc:"Gale lean + Featherstep",bow:"Gale lean + Featherstep"}};
+
+// The 28: name, what it does on screen, body motion per class, picture built from, how it applies, flags
+const D = {
+ Fire:{
+  bolt:{n:"Fireball",what:"A short coil, then the bolt snaps out early and bursts on impact (radius 1.2), setting what it hits alight. The third is forge-hot and leaves a burning pool for 2 s.",
+   mo:{gs:"Jab · Jab · Thrust: the flame climbs the blade in the coil and the Thrust throws it",disc:"DiscPunch · DiscPunch · DiscFanThrow: the fireball rides the disc out and back",bow:"SnapDraw · SnapDraw · HighDraw: a fire arrow, the third lobbed"},
+   pic:"<code>FlameTrail</code> behind the ball (Ignite's tail), a <code>TexelFx</code> ring and puffs on the burst, <code>FirePool.Spawn</code> under the third",
+   app:"Each cast is a thrown hit: burn through <code>PlayerController.Burn</code>, the splash at the spill share. The pool's burn ticks with <code>DamageInfo.Tick</code>."},
+  meteor:{n:"Meteor",what:"A floor tell, then molten rock falls out of the sky trailing fire and lands with a white flash; the crater burns for 3 s and burning bodies in it flare.",
+   mo:{gs:"Rise: the blade lifted high on the cast, Coil and snap",disc:"DiscGyreLift",bow:"HighDraw: an arrow sent up, the rock comes down where it went"},
+   pic:"<code>EruptBlast</code>'s white sigil flare and fire ring at the impact, <code>HeatGround</code> for the crater, a new falling rock with a flame tail",
+   app:"One hit to all in radius 3 on landing, a burn; the flare is a second hit on a body still burning in the crater."},
+  push:{n:"Heatwave",what:"Three impact waves of flame. A tap gives the first, a longer hold the second, a full charge all three. The closer a body stands, the more waves it rides out.",
+   mo:{gs:"Plant held → Slam on the release",disc:"DiscBrake held (arms crossed) → DiscScatterBurst",bow:"KneelDraw held → SnapDraw into the floor at your feet"},
+   pic:"<code>EruptBlast</code>'s ring of fire, three times, each further",
+   app:"Each wave is its own hit and shove; a body is moved by every wave that reaches it. Damage grows with the waves landed (2 to 5 in all)."},
+  leap:{n:"Flame Dash",what:"A pounce along the stick: a flame trail behind you and heat shimmering round you as you go; each body passed through takes 2 and catches.",
+   mo:{gs:"Lunge in Coil and snap",disc:"DiscCharge",bow:"BowRecoilHop, away from the nearest enemy (a bow never closes in)"},
+   pic:"<code>FlameTrail</code> along the ground; the heat is new (a shimmer of the floor's texels round the body)",
+   app:"Through <code>PlayerController.Dash</code>; the 2 per body is a hit with a burn. No parry, no immunity (Mobility's rule: must not look immune)."},
+  pull:{n:"Firestorm",what:"The Push inside out: rings of flame start at the cone's outer edge and close in on you, carrying bodies with them. Each strike starts further out (3 / 4.5 / 6).",
+   mo:{gs:"Sweep · ReturnSweep · Wind",disc:"DiscTetherCast · DiscTetherCast · DiscOrbitCast",bow:"RecoilDraw · RecoilDraw · TwinDraw"},
+   pic:"<code>EruptBlast</code>'s fire ring, cut to the cone and run inward (new direction)",
+   app:"Bodies in the ring's path ride it in to 1.5 in front of you; the hit lands as the ring meets them, a burn."},
+  aura:{n:"Furnace",what:"A buff inside you, not a field: attack speed while on. Flame stands up off your body, but nothing round you is harmed.",
+   mo:{gs:"Rise to switch on (Ignite's)",disc:"DiscUppercut",bow:"HighDraw"},
+   pic:"<code>FlameOutline</code> (Ignite's outlined figure), held while on",
+   app:"Attack speed on the player while on; the meter drains; switching off is a tap. No hits of its own."},
+  curse:{n:"Kindle",what:"Built from Ignite and switched on like the Aura: while on, bodies round you are cursed and your hits on them burn, and your attacks turn more aggressive: restless between swings, each swing snapping out faster, lunging further and throwing flame off the blade. A weapon art makes the cursed flare.",
+   mo:{gs:"Rise to switch on",disc:"DiscUppercut",bow:"HighDraw"},
+   pic:"Ignite's burn on your hits; a faint ring of embers round you; the cursed carry an ember mark",
+   app:"A toggle that drains like the Aura (the only Curse that does). Cursed: +20% taken, hits on them burn. The flare is a small hit on each cursed body when an art lands."},
+ },
+ Water:{
+  bolt:{n:"Tide Lance",what:"The first two casts are a ribbon of water flowing off the hand in a sweeping strike that pierces a line and soaks. The third is a frost orb: slow, spraying shards as it travels.",
+   mo:{gs:"Sweep · Sweep · Thrust, Flow through",disc:"DiscTetherCast · DiscTetherCast · DiscOrbitCast",bow:"CantedDraw · CantedDraw · LobDraw"},
+   pic:"The <code>ElementArtFx</code> Ribbon, peeled off and sent along the line; <code>ArsenalFx</code>'s wave band; the frost orb and shards are new",
+   app:"The ribbon hits each body on the line once, soak through <code>PlayerController.Soak</code>. The orb hits what it meets; each shard a small hit and a slow (a <code>Slow</code> wrapper is needed, below)."},
+  meteor:{n:"Deluge",what:"A pool wells up on the spot, a column of water shoots up out of it, gathers and slams back down: it soaks all, a ring of water pushes out, and the pool stays 4 s, soaking what crosses it.",
+   mo:{gs:"UndertowDraw, then the blade swept down",disc:"DiscGyreLift",bow:"LobDraw, Undertow style"},
+   pic:"<code>SigilBurst</code>'s pillars (Four Springs) for the column, <code>ReleaseCanvas.WaterSplash</code>, Wavecrest's wet line (<code>ArsenalField</code>) as a patch",
+   app:"One hit and a soak to all in radius; the push-out shoves; the wet patch soaks on entry."},
+  push:{n:"Geyser Ring",what:"Holding draws water up round you; on release, columns burst up in a ring, soak what they catch and drop bodies outward. The charge widens the ring and throws further.",
+   mo:{gs:"Wind held → Rise",disc:"DiscPirouette held → DiscGyreLift",bow:"TwinDraw held, loosed down"},
+   pic:"The Geyser Line combo's pillars (<code>ArsenalFx</code> pillar) set round a ring",
+   app:"Bodies in the ring are lifted and dropped outward (a shove with an arc); soak on each."},
+  leap:{n:"Rimeglide",what:"An ice dash: you glide on a sheet of frost that carries on past the end and settles; bodies you pass through are chilled and slowed (40% for 2 s). It leaves a frosted line.",
+   mo:{gs:"UndertowThrust",disc:"DiscSkip",bow:"BowKneelRoll, away"},
+   pic:"Wavecrest's ride and wet line, recoloured to frost (a new frost ramp)",
+   app:"Through <code>PlayerController.Dash</code>; 2 to each body passed, and a slow. The line is a picture only (the slow is on the pass)."},
+  pull:{n:"Whirlpool",what:"A whirlpool opens in front of you and pulls bodies in round it, soaking them; the third strike holds them circling in it for 1 s.",
+   mo:{gs:"Wind · Wind · Spin",disc:"DiscTetherCast · DiscTetherCast · DiscCarousel",bow:"RecoilDraw · RecoilDraw · TwinDraw"},
+   pic:"<code>WaterWhirl</code>'s two spiral arms on the floor, from the discs' soak",
+   app:"The gather point is the whirlpool's centre; soak on each strike; the hold is the third distillation's 1 s."},
+  aura:{n:"Font",what:"Ribbons of water circle you: regeneration while on, and the drain slows while you hit soaked bodies.",
+   mo:{gs:"Wind (Surge's)",disc:"DiscPirouette",bow:"TwinDraw"},
+   pic:"Surge's <code>UndertowRibbons</code> round the body",
+   app:"Heals over time (through lifesteal's limit, as Mist Veil does); a hit on a soaked body slows the drain."},
+  curse:{n:"Drench",what:"Water falls on the area; the cursed stay soaked the whole time (your meter fills double on them) and are slowed.",
+   mo:{gs:"Cast",disc:"DiscMarkFlick",bow:"LobDraw"},
+   pic:"<code>ReleaseCanvas.WaterSplash</code> on each body, the soak's drips held",
+   app:"Soak held for the curse's 8 s, and a slow. Drown (heal off the cursed) goes to a relic."},
+ },
+ Earth:{
+  bolt:{n:"Boulder",what:"Grit gathers into a boulder at your feet; you set it rolling along the ground. It rolls through bodies, knocking them aside with a stagger. The third is bigger and heavier.",
+   mo:{gs:"Plant · Plant · SunderSlam, Root (no step)",disc:"DiscChop · DiscChop · DiscCleaverChop",bow:"KneelDraw x3: the arrow strikes the floor and the boulder rolls from there"},
+   pic:"<code>ElementArtFx</code>'s orbiting grit gathering; the rolling boulder is new",
+   app:"A ground shot (stopped by walls with <code>Arena.ShotClamp</code>); each body once, a stagger through <code>PlayerController.Stagger</code> and a shove aside."},
+  meteor:{n:"Monolith",what:"A pillar rises out of the floor and lifts, then slams down accelerating, staggering everything round it, and stands as cover for 6 s. Bodies thrown into it take extra.",
+   mo:{gs:"SunderSlam (the rock release's animation, your note)",disc:"DiscChop, Anvil drop",bow:"KneelDraw"},
+   pic:"The Monolith combo strike's pillar (<code>ArsenalFx</code>) and Quake's <code>FaultSigil</code>; standing, it is a <code>MudWall</code>-like body",
+   app:"One hit and a stagger to all in radius. The pillar holds bodies and stops enemy shots (MudWall's rules), and counts as a wall for Wall Slam."},
+  push:{n:"Quake",what:"A root and a stamp: the ground heaves in a ring out from you and staggers. Standing still, the charge fills 50% faster.",
+   mo:{gs:"SunderSlam held → stamp",disc:"DiscChop, Root + Anvil drop",bow:"KneelDraw held → the bow driven down"},
+   pic:"<code>FaultSigil</code>'s cracks and Stone Thorns' ring (<code>ArsenalFx</code> spikes round a ring)",
+   app:"A hit, a shove and a stagger; the charge reads Earth's standing still."},
+  leap:{n:"Shoulder Charge",what:"Stone crusts the shoulder; a shorter (3), heavier dash that slams the first heavy body instead of passing it, knocking it back with a stagger.",
+   mo:{gs:"Lunge, shoulder first",disc:"DiscCharge",bow:"see the flag below"},
+   pic:"The Stone crust overlay (<code>ElementArtFx</code>) on the body; dust on the slam",
+   app:"Through <code>PlayerController.Dash</code>, stopped by the first heavy body; the slam is a hit with a knockback and stagger.",
+   flag:"A bow never closes in. On a bow I would turn it round: a slide away from the nearest body (as Mudslide does) leaving a stone bank where you started."},
+  pull:{n:"Magnet",what:"A stone drops in front of you; a thick, crisp, semi-opaque ring sweeps from the cone's edge to the stone, and bodies slam into it and into each other.",
+   mo:{gs:"Plant · Plant · Slam",disc:"DiscChop x3",bow:"KneelDraw x3"},
+   pic:"Your ring (new, a ring drawn inward); the stone is the Monolith pillar, short",
+   app:"Bodies dragged to the stone; a collision hit when two meet or a body meets the stone."},
+  aura:{n:"Stoneskin",what:"A stone crust sets on you while you stand still, damage reduction growing as it builds; moving sheds it in chunks. Melee hits on the crust strike back.",
+   mo:{gs:"SunderSlam (Tremor Stance's)",disc:"DiscChop",bow:"KneelDraw"},
+   pic:"The Stone crust overlay moved from the weapon to the figure; Stone Thorns' spikes on a strike back",
+   app:"Damage reduction by crust level; a melee hit on you while crusted deals back and staggers."},
+  curse:{n:"Petrify",what:"Each hit on the cursed lays stone on them; at 10 hits they turn to stone for 1 s and the next hit shatters it for heavy damage and a stagger. When a cursed body dies, half its stone passes to the cursed bodies near it, so the stacks survive the early floors' short fights. Bosses only crust over and slow.",
+   mo:{gs:"Cast",disc:"DiscMarkFlick",bow:"LobDraw"},
+   pic:"The Stone crust overlay on the enemy, growing per hit; chunks on the shatter",
+   app:"A stack on the body (Hades' stack to a threshold); turned to stone is a stun; the shatter is one hit. On a death, half its stacks (rounded down) go to each cursed body within 2.5 of it.",
+   flag:"Your note (kept): stacks pass on at half when a cursed body dies, since early enemies rarely live through 10 hits. My reading: to every cursed body within 2.5, the Curse's radius. The Curse's third distillation (spreads to the nearest body on a death) still adds the curse itself to an uncursed one."},
+ },
+ Air:{
+  bolt:{n:"Wind Blades",what:"Streaks draw into the hand, then fast homing crescents fly out: two a cast, five on the third. Every hit counts toward the streak.",
+   mo:{gs:"CrescentCut · CrescentCut · CycloneCut",disc:"DiscWindmill · DiscWindmill · DiscCarousel",bow:"TwinDraw · TwinDraw · CantedDraw"},
+   pic:"<code>ArsenalFx</code>'s travelling crescent; <code>ElementArtFx</code>'s gathering streaks in the hold",
+   app:"Each crescent a thrown hit and a shove, homing to a body; each feeds Air's streak."},
+  meteor:{n:"Downburst",what:"Streaks rush into the spot, then a column of wind slams down; a funnel wanders there for 3 s, lifting bodies and dropping them.",
+   mo:{gs:"CrescentRise",disc:"DiscPirouette",bow:"HighDraw (the Downburst combo strike's)"},
+   pic:"The Downburst combo strike, then Squall's <code>AirVortex</code> dust devil as the funnel",
+   app:"One hit and a shove to all in radius; the funnel lifts (a short stun in the air) what it crosses."},
+  push:{n:"Blowback",what:"The cape is blown back while you charge, and charging does not slow you. The widest throw: bodies go furthest.",
+   mo:{gs:"Spin",disc:"DiscCarousel",bow:"CantedDraw"},
+   pic:"Built on Squall's wind (your note); the Pull uses it reversed",
+   app:"A hit and the longest shove; you keep your speed while charging."},
+  leap:{n:"Zephyr",what:"The base dash, longer (6 instead of 4), attuned to lightning: a crackling streak along the path and sparks off you as you land.",
+   mo:{gs:"Lunge, Featherstep",disc:"DiscCrowHop",bow:"BowRecoilHop, away"},
+   pic:"Zephyr's gust off the landing; the lightning streak is new (<code>Slipstream</code>'s streaks as a base)",
+   app:"Through <code>PlayerController.Dash</code>; 2 to each body passed, a shove."},
+  pull:{n:"Twister",what:"The base Pull, drawn as Squall's wind reversed: streaks rush in toward you and carry bodies with them.",
+   mo:{gs:"Sweep · ReturnSweep · Spin",disc:"DiscTetherCast x2 · DiscCarousel",bow:"RecoilDraw x3"},
+   pic:"Squall's streaks, run inward",
+   app:"As the base Pull. Air's poor fit is left to relics (your ruling)."},
+  aura:{n:"Breeze",what:"Pale streaks off the body: attack speed and reach while on; the drain slows while you keep moving.",
+   mo:{gs:"CrescentRise (Gust's)",disc:"DiscPirouette",bow:"HighDraw"},
+   pic:"Gust's <code>Slipstream</code> streaks, in Air's pale (not Gust's yellow, to keep them apart)",
+   app:"Attack speed and reach on the player; the drain reads movement."},
+  curse:{n:"Static",what:"The cursed crackle with static, taking electric damage over time while the curse lasts.",
+   mo:{gs:"Cast",disc:"DiscMarkFlick",bow:"CantedDraw"},
+   pic:"New: small arcs jumping on each cursed body",
+   app:"Damage over time on <code>DamageInfo.Tick</code>, every 0.5 s for 8 s."},
+ },
+};
+
+const RULES = [
+ ["Swung like a release","Every spell plays a motion from the rig's library in the element's motion style, as releases do (<code>PlayReleaseMotion</code>): facing the target, the feet held for the swing, the hit on the drawn strike. A full-meter spell winds up first and checks the meter again on the strike."],
+ ["Moves in its element","Every spell moves in the element's character, the same as every weapon art and release (RIG.md). <b>Fire</b>: aggressive, explosive, exaggerated; a deep trembling coil, the body thrown out early and far, a bounce off the landing, a burst at the feet. <b>Water</b>: flowing chained movement, dance-like, graceful; never stops, each move gathers in an arc and turns through the strike (a pirouette) into the next. <b>Earth</b>: sturdy, precise, synchronized; wide and planted, the body and the weapon move in the same beats and stop dead together, a stamp on the landing. <b>Air</b>: body momentum, forceful actions with flowing follow-throughs, acrobatic; the weight carries into the swing, the blade keeps going round after the hit and goes into acrobatics chosen by what the spell does, mostly on the ground: a spin whips a throw or a sweep round (the body turning through its back and front), a flip vaults over (forward) or away (back), a cartwheel steps aside, a roll carries the dash, and a plain hit just follows through. Bolt: spin, spin the other way, flip. Downburst: flip. Blowback: a double spin. Zephyr: a roll. Twister: spin, spin back, backflip. Breeze: spins between plain hits. Static: a cartwheel. On a bow every flip goes back, away."],
+ ["Weapon carries it","On discs the spell rides the thrown disc where it travels (<code>ElementArtFx.Adopt</code>); on a bow it rides the arrow. A bow never steps in: a dash or strike that would close in goes away instead."],
+ ["The Bolt's follow-up","The third cast right after a weapon art fires from the art's held last frame (the held finish, 0.27 s), without its own wind-up."],
+ ["Hits","Every spell hit takes the new-hit-path list: clash hooks, <code>ScaleThrownHit</code>/<code>NotifyThrownHit</code>, <code>HitContext.Proc</code>, <code>DamageInfo.Tick</code> on damage over time. Shots stop at the outer wall with <code>Arena.ShotClamp</code>/<code>ShotGone</code>."],
+ ["Statuses","Burn, soak and stagger through <code>PlayerController.Burn/Soak/Stagger</code>. Slow (Rimeglide, the frost orb, Drench) needs a <code>PlayerController.Slow</code> beside them, over <code>StatusEffects.ApplySlow</code>."],
+ ["The player's tell","The Meteor's floor tell and the Curse's area are drawn in the player's element, never in the reds and violets enemies' tells keep (<code>XArt.Reserved</code>), and never over the player."],
+ ["Meter costs health","Shown under the meter: a spend takes its share of 10% max health, which comes back at 1% a second after 2 s. On screen it is the health bar's chunk, dimmed, refilling."],
+ ["Looks","Hashed from seeds, never <code>UnityEngine.Random</code>; gone within ~3 s unless the spell leaves something standing."],
+];
+
+// ===== picks / db =====
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const OPTS = [["keep","Keep"],["rework","Rework"],["cut","Cut"]];
+const QUESTIONS = [];
+for (const e of ELS) for (const s of SPELLS) QUESTIONS.push({id:`anim-${e.toLowerCase()}-${s.id}`,title:`${e} ${s.name} (${D[e][s.id].n})`,opts:OPTS});
+QUESTIONS.push({id:"anim-rules",title:"Rules every spell keeps",opts:[["ok","Fine as framed"],["change","Change something"]]});
+const picks = {}; let db = null;
+
+// ===== state =====
+let el="Fire", sp="bolt", wp="gs", speed=1, playing=true, t0=performance.now(), tPaused=0;
+const $ = id => document.getElementById(id);
+function chips(){
+ $("els").innerHTML = ELS.map(e=>`<button class="chip ${e}" data-el="${e}" aria-pressed="${e===el}">${e}</button>`).join(" ");
+ $("sps").innerHTML = SPELLS.map(s=>{const q=`anim-${el.toLowerCase()}-${s.id}`;return `<button class="chip" data-sp="${s.id}" aria-pressed="${s.id===sp}"><span class="pl">${P[s.pl]}</span>${s.name}${picks[q]?.choice||picks[q]?.note?'<span class="dot" aria-label="picked"></span>':""}</button>`}).join(" ");
+ $("wps").innerHTML = WEAPONS.map(w=>`<button class="chip" data-wp="${w[0]}" aria-pressed="${w[0]===wp}">${w[1]}</button>`).join(" ");
+}
+function card(){
+ const s=SPELLS.find(x=>x.id===sp), d=D[el][sp], q=`anim-${el.toLowerCase()}-${sp}`;
+ $("card").innerHTML = `<h2><span class="pl">${P[s.pl]}</span>${esc(el)} ${s.name}: ${d.n}</h2>
+ <p style="margin:4px 0 0">${d.what}</p>
+ <dl class="kv">
+  <dt>Base</dt><dd>${s.base}</dd>
+  <dt>Body (${WEAPONS.find(w=>w[0]===wp)[1]})</dt><dd>${d.mo[wp]}<br><span style="color:var(--mute)">Moves: ${CHAR[el]} · built style: ${STYLE[el][wp]}</span></dd>
+  <dt>Other weapons</dt><dd>${WEAPONS.filter(w=>w[0]!==wp).map(w=>`<b>${w[1]}:</b> ${d.mo[w[0]]}`).join("<br>")}</dd>
+  <dt>Picture</dt><dd>${d.pic}</dd>
+  <dt>Applies</dt><dd>${d.app}</dd>
+ </dl>
+ ${d.flag?`<div class="flag">${d.flag}</div>`:""}
+ <div class="opts">${OPTS.map(o=>`<button class="opt" data-q="${q}" data-v="${o[0]}" aria-pressed="${picks[q]?.choice===o[0]}">${o[1]}</button>`).join("")}</div>
+ <textarea id="note-${q}" data-q="${q}" placeholder="Note on the motion, picture or how it lands" aria-label="Note on ${esc(el)} ${s.name}">${esc(picks[q]?.note||"")}</textarea>`;
+}
+function tables(){
+ $("rules").innerHTML = RULES.map(r=>`<tr><td class="p">${r[0]}</td><td>${r[1]}</td></tr>`).join("") +
+  `<tr><td class="p">Pick</td><td><div class="opts">${QUESTIONS.at(-1).opts.map(o=>`<button class="opt" data-q="anim-rules" data-v="${o[0]}" aria-pressed="false">${o[1]}</button>`).join("")}</div><textarea id="note-anim-rules" data-q="anim-rules" placeholder="Note" aria-label="Note on the rules"></textarea></td></tr>`;
+ $("grid").innerHTML = SPELLS.map(s=>`<tr><td class="p">${P[s.pl]} ${s.name}</td>${ELS.map(e=>`<td><b>${D[e][s.id].n}</b><br><span style="color:var(--mute);font-size:13px">${D[e][s.id].pic.replace(/<[^>]+>/g,"")}</span></td>`).join("")}</tr>`).join("");
+}
+document.addEventListener("click",ev=>{
+ const c=ev.target.closest("[data-el],[data-sp],[data-wp]");
+ if(c){ if(c.dataset.el) el=c.dataset.el; if(c.dataset.sp) sp=c.dataset.sp; if(c.dataset.wp) wp=c.dataset.wp; chips(); card(); restart(); return; }
+ const b=ev.target.closest(".opt"); if(b){const q=b.dataset.q;picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===b.dataset.v?null:b.dataset.v};document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===picks[q].choice)));save(q);chips();}
+});
+document.addEventListener("change",ev=>{if(ev.target.matches("textarea[data-q]")){save(ev.target.dataset.q);chips();}});
+$("play").onclick=()=>{playing=!playing;$("play").textContent=playing?"Pause":"Play";$("play").setAttribute("aria-pressed",String(playing));if(playing)t0=performance.now()-tPaused*1000/speed;};
+document.querySelectorAll("[data-speed]").forEach(b=>b.onclick=()=>{const now=clock();speed=+b.dataset.speed;document.querySelectorAll("[data-speed]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));t0=performance.now()-now*1000/speed;});
+$("restart").onclick=restart;
+function restart(){t0=performance.now();tPaused=0;buildTL();}
+function clock(){return playing?(performance.now()-t0)/1000*speed:tPaused;}
+
+// ===== drawing =====
+const W=256,H=144,U=11;
+const off=document.createElement("canvas");off.width=W;off.height=H;const g=off.getContext("2d");
+const cv=$("cv"),cx=cv.getContext("2d");cx.imageSmoothingEnabled=false;
+const PAL={
+ Fire:["#fff3c4","#ffd34d","#ff8a1f","#e0401a","#8a1a10"],
+ Water:["#effcff","#9fe3ff","#47a8e8","#1f5fb8","#123a73"],
+ Frost:["#ffffff","#dff6ff","#a6dcf5","#6fb2d9","#3f7fae"],
+ Earth:["#efe0b8","#c9a66b","#8f6b3a","#5e4425","#3a2a18"],
+ Stone:["#e2ddd2","#b3ada2","#857f75","#5c574f","#3b3833"],
+ Air:["#ffffff","#eef6f8","#c9e2ea","#9cc0cc","#6f909c"],
+ Bolt:["#ffffff","#fff8c0","#ffe45c","#b9d8ff","#7aa7ff"],
+};
+const hash=n=>{n=Math.sin(n*127.1+311.7)*43758.5453;return n-Math.floor(n);};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ease=x=>x<0?0:x>1?1:1-Math.pow(1-x,2);
+const lerp=(a,b,k)=>a+(b-a)*k;
+function px(x,y,c,a=1){g.globalAlpha=a;g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),1,1);g.globalAlpha=1;}
+function rect(x,y,w,h,c,a=1){g.globalAlpha=a;g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h));g.globalAlpha=1;}
+function blob(x,y,r,c,a=1){g.globalAlpha=a;g.fillStyle=c;g.beginPath();g.arc(Math.round(x),Math.round(y),Math.max(0.5,r),0,7);g.fill();g.globalAlpha=1;}
+function ell(x,y,r,c,a=1,w=1,fill=false,a0=0,a1=Math.PI*2){g.globalAlpha=a;g.lineWidth=w;g.beginPath();g.ellipse(Math.round(x),Math.round(y),Math.max(0.5,r),Math.max(0.5,r*0.55),0,a0,a1);if(fill){g.fillStyle=c;g.fill();}else{g.strokeStyle=c;g.stroke();}g.globalAlpha=1;}
+function ln(x1,y1,x2,y2,c,a=1,w=1){g.globalAlpha=a;g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.globalAlpha=1;}
+function flame(x,y,h,t,seed,pal=PAL.Fire){ // a small tongue rising
+ for(let i=0;i<h;i++){const k=i/h;const wob=Math.round(Math.sin(t*14+seed+i*0.9)*k*1.2);const c=pal[Math.min(4,Math.floor(k*4))];px(x+wob,y-i,c,1-k*0.4);if(i<h*0.5)px(x+wob+1,y-i,pal[Math.min(4,Math.floor(k*4)+1)],0.8);}
+}
+function floor(){
+ g.fillStyle="#17141b";g.fillRect(0,0,W,H);
+ for(let y=0;y<H;y+=12)for(let x=((y/12)%2)*12;x<W;x+=24){g.fillStyle="#1b1820";g.fillRect(x,y,12,12);}
+ g.fillStyle="#0c0a0f";g.fillRect(0,0,W,10);g.fillStyle="#24202a";g.fillRect(0,10,W,2);
+}
+// figures
+function enemy(e){
+ const x=Math.round(e.x),y=Math.round(e.y-(e.lift||0)),sh=e.shake?Math.round(Math.sin(e.shake*80)*1):0;
+ ell(e.x,e.y+1,4,"#000",0.45,1,true);
+ const body=e.stone>=1?"#8d877c":"#3f5a4c", dark=e.stone>=1?"#5c574f":"#2a3d33";
+ rect(x-3+sh,y-9,7,8,body);rect(x-2+sh,y-11,5,3,body);rect(x-3+sh,y-2,2,2,dark);rect(x+2+sh,y-2,2,2,dark);
+ px(x-1+sh,y-10,"#d8ff9a");px(x+1+sh,y-10,"#d8ff9a");
+ if(e.stone>0&&e.stone<1){for(let i=0;i<Math.round(e.stone*14);i++)px(x-3+sh+Math.floor(hash(i+3)*7),y-11+Math.floor(hash(i+9)*10),PAL.Stone[1+Math.floor(hash(i)*2)]);}
+ if(e.slow) rect(x-3+sh,y-11,7,10,"#bfe8ff",0.35);
+ if(e.flash) rect(x-3+sh,y-11,7,10,"#ffffff",e.flash);
+ const T=e.T;
+ if(e.burn){for(let i=0;i<3;i++)flame(x-2+i*2+sh,y-6+((i%2)?1:0),4+((i+Math.floor(T*6))%3),T,i*3);}
+ if(e.soak){for(let i=0;i<3;i++){const k=((T*1.4+i*0.33)%1);px(x-3+i*3,y-8+k*9,PAL.Water[2],1-k);}rect(x-3,y-11,7,1,PAL.Water[2],0.8);}
+ if(e.stagger){for(let i=0;i<3;i++){const a=T*6+i*2.1;px(x+Math.cos(a)*4,y-14+Math.sin(a)*1.5,"#ffe27a");}}
+ if(e.curse) ell(x,y+1,6,e.curse,0.8,1);
+ if(e.static){for(let i=0;i<2;i++){const s=Math.floor(T*12)+i*7;let px0=x-3+hash(s)*7,py0=y-11+hash(s+1)*4;for(let j=0;j<4;j++){const nx=px0+(hash(s+j*3)-0.5)*4,ny=py0+2;ln(px0,py0,nx,ny,PAL.Bolt[2],0.9);px0=nx;py0=ny;}}}
+}
+function player(p,pose,elName,t){
+ const f=pose.flip?-1:1, dx=pose.dx||0, py=p.y+(pose.dy||0), view=pose.view||"side";
+ const x=Math.round(p.x+dx+(pose.shake||0)),yg=Math.round(py-(pose.hop||0)),y=yg+Math.min(3,Math.round(pose.crouch||0));
+ const lean=pose.lean||0, tl=view==="side"?pose.tilt||0:0, tall=pose.tall||0, w=pose.wide||0;
+ const ht=Math.round(tl*0.5)*f, hd=tl*f;
+ if(pose.puff){const k=pose.puff,c=elName==="Earth"?PAL.Stone:elName==="Fire"?PAL.Fire:elName==="Water"?PAL.Water:PAL.Air;
+  for(let j=0;j<8;j++){const sd=j%2?1:-1,r=3+k*(elName==="Fire"?11:7);px(p.x+dx+sd*r*(0.6+hash(j)*0.5),py+1-k*(elName==="Fire"?5:2)*hash(j+3),c[1+(j%3)],1-k);}}
+ ell(p.x+dx*0.5,py+1,Math.max(2,4+w-Math.round((pose.hop||0)/3)),"#000",0.5,1,true);
+ const cape={Fire:"#a8321c",Water:"#1d5fa8",Earth:"#6d5226",Air:"#7fa3b0"}[elName];
+ const cy=y-6-tall;
+ // a spin's smear: a ring round the body at hand height, behind first
+ const ring=(front)=>{if(!pose.ring)return;const r=wp==="gs"?11+(pose.reach||0):7;g.globalAlpha=pose.ring*0.7;g.strokeStyle=PAL.Air[1];g.lineWidth=1;g.beginPath();g.ellipse(x+0.5,cy+0.5,r,r*0.38,0,front?0:Math.PI,front?Math.PI:Math.PI*2);g.stroke();g.globalAlpha=1;};
+ ring(false);
+ const xf=pose.invert?1:0, rot=pose.rot||0;
+ if(xf||rot){g.save();g.translate(x+0.5,cy+0.5);if(rot)g.rotate(rot);if(xf)g.scale(1,-1);g.translate(-(x+0.5),-(cy+0.5));}
+ const hx=view==="side"?x+3*f+ht:x+2, hy=cy, reach=pose.reach||0;
+ if(view==="back"&&wp!=="bow")ln(hx,hy,hx,hy-6,"#dfe4ea",1,1);
+ if(view==="side"){if(f>0)rect(x-4-lean+ht,y-9-tall,2,8+tall,cape);else rect(x+3+lean+ht,y-9-tall,2,8+tall,cape);}
+ else if(view==="front"){rect(x-3-Math.min(lean,1),y-9-tall,1,8+tall,cape);rect(x+3+Math.min(lean,1),y-9-tall,1,8+tall,cape);}
+ rect(x-2,y-5,5,3,"#c9c3cf");rect(x-2-w,yg-2,2,2,"#3b3440");rect(x+1+w,yg-2,2,2,"#3b3440");rect(x-2+ht,y-9-tall,5,4+tall,"#c9c3cf");
+ if(view==="back"){rect(x-2,y-11-tall,5,4,"#2b2230");rect(x-2,y-9-tall,5,8+tall,cape);rect(x-3-Math.min(lean,1),y-8-tall,1,7+tall,cape);rect(x+3+Math.min(lean,1),y-8-tall,1,7+tall,cape);}
+ else{rect(x-2+hd,y-11-tall,5,3,"#e8c8a8");rect(x-2+hd,y-12-tall,5,1,"#2b2230");
+  if(view==="front"){px(x-1,y-10-tall,"#2b2230");px(x+1,y-10-tall,"#2b2230");}else px(x+2*f+hd,y-10-tall,"#2b2230");}
+ if(pose.trail&&wp!=="bow"&&view==="side"){const c={Fire:PAL.Fire[1],Water:PAL.Water[1],Earth:PAL.Stone[0],Air:PAL.Air[0]}[elName];const r=wp==="gs"?10+reach:4+reach*0.5;
+  pose.trail.forEach((a,j)=>{if(pose.fury){for(const q of [1,0.8,0.6])blob(hx+Math.cos(a)*r*q*f,hy+Math.sin(a)*r*q-j*0.6,1.4-j*0.2,PAL.Fire[Math.min(4,1+j)],0.9-j*0.15);}else for(const q of [1,0.75])px(hx+Math.cos(a)*r*q*f,hy+Math.sin(a)*r*q,c,0.75-j*0.13);});}
+ if(view==="front"){if(wp==="gs"){ln(hx,hy,hx-1,hy+6,"#dfe4ea",1,1);px(hx,hy,"#8a6b3a");}else if(wp==="disc")blob(hx,hy+2,1.6,"#dfe4ea");else{ln(hx-3,hy-4,hx-3,hy+4,"#b08850",1);}}
+ else if(view==="side"){
+  if(wp==="gs"){const a=pose.sword??-0.9;ln(hx,hy,hx+Math.cos(a)*(10+reach)*f,hy+Math.sin(a)*(10+reach),"#dfe4ea",1,1);px(hx,hy,"#8a6b3a");}
+  else if(wp==="disc"){const a=pose.sword??-0.9;blob(hx+Math.cos(a)*(4+reach*0.5)*f,hy+Math.sin(a)*4,1.6,"#dfe4ea");blob(x-3*f+ht,y-5-tall,1.6,"#b5bcc6");}
+  else{const a0=f>0?-1.2:Math.PI-1.2,a1=f>0?1.2:Math.PI+1.2;g.strokeStyle="#b08850";g.lineWidth=1;g.beginPath();g.arc(hx,hy,5,a0,a1);g.stroke();const nx=hx-(pose.draw||0)*3*f;ln(hx+Math.cos(a0)*5,hy+Math.sin(a0)*5,nx,hy,"#eee",0.8);ln(nx,hy,hx+Math.cos(a1)*5,hy+Math.sin(a1)*5,"#eee",0.8);}}
+ if(xf||rot)g.restore();
+ ring(true);
+}
+// pose from holds/strikes, in the element's movement character (RIG.md, "The four movement characters"):
+// Fire aggressive, explosive, exaggerated · Water flowing chained movement, dance-like, graceful ·
+// Earth sturdy, precise, synchronized · Air body momentum, forceful actions, flowing follow-throughs, acrobatic
+const smooth=k=>{k=clamp(k,0,1);return k*k*(3-2*k);};
+const STRIKE_LEN={Fire:0.3,Water:0.5,Earth:0.28,Air:0.6};
+// Air's acrobatics are chosen by what the move does, and most stay on the ground:
+// a spin whips a sweep or a throw round (the body turns through back and front views), a flip vaults over
+// (forward) or away (back), a cartwheel steps aside, a roll carries a dash, a plain hit just follows through.
+function airMove(fx,s0){const n=(fx.strikes||[]).indexOf(s0),bow=wp==="bow",flip=bow?"backflip":"flip";
+ const M={bolt:["spin","spinR",flip],meteor:[flip],push:["spin2"],leap:["roll"],pull:["spin","spinR","backflip"],curse:["cartwheel"]};
+ let kind=sp==="aura"?(n===0?"spin":n%2?"plain":(n%4===2?"spinR":"spin")):(M[sp]||["plain"])[n]||"plain";
+ return {kind,L:{spin:0.42,spinR:0.42,spin2:0.62,flip:0.62,backflip:0.62,cartwheel:0.6,roll:0.45,plain:0.4}[kind]};}
+function airStrike(p,fx,s0,k,amb){const {kind}=airMove(fx,s0);const kk=Math.min(1,k/0.18);
+ p.sword=lerp(-1.9,0.8,ease(kk));p.lean=3;p.tilt=k<0.2?1:0;p.reach=Math.round(2*(1-k));
+ const settle=(from)=>{if(k>0.8)p.sword=lerp(from,amb.sword,smooth((k-0.8)/0.2));};
+ if(kind==="spin"||kind==="spinR"||kind==="spin2"){const T=kind==="spin2"?2:1,dir=kind==="spinR"?-1:1;
+  const q=clamp((k-0.1)/0.72,0,1);p.dx=Math.round(Math.sin(q*Math.PI)*2);p.crouch=1;p.reach=2;
+  if(q>0&&q<1){const qi=Math.floor(q*T*4)%4;const seq=dir>0?["side","back","sideL","front"]:["side","front","sideL","back"];const v=seq[qi];
+   p.view=v==="sideL"?"side":v;p.flip=v==="sideL"?1:0;p.sword=0;p.ring=Math.sin(q*Math.PI);p.tilt=0;}
+  else if(q>=1){p.sword=0;settle(0);}
+  if(kind==="spin2"){p.hop=0;p.crouch=2;}}
+ else if(kind==="flip"||kind==="backflip"){const back=kind==="backflip";const q=clamp((k-0.15)/0.65,0,1);
+  if(k>=0.15){p.hop=Math.round(Math.sin(q*Math.PI)*8);const drive=Math.sin(q*Math.PI/2)*6;p.dx=Math.round(back?-drive:drive);
+   if(q>0.1&&q<0.9){const steps=Math.floor((q-0.1)/0.8*4);p.rot=(back?-1:1)*Math.PI/2*steps;p.tall=-2;p.sword=back?-2.4:0.9;p.tilt=0;}
+   else if(q>=0.9){p.crouch=2;p.sword=0.6;}}}
+ else if(kind==="cartwheel"){const q=clamp((k-0.15)/0.65,0,1);
+  if(k>=0.15){p.dy=Math.round(Math.sin(q*Math.PI/2)*9);p.hop=Math.round(Math.sin(q*Math.PI)*4);p.dx=1;
+   if(q>0.1&&q<0.9){const ph=(q-0.1)/0.8;if(ph<0.25||ph>=0.75)p.tall=-3;else p.invert=1;p.sword=-1.6;p.tilt=0;}}}
+ else if(kind==="roll"){const q=clamp((k-0.05)/0.8,0,1);
+  if(q>0&&q<1){const steps=Math.floor(q*4);p.rot=Math.PI/2*steps;p.tall=-3;p.crouch=2;p.sword=-0.9;p.tilt=0;p.hop=0;}
+  else if(q>=1){p.sword=lerp(0.6,amb.sword,smooth((k-0.85)/0.15));}}
+ else{if(k>0.18)p.sword=0.8+ease((k-0.18)/0.6)*1.9;if(k>0.78)p.sword=lerp(2.7,-0.9+Math.PI*2,smooth((k-0.78)/0.22));
+  const drive=k<0.3?lerp(2,4,ease(k/0.3)):4*(1-smooth((k-0.3)/0.7));p.dx=Math.round(wp==="bow"?-drive:drive);}
+}
+function poseCore(fx,t){
+ const p={crouch:0,dx:0,lean:0,hop:0,reach:0,sword:-0.9,draw:0,tilt:0,tall:0,wide:0,flip:0,shake:0,puff:0,inStrike:false};
+ const live=t<fx.dur;
+ if(el==="Fire"){if(live){p.hop=Math.floor(t*5)%2;p.tilt=1;}}
+ else if(el==="Water"){p.dx=Math.round(Math.sin(t*3)*1.5);p.sword=-0.9+Math.sin(t*3)*0.35;p.lean=Math.round(Math.sin(t*3+1));}
+ else if(el==="Earth"){p.wide=1;p.crouch=1;}
+ else{p.lean=1+Math.round(Math.sin(t*7)*0.6);p.tilt=Math.round(Math.sin(t*2)*0.6);}
+ const fury=el==="Fire"&&sp==="curse"&&(fx.drain||[]).some(([a,b])=>t>a+0.05&&t<b);
+ if(fury&&live){p.hop=Math.floor(t*8)%2;p.dx=Math.round(Math.sin(t*40)*0.6);p.tilt=2;}
+ const amb={...p};
+ for(const [a,b] of (fx.holds||[])) if(t>=a&&t<b){const k=(t-a)/(b-a);p.draw=k;
+  if(el==="Fire"){p.crouch=3;p.dx=-2+Math.round(Math.sin(t*90)*0.7);p.tilt=-1;p.tall=-1;p.sword=-2.2;p.hop=0;}
+  else if(el==="Water"){const e=smooth(k);p.dx=Math.round(-2*e+Math.sin(t*3));p.crouch=Math.round(e);p.sword=lerp(amb.sword,-2.6,e);p.lean=-1;}
+  else if(el==="Earth"){const st=Math.min(2,Math.floor(k*3));p.crouch=[2,3,3][st];p.sword=[-1.4,-1.8,-2.2][st];p.wide=[1,2,2][st];}
+  else{p.dx=k<0.4?-1:Math.round(lerp(-1,2,smooth((k-0.4)/0.6)));p.tilt=k<0.4?-1:1;p.sword=lerp(-1.2,-1.9,k);p.lean=2;}}
+ for(const s0 of (fx.strikes||[])){const d=t-s0,L=el==="Air"?airMove(fx,s0).L:STRIKE_LEN[el];if(d<0||d>=L)continue;const k=d/L;p.inStrike=true;
+  if(el==="Fire"){const F=fury?1.6:1,kk=Math.min(1,k/(fury?0.16:0.22));p.sword=lerp(-2.2,1.1+(fury?0.3:0),ease(kk))-(k>0.22?0.2*F*Math.sin((k-0.22)*14)*(1-k):0);p.dx=Math.round(5*F*ease(kk)*(1-k*0.8));p.reach=Math.round(5*F*(1-k));
+   p.tall=k<0.35?1:0;p.tilt=fury?2:1;p.crouch=k<0.35?0:Math.round(2*(1-k));p.hop=k>0.3&&k<0.75?Math.round(Math.sin((k-0.3)/0.45*Math.PI)*3*F):0;p.puff=k<0.5?k/0.5:0;p.fury=fury;}
+  else if(el==="Water"){const e=smooth(k);let sw=-2.6+e*3.6;if(k>0.7)sw=lerp(sw,amb.sword,smooth((k-0.7)/0.3));p.sword=sw;p.flip=k>0.2&&k<0.5?1:0;
+   p.dx=Math.round(Math.sin(k*Math.PI)*3);p.reach=Math.round(Math.sin(k*Math.PI)*3);p.crouch=0;p.lean=Math.round(Math.sin(k*Math.PI*2)*2);p.tilt=0;}
+  else if(el==="Earth"){const st=Math.min(3,Math.floor(k*4));p.sword=[-0.6,0.6,0.6,-0.9][st];p.crouch=[2,3,3,2][st];p.wide=2;p.reach=0;p.dx=0;
+   p.shake=st===1?(Math.floor(t*60)%2?1:-1):0;p.puff=st>=1&&st<=2?clamp((k-0.25)/0.5,0,1):0;}
+  else airStrike(p,fx,s0,k,amb);}
+ if(wp==="bow")p.dx=Math.min(p.dx,1);
+ return p;
+}
+function poseAt(fx,t){const p=poseCore(fx,t);
+ if(p.inStrike&&el!=="Earth"&&!p.ring&&!p.rot&&!p.invert)p.trail=[1,2,3,4,5].map(j=>poseCore(fx,t-j*0.025)).filter(q=>q.inStrike).map(q=>q.sword);
+ return p;}
+// meter + health HUD (simulated)
+function hud(fx,t){
+ let m=fx.meter0??1, hp=1, cost=0, last=-9;
+ const dt=1/60;
+ for(let s=0;s<=t;s+=dt){
+  for(const [at,amt] of (fx.spend||[])) if(at>=s&&at<s+dt){m=Math.max(0,m-amt);cost+=amt*0.10;last=at;}
+  for(const [a,b,rate] of (fx.drain||[])) if(s>=a&&s<b&&m>0){const d=rate*dt;m=Math.max(0,m-d);cost+=d*0.10;last=s;}
+  if(s-last>2&&cost>0) cost=Math.max(0,cost-0.01*dt);
+  for(const [a,b,rate] of (fx.gain||[])) if(s>=a&&s<b) m=Math.min(1,m+rate*dt);
+ }
+ const col={Fire:"#ff8a1f",Water:"#47a8e8",Earth:"#c9a66b",Air:"#c9e2ea"}[el];
+ rect(6,H-14,60,3,"#2a2531");rect(6,H-14,60*m,3,col);
+ rect(6,H-9,60,3,"#2a2531");rect(6,H-9,60*(1-cost),3,"#4fbf6a");rect(6+60*(1-cost),H-9,60*cost,3,"#4fbf6a",0.3);
+ return {m,cost};
+}
+// enemies sim: base pos + effect offsets
+function mkEnemies(list,t){return list.map((p,i)=>({x:p[0],y:p[1],T:t+i*0.37,i}));}
+function applyEvents(fx,es,t,pops){
+ for(const ev of (fx.events||[])){const [at,i,dmg,mark,dur=2.5]=ev;const e=es[i];if(!e||t<at)continue;const age=t-at;
+  if(age<0.12)e.flash=0.8*(1-age/0.12),e.shake=age;
+  if(mark&&age<dur)e[mark]=e[mark]||true;
+  if(dmg&&age<0.7)pops.push([e.x,e.y-14-age*10,String(dmg),age]);}
+}
+// ===== the effects =====
+// each returns {dur, enemies, holds, strikes, spend, drain, events, epos(i,t,e), ppos(t), draw(t,es,p)}
+const FX = {};
+const col=(e)=>PAL[e];
+// --- BOLT ---
+FX.bolt = (E)=>{
+ const P0={x:52,y:80};
+ if(E==="Fire"){const casts=[0.45,1.05,1.65],tr=0.12;const es=[[128,78],[138,88],[176,70],[196,92]];
+  return {dur:3.9,enemies:es,holds:casts.map(c=>[c-0.18,c]),strikes:casts,spend:casts.map((c,i)=>[c,i<2?0.25:0.5]),
+   events:casts.flatMap((c,i)=>[[c+tr,0,i<2?3:5,"burn"],[c+tr,1,1,"burn"]]),
+   draw(t){casts.forEach((c,i)=>{const big=i===2;const k=(t-c)/tr;
+     if(k>=0&&k<1){const x=lerp(P0.x+8,128,k),y=lerp(P0.y-6,72,k);for(let j=1;j<8;j++)blob(x-j*2.2,y+j*0.1,(big?3:2)-j*0.25,PAL.Fire[Math.min(4,j>>1)],0.9-j*0.1);blob(x,y,big?3.5:2.2,PAL.Fire[0]);}
+     const a=t-c-tr; if(a>=0&&a<0.25){ell(128,78,lerp(2,13,ease(a/0.25)),PAL.Fire[1],1-a/0.25,2);for(let j=0;j<8;j++){const an=j*0.8;px(128+Math.cos(an)*a*60,72+Math.sin(an)*a*40,PAL.Fire[j%3]);}}
+     if(big&&a>=0&&a<2.0){const f=a<1.7?1:1-(a-1.7)/0.3;ell(128,79,9,PAL.Fire[4],0.6*f,1,true);for(let j=0;j<7;j++)flame(121+j*2+((j%2)?0:1),80-(j%3===0?1:0),Math.round((3+hash(j)*4)*f),t,j);}});}};}
+ if(E==="Water"){const casts=[0.45,1.05,1.7];const es=[[104,79],[124,81],[138,78],[160,92]];
+  return {dur:4.0,enemies:es,holds:casts.map(c=>[c-0.25,c]),strikes:casts,spend:casts.map((c,i)=>[c,i<2?0.25:0.5]),
+   events:[...[0,1].flatMap(n=>[[casts[n]+0.12,0,3,"soak"],[casts[n]+0.18,1,3,"soak"],[casts[n]+0.22,2,3,"soak"]]),[casts[2]+0.65,1,5,"soak"],[casts[2]+0.5,0,1,"slow"],[casts[2]+0.7,3,1,"slow"],[casts[2]+0.85,2,1,"slow"]],
+   draw(t){for(let n=0;n<2;n++){const a=t-casts[n];if(a>=0&&a<0.45){const head=P0.x+8+a*240;for(let x=Math.max(P0.x+8,head-46);x<Math.min(head,P0.x+8+77);x++){const k=(head-x)/46;const yy=79+Math.sin(x*0.25-a*20)*3*(1-k);px(x,yy,PAL.Water[1+Math.floor(k*2)],1-k);px(x,yy+1,PAL.Water[3],(1-k)*0.8);if(hash(x+n*50)>0.85)px(x,yy-2,PAL.Water[0],1-k);}}}
+     const a=t-casts[2];if(a>=0&&a<1.3){const x=P0.x+8+a*70,y=78;blob(x,y,3,PAL.Frost[2]);blob(x-1,y-1,1.5,PAL.Frost[0]);for(let j=0;j<6;j++){const an=a*9+j*1.05,r=4+((a*40+j*5)%14);ln(x+Math.cos(an)*r*0.6,y+Math.sin(an)*r*0.4,x+Math.cos(an)*(r+2),y+Math.sin(an)*(r+2)*0.6,PAL.Frost[1],1-r/18);}}}};}
+ if(E==="Earth"){const casts=[0.55,1.35,2.15];const es=[[106,80],[128,79],[150,81],[140,98]];
+  const roll=(c,big)=>({c,big,v:110});
+  const pass=(c,x)=>c+(x-(P0.x+10))/110;
+  return {dur:4.2,enemies:es,holds:casts.map(c=>[c-0.35,c]),strikes:casts,spend:casts.map((c,i)=>[c,i<2?0.25:0.5]),
+   events:casts.flatMap((c,i)=>[0,1,2].map(j=>[pass(c,es[j][0]),j,i<2?3:5,"stagger",1.0])),
+   epos(i,t,e){let dy=0;for(const c of casts){const a=t-pass(c,e.x);if(a>0&&i<3)dy+=(i%2?1:-1)*Math.min(5,a*40)*Math.max(0,1-(a-0.3));}e.y+=dy;},
+   draw(t){casts.forEach((c,i)=>{const big=i===2,r=big?6:4;const h=t-(c-0.35);if(h>=0&&h<0.35){for(let j=0;j<8;j++){const k=h/0.35;const an=j*0.78;px(P0.x+10+Math.cos(an)*(10-8*k),P0.y-1+Math.sin(an)*(5-4*k)-k*2,PAL.Earth[1+(j%3)]);}}
+     const a=t-c;if(a>=0){const x=P0.x+10+a*110;if(x<P0.x+10+77+r){ell(x,P0.y+1,r,"#000",0.4,1,true);blob(x,P0.y-r+1,r,PAL.Earth[2]);blob(x-1,P0.y-r,r-1.5,PAL.Earth[1]);const an=-a*20;ln(x,P0.y-r+1,x+Math.cos(an)*r,P0.y-r+1+Math.sin(an)*r,PAL.Earth[4]);for(let j=0;j<3;j++)px(x-r-2-j*3,P0.y+(hash(j+Math.floor(a*20))*2),PAL.Earth[2],0.7-j*0.2);}}});}};}
+ if(E==="Air"){const casts=[0.45,1.05,1.65];const es=[[116,62],[132,96],[168,74],[190,98]];
+  const shots=[[0,0,1],[0,1,1],[1,0,1],[1,2,1],[2,0,1],[2,1,1],[2,2,1],[2,3,1],[2,1,1]];
+  const sh=shots.map(([c,tgt],k)=>({c:casts[c]+(c===2?(k-4)*0.04:0)+(k%2)*0.03,tgt,side:(k%2?1:-1),dmg:c===2?1:1.5}));
+  return {dur:3.6,enemies:es,holds:casts.map(c=>[c-0.2,c]),strikes:casts,spend:casts.map((c,i)=>[c,i<2?0.25:0.5]),
+   events:sh.map(s=>[s.c+0.2,s.tgt,s.dmg,"",0.4]),
+   draw(t,es){sh.forEach(s=>{const a=(t-s.c)/0.2;if(a<0||a>1)return;const e=es[s.tgt];const sx=P0.x+6,sy=P0.y-6;const mx=(sx+e.x)/2,my=(sy+e.y-6)/2+s.side*22;const q=(k)=>[(1-k)*(1-k)*sx+2*(1-k)*k*mx+k*k*e.x,(1-k)*(1-k)*sy+2*(1-k)*k*my+k*k*(e.y-6)];const [x,y]=q(a);const [x2,y2]=q(Math.max(0,a-0.08));const an=Math.atan2(y-y2,x-x2);
+     g.globalAlpha=0.95;g.strokeStyle=PAL.Air[0];g.lineWidth=1.2;g.beginPath();g.arc(x,y,3,an-1.3,an+1.3);g.stroke();g.globalAlpha=1;for(let j=1;j<5;j++){const[tx,ty]=q(Math.max(0,a-j*0.05));px(tx,ty,PAL.Air[2],0.6-j*0.1);}});
+     casts.forEach(c=>{const h=t-(c-0.2);if(h>=0&&h<0.2)for(let j=0;j<6;j++){const k=h/0.2,an=j*1.05;ln(P0.x+6+Math.cos(an)*(14-12*k),P0.y-6+Math.sin(an)*(8-7*k),P0.x+6+Math.cos(an)*(10-9*k),P0.y-6+Math.sin(an)*(6-5*k),PAL.Air[1],0.8);}});
+     const hits=sh.filter(s=>t>=s.c+0.2).length;g.font="7px monospace";g.fillStyle=PAL.Air[1];g.fillText("streak "+hits,6,30);}};}
+};
+// --- METEOR ---
+FX.meteor=(E)=>{
+ const es=[[140,74],[156,84],[132,90],[170,70],[150,98]];const C={x:150,y:84},R=33,land=1.15,cast=0.35;
+ const tell=(t)=>{const a=t-cast;if(a>=0&&a<land-cast+0.05){const k=a/(land-cast);const c={Fire:PAL.Fire[2],Water:PAL.Water[2],Earth:PAL.Earth[1],Air:PAL.Air[1]}[E];ell(C.x,C.y,R,c,0.55,1);ell(C.x,C.y,R*k,c,0.22,1,true);}};
+ const inR=(e)=>Math.hypot(e[0]-C.x,(e[1]-C.y)/0.55)<=R;
+ const base={dur:E==="Earth"?5.2:4.6,enemies:es,holds:[[cast-0.3,cast]],strikes:[cast],spend:[[cast,1]]};
+ const allHit=(mark,dur)=>es.map((e,i)=>inR(e)?[land,i,12,mark,dur]:null).filter(Boolean);
+ const outward=(i,t,e,start,dist,dur=0.25)=>{const a=t-start;if(a<0)return;const dx=e.x-C.x,dy=e.y-C.y,l=Math.hypot(dx,dy)||1;const k=ease(Math.min(1,a/dur));e.x+=dx/l*dist*k;e.y+=dy/l*dist*k*0.6;};
+ if(E==="Fire") return {...base,events:[...allHit("burn",3.2),...es.map((e,i)=>inR(e)&&Math.hypot(e[0]-C.x,e[1]-C.y)<20?[land+1.6,i,2,"burn",1.6]:null).filter(Boolean)],
+  draw(t){tell(t);const a=t-land;
+   if(a<0&&t>cast+0.2){const k=(t-cast-0.2)/(land-cast-0.2);const y=lerp(-12,C.y-5,k*k),x=C.x+lerp(40,0,k);for(let j=1;j<10;j++)blob(x+j*2.4,y-j*5,4-j*0.35,PAL.Fire[Math.min(4,j>>1)],0.9-j*0.08);blob(x,y,5,PAL.Earth[3]);blob(x-1,y-1,3,PAL.Fire[2]);}
+   if(a>=0&&a<0.1)rect(0,0,W,H,"#fff",0.35*(1-a/0.1));
+   if(a>=0&&a<0.3){ell(C.x,C.y,R*ease(a/0.3),PAL.Fire[1],1-a/0.3,2);}
+   if(a>=0&&a<3.0){const f=a>2.6?1-(a-2.6)/0.4:1;ell(C.x,C.y,16,PAL.Fire[4],0.7*f,1,true);ell(C.x,C.y,10,"#2a1410",0.8*f,1,true);for(let j=0;j<12;j++){const an=j*0.52;flame(C.x+Math.cos(an)*14,C.y+Math.sin(an)*7,Math.round((3+hash(j)*4)*f),t,j);}
+    if(a>1.6&&a<1.9)for(const e of es)if(Math.hypot(e[0]-C.x,e[1]-C.y)<20)ell(e[0],e[1],lerp(3,9,(a-1.6)/0.3),PAL.Fire[0],1-(a-1.6)/0.3,1);}
+   if(a>=0&&a<0.6)for(let j=0;j<14;j++){const an=j*0.45,d=a*70*(0.6+hash(j)*0.6);px(C.x+Math.cos(an)*d,C.y+Math.sin(an)*d*0.55-Math.sin(a*5)*6,PAL.Earth[2+(j%2)]);}}};
+ if(E==="Water") return {...base,events:allHit("soak",4),epos:(i,t,e)=>{if(inR(es[i]))outward(i,t,e,land+0.1,8);},
+  draw(t){tell(t);const a=t-land;
+   const pr=t<cast?0:a<0?(t<0.82?R*0.45*ease(clamp((t-cast)/0.25,0,1)):R*0.45*(1-0.6*ease(clamp((t-0.82)/0.13,0,1)))):0;
+   if(pr>0&&a<0){ell(C.x,C.y,pr,PAL.Water[3],0.7,1,true);ell(C.x,C.y,pr*0.7,PAL.Water[2],0.6,1,true);ell(C.x,C.y,pr,PAL.Water[1],0.8,1);
+    for(let j=0;j<2;j++){const q=((t-cast)*2+j*0.5)%1;ell(C.x,C.y,pr*(0.3+q*0.7),PAL.Water[0],0.5*(1-q),1);}}
+   let top=null,bot=null,wid=14;
+   if(t>=0.6&&t<0.82){const k=ease((t-0.6)/0.22);bot=C.y;top=lerp(C.y,6,k);}
+   else if(t>=0.82&&t<0.95){const k=ease((t-0.82)/0.13);top=6-k*3;bot=lerp(C.y,30,k);wid=14+k*4;}
+   else if(t>=0.95&&a<0){const k=(t-0.95)/(land-0.95);bot=lerp(30,C.y,k*k);top=bot-lerp(27,44,k);wid=18;}
+   if(top!==null){rect(C.x-wid/2,top,wid,bot-top,PAL.Water[2],0.88);rect(C.x-wid/2,top,2,bot-top,PAL.Water[3],0.8);rect(C.x-3,top,5,bot-top,PAL.Water[1],0.85);
+    for(let j=0;j<8;j++){const dx=(hash(j)-0.5)*wid*1.4,dy=hash(j+2)*6;px(C.x+dx,(t<0.95?top:bot)+(t<0.95?-dy:dy*0.4),PAL.Water[0],0.9);}
+    if(t<0.82)for(let j=0;j<10;j++){const an=hash(j+7)*6.28,q=((t-0.6)*4+hash(j))%1;px(C.x+Math.cos(an)*(6+q*10),C.y+Math.sin(an)*3-q*8+q*q*10,PAL.Water[1],1-q);}}
+   if(a>=0&&a<0.45){ell(C.x,C.y,R*ease(a/0.45),PAL.Water[1],1-a/0.45,3);ell(C.x,C.y,R*ease(a/0.45)*0.8,PAL.Water[3],0.7*(1-a/0.45),1);}
+   if(a>=0&&a<4){const f=a>3.4?1-(a-3.4)/0.6:1;ell(C.x,C.y,R,PAL.Water[3],0.35*f,1,true);for(let j=0;j<10;j++){if(((t*3+hash(j)*7)%1)<0.2)px(C.x+(hash(j)-0.5)*R*1.6,C.y+(hash(j+3)-0.5)*R*0.9,PAL.Water[0],f);}}}};
+ if(E==="Earth") return {...base,events:allHit("stagger",1.2),epos:(i,t,e)=>{if(inR(es[i])&&Math.hypot(e.x-C.x,e.y-C.y)<14)outward(i,t,e,land,8);},
+  draw(t){tell(t);const a=t-land;const pw=12;
+   const pillar=(x,yb,h,alpha=1)=>{rect(x-pw/2,yb-h,pw,h,PAL.Stone[2],alpha);rect(x-pw/2,yb-h,3,h,PAL.Stone[1],alpha);rect(x+pw/2-2,yb-h,2,h,PAL.Stone[3],alpha);rect(x-pw/2,yb-h,pw,2,PAL.Stone[0],alpha);for(let j=0;j<4;j++)px(x-3+j*2,yb-h+5+j*6,PAL.Stone[4],alpha);};
+   if(t>cast&&a<0){const k=(t-cast)/(land-cast);const rise=k<0.5?ease(k*2)*30:30;const lift=k<0.5?0:k<0.8?ease((k-0.5)/0.3)*22:22*(1-Math.pow((k-0.8)/0.2,2.2));ell(C.x,C.y,7+lift*0.15,"#000",0.4,1,true);pillar(C.x,C.y-lift,rise);}
+   if(a>=0){const f=a>4.4?1-(a-4.4)/0.5:1;if(f>0){ell(C.x,C.y+1,8,"#000",0.4*f,1,true);pillar(C.x,C.y,30,f);}
+    if(a<0.35){ell(C.x,C.y,R*ease(a/0.35),PAL.Earth[1],1-a/0.35,2);for(let j=0;j<10;j++){const an=j*0.63;ln(C.x+Math.cos(an)*8,C.y+Math.sin(an)*4,C.x+Math.cos(an)*(8+a*70),C.y+Math.sin(an)*(4+a*36),PAL.Earth[4],1-a/0.35);}}
+    if(a<0.12)rect(0,0,W,H,"#000",0); }}};
+ if(E==="Air"){const fun=(t)=>{const a=t-land;return {x:C.x+Math.sin(a*1.7)*14,y:C.y+Math.cos(a*1.3)*6};};
+  return {...base,events:[...allHit("",0.4),...[[land+0.9,1,1],[land+1.6,0,1],[land+2.3,3,1]].map(([at,i,d])=>[at,i,d,"",0.3])],
+  epos:(i,t,e)=>{if(inR(es[i]))outward(i,t,e,land,5);const a=t-land;if(a>0&&a<3){const f=fun(t);const d=Math.hypot(e.x-f.x,e.y-f.y);if(d<16)e.lift=Math.abs(Math.sin(a*6+i))*8*(1-d/16);}},
+  draw(t){tell(t);const a=t-land;
+   if(t>cast&&a<0){for(let j=0;j<14;j++){const k=((t-cast)*1.6+hash(j))%1;const an=hash(j+2)*6.28,r=(1-k)*60;ln(C.x+Math.cos(an)*r,C.y+Math.sin(an)*r*0.55,C.x+Math.cos(an)*(r+6),C.y+Math.sin(an)*(r+6)*0.55,PAL.Air[1],0.7*k);}}
+   if(a>-0.1&&a<0.25){const k=clamp((a+0.1)/0.1,0,1);rect(C.x-10,-10,20,(C.y+10)*k,PAL.Air[1],0.25);for(let j=0;j<6;j++)ln(C.x-8+j*3,-10+((a*300+j*17)%(C.y)),C.x-8+j*3,-2+((a*300+j*17)%(C.y)),PAL.Air[0],0.8);}
+   if(a>=0&&a<0.35)ell(C.x,C.y,R*ease(a/0.35),PAL.Air[0],1-a/0.35,2);
+   if(a>=0.1&&a<3){const f=fun(t),fa=a>2.6?1-(a-2.6)/0.4:1;for(let h=0;h<26;h++){const w=3+h*0.35;const an=t*14+h*0.5;px(f.x+Math.cos(an)*w,f.y-h+Math.sin(an)*w*0.3,PAL.Air[(h%3)+1],0.8*fa);px(f.x-Math.cos(an)*w,f.y-h-Math.sin(an)*w*0.3,PAL.Air[2],0.5*fa);}ell(f.x,f.y,6,PAL.Air[3],0.5*fa,1);}}};}
+};
+// --- PUSH ---
+FX.push=(E)=>{
+ const C={x:104,y:80};const es=[[118,76],[90,90],[122,94],[80,68],[140,70],[100,104]];
+ const hold=E==="Earth"?[0.3,1.1]:[0.3,1.5];const rel=hold[1];
+ const base={dur:4.0,enemies:es,holds:[hold],strikes:[rel],spend:[[rel,0.5]]};
+ if(E==="Air"){base.ppos=(t)=>({x:C.x-12+Math.min(t,rel)*16,y:C.y});}
+ const center=(t)=>base.ppos?base.ppos(Math.min(t,rel)):C;
+ // waves: [start, speed, maxR, push]
+ const waves=E==="Fire"?[[rel,170,28,12],[rel+0.18,170,41,12],[rel+0.36,170,55,12]]:E==="Water"?[[rel+0.05,140,44,16]]:E==="Earth"?[[rel,150,44,10]]:[[rel,190,55,30]];
+ const sim=(i,t)=>{const c=center(rel);let x=es[i][0],y=es[i][1];const hits=[];
+  for(const [st,v,mr,push] of waves){const d=Math.hypot(x-c.x,(y-c.y)/0.55);const reach=st+d/v;if(d<=mr&&t>=reach){const k=ease(Math.min(1,(t-reach)/0.22));const l=Math.hypot(x-c.x,y-c.y)||1;x+=(x-c.x)/l*push*k;y+=(y-c.y)/l*push*k;hits.push(reach);}}
+  return {x,y,hits};};
+ const events=[];es.forEach((e,i)=>{const s=sim(i,99);s.hits.forEach(h=>events.push([h,i,E==="Fire"?Math.round(5/3*10)/10:4,E==="Fire"?"burn":E==="Water"?"soak":E==="Earth"?"stagger":"",1.5]));});
+ return {...base,events,epos(i,t,e){const s=sim(i,t);e.x=s.x;e.y=s.y;if(E==="Water"){const h=s.hits[0];if(h&&t>h&&t<h+0.45)e.lift=Math.sin((t-h)/0.45*Math.PI)*10;}},
+  draw(t){const c=center(t);const h=t-hold[0],k=clamp(h/(hold[1]-hold[0]),0,1);
+   if(t>=hold[0]&&t<rel){
+    if(E==="Fire"){for(let j=0;j<10;j++){const an=j*0.63+t*2;flame(c.x+Math.cos(an)*(6+k*3),c.y+Math.sin(an)*3,Math.round(2+k*4),t,j);} [28,41,55].forEach((r,n)=>{if(k>n/3)ell(c.x,c.y,r,PAL.Fire[2],0.25,1);});}
+    if(E==="Water"){for(let j=0;j<16;j++){const q=((t*1.5+hash(j))%1);const an=hash(j+1)*6.28;px(c.x+Math.cos(an)*(8+k*10),c.y+Math.sin(an)*(4+k*5)-q*12,PAL.Water[1+(j%2)],1-q);}}
+    if(E==="Earth"){for(let j=0;j<8;j++){const an=j*0.78;px(c.x+Math.cos(an)*(10-k*3),c.y+Math.sin(an)*4-k*3,PAL.Earth[1+(j%3)]);}}
+    if(E==="Air"){for(let j=0;j<8;j++){const q=((t*2+hash(j))%1);ln(c.x+10+q*-14,c.y-10+j*2,c.x+14+q*-14,c.y-10+j*2,PAL.Air[1],0.6*(1-q));}}
+    rect(c.x-8,c.y-20,16,2,"#2a2531");rect(c.x-8,c.y-20,16*k,2,"#ece7f2");}
+   for(const [st,v,mr] of waves){const a=t-st;if(a<0)continue;const r=a*v;if(r>mr+6)continue;const f=1-clamp((r-mr)/6,0,1);
+    if(E==="Fire"){ell(c.x,c.y,r,PAL.Fire[2],0.9*f,2);for(let j=0;j<20;j++){const an=j*0.314;flame(c.x+Math.cos(an)*r,c.y+Math.sin(an)*r*0.55,Math.round(3*f+1),t,j);}}
+    if(E==="Water"){const rr=Math.min(r,mr);for(let j=0;j<10;j++){const an=j*0.628;const x=c.x+Math.cos(an)*rr,y=c.y+Math.sin(an)*rr*0.55;const hgt=Math.sin(clamp(a/0.6,0,1)*Math.PI)*18;rect(x-2,y-hgt,4,hgt,PAL.Water[2],0.85);rect(x-1,y-hgt,2,hgt,PAL.Water[1],0.85);px(x,y-hgt-1,PAL.Water[0]);}ell(c.x,c.y,rr,PAL.Water[1],0.5*(1-a),1);}
+    if(E==="Earth"){ell(c.x,c.y,r,PAL.Earth[1],f,3);ell(c.x,c.y,r-2,PAL.Earth[3],f,1);for(let j=0;j<12;j++){const an=j*0.52;ln(c.x+Math.cos(an)*4,c.y+Math.sin(an)*2,c.x+Math.cos(an)*Math.min(r,mr)*0.8,c.y+Math.sin(an)*Math.min(r,mr)*0.44,PAL.Earth[4],0.8);}}
+    if(E==="Air"){for(let j=0;j<16;j++){const an=j*0.39+0.2;ell(c.x,c.y,r,PAL.Air[0],0.8*f,1,false,an,an+0.22);}ell(c.x,c.y,r-4,PAL.Air[2],0.5*f,1);}}}};
+};
+// --- DASH ---
+FX.leap=(E)=>{
+ const start={x:44,y:80},len=E==="Air"?66:E==="Earth"?33:44;const t0=0.6,dd=E==="Air"?0.16:0.18;
+ const es=E==="Earth"?[[70,80],[110,80],[130,94]]:[[62,79],[80,82],[130,74]];
+ const ppos=(t)=>{let k=clamp((t-t0)/dd,0,1);let x=start.x+len*ease(k);
+  if(E==="Water"&&t>t0+dd)x+=Math.sin(clamp((t-t0-dd)/0.35,0,1)*Math.PI)*7*(1-clamp((t-t0-dd)/0.35,0,1))+ease(clamp((t-t0-dd)/0.35,0,1))*5;
+  if(E==="Earth")x=Math.min(x,es[0][0]-6);return {x,y:start.y};};
+ const passT=(ex)=>t0+dd*clamp((ex-start.x)/len,0,1)*0.7;
+ const base={dur:3.4,enemies:es,holds:[[t0-0.15,t0]],strikes:[t0],spend:[[t0,0.3]],ppos};
+ if(E==="Earth") return {...base,events:[[t0+dd*0.5,0,3,"stagger",1.2]],epos(i,t,e){if(i===0){const a=t-(t0+dd*0.5);if(a>0)e.x+=ease(Math.min(1,a/0.25))*12;}},
+  draw(t,es,p){if(t>t0-0.3&&t<t0+0.6)for(let j=0;j<6;j++)px(p.x+1+(j%3),p.y-9+Math.floor(j/3),PAL.Stone[1+(j%2)]);const a=t-(t0+dd*0.5);if(a>0&&a<0.4)for(let j=0;j<10;j++){const an=j*0.63;px(p.x+6+Math.cos(an)*a*40,p.y-2+Math.sin(an)*a*14,PAL.Earth[1+(j%3)],1-a/0.4);}}};
+ const mark=E==="Fire"?"burn":E==="Water"?"slow":"";
+ return {...base,events:es.slice(0,2).map((e,i)=>[passT(e[0]),i,2,mark,2]),epos(i,t,e){if(E==="Air"&&i<2){const a=t-passT(e.x);if(a>0)e.y+=(i?1:-1)*ease(Math.min(1,a/0.2))*6;}},
+  draw(t,es,p){const a=t-t0;
+   if(E==="Fire"){ if(a>0)for(let x=start.x;x<Math.min(p.x,start.x+len);x+=2){const age=a-(x-start.x)/len*dd;const f=1-clamp(age/1.0,0,1);if(f>0)flame(x,p.y+1-(x%4?0:1),Math.round((2+hash(x)*4)*f),t,x);}
+     if(a>-0.1&&a<0.6)for(let j=0;j<8;j++){const an=t*5+j;px(p.x+Math.cos(an)*6,p.y-6+Math.sin(an*1.3)*5,PAL.Fire[1+(j%3)],0.6);} }
+   if(E==="Water"){ if(a>0){const end=Math.min(p.x,start.x+len+5);const f=1-clamp((a-0.8)/1.2,0,1);rect(start.x,p.y-1,end-start.x,3,PAL.Frost[2],0.5*f);for(let x=start.x;x<end;x+=3)px(x,p.y-1+(x%2),PAL.Frost[0],0.9*f);}}
+   if(E==="Air"){ if(a>0&&a<0.5){const f=1-a/0.5;let x0=start.x,y0=p.y-6;for(let x=start.x+4;x<=Math.min(p.x,start.x+len);x+=4){const y=p.y-6+(hash(x+Math.floor(t*20))-0.5)*6;ln(x0,y0,x,y,PAL.Bolt[1],f,1);ln(x0,y0+1,x,y+1,PAL.Bolt[3],f*0.6,1);x0=x;y0=y;}}
+     const l=a-dd;if(l>0&&l<0.35)for(let j=0;j<10;j++){const an=j*0.63;px(p.x+Math.cos(an)*l*40,p.y-6+Math.sin(an)*l*25,PAL.Bolt[j%3],1-l/0.35);} }}};
+};
+// --- PULL ---
+FX.pull=(E)=>{
+ const C={x:46,y:80},G={x:C.x+17,y:80};const strikes=[0.45,1.05,1.65],reach=[33,50,66];
+ const es=[[74,76],[86,88],[94,70],[106,84],[140,80]];
+ const inCone=(x,y,r)=>{const dx=x-C.x,dy=(y-C.y)/0.55;const d=Math.hypot(dx,dy);return d<=r&&Math.abs(Math.atan2(dy,dx))<=Math.PI/6+0.25;};
+ const ringT=0.28;
+ // positions: per strike, bodies in cone at their current pos are carried to near G
+ const sim=(i,t)=>{let x=es[i][0],y=es[i][1];const hits=[];
+  strikes.forEach((s,n)=>{if(t<s)return;const R=reach[n];if(!inCone(x,y,R))return;const d=Math.hypot(x-C.x,(y-C.y)/0.55);const meet=s+ringT*(1-d/R);if(t<meet)return;const k=ease(Math.min(1,(t-meet)/((d/R)*ringT+0.05)));const tx=G.x+4+(i%3)*3,ty=G.y-4+((i*5)%9);x=lerp(x,tx,k);y=lerp(y,ty,k);hits.push(meet);});
+  return {x,y,hits};};
+ const events=[];es.forEach((e,i)=>sim(i,99).hits.forEach((h,n)=>events.push([h,i,[2,3,5][strikes.findIndex(s=>s<=h&&h<s+0.4)]||2,E==="Fire"?"burn":E==="Water"?"soak":"",1.2])));
+ if(E==="Earth")events.push(...[0,1,2].map(n=>[strikes[n]+ringT+0.05,0,1,"stagger",0.8]));
+ return {dur:3.9,enemies:es,holds:strikes.map(s=>[s-0.15,s]),strikes,spend:strikes.map(s=>[s,0.33]),events,
+  epos(i,t,e){const s=sim(i,t);e.x=s.x;e.y=s.y;if(E==="Water"&&t>strikes[2]+ringT&&t<strikes[2]+ringT+1){const a=t-strikes[2];e.x=G.x+6+Math.cos(a*6+i)*7;e.y=G.y+Math.sin(a*6+i)*4;}},
+  draw(t){strikes.forEach((s,n)=>{const a=t-s,R=reach[n];if(a<0||a>ringT+0.3)return;const k=clamp(a/ringT,0,1),r=lerp(R,14,ease(k));const f=a>ringT?1-(a-ringT)/0.3:1;
+    if(E==="Fire"){for(let j=-5;j<=5;j++){const an=j*0.11;flame(C.x+Math.cos(an)*r,C.y+Math.sin(an)*r*0.55,Math.round(3*f+1),t,j+n*9);}}
+    if(E==="Earth"){g.globalAlpha=0.55*f;g.strokeStyle=PAL.Stone[1];g.lineWidth=4;g.beginPath();g.ellipse(C.x,C.y,r,r*0.55,0,-0.62,0.62);g.stroke();g.globalAlpha=0.9*f;g.strokeStyle=PAL.Stone[0];g.lineWidth=1;g.beginPath();g.ellipse(C.x,C.y,r+2,(r+2)*0.55,0,-0.62,0.62);g.stroke();g.globalAlpha=1;}
+    if(E==="Air"){for(let j=-4;j<=4;j++){const an=j*0.13;const x=C.x+Math.cos(an)*r,y=C.y+Math.sin(an)*r*0.55;ln(x,y,x+Math.cos(an)*7,y+Math.sin(an)*4,PAL.Air[1],0.8*f);}}
+    if(E==="Water"){ell(C.x,C.y,r,PAL.Water[1],0.45*f,1,false,-0.6,0.6);}});
+   if(E==="Water"&&t>strikes[0]){const a=t-strikes[0];const f=t>strikes[2]+1.6?1-(t-strikes[2]-1.6)/0.4:1;if(f>0)for(let arm=0;arm<2;arm++)for(let j=0;j<26;j++){const q=j/26;const an=-a*7+arm*Math.PI+q*5;const r=2+q*13;px(G.x+6+Math.cos(an)*r,G.y+Math.sin(an)*r*0.55,PAL.Water[1+Math.floor(q*3)],f*(1-q*0.5));}}
+   if(E==="Earth"&&t>strikes[0]-0.1){const a=t-(strikes[0]-0.1);const drop=a<0.15?lerp(-30,0,a/0.15):0;ell(G.x+6,G.y+1,5,"#000",0.4,1,true);rect(G.x+2,G.y-10+drop,9,10,PAL.Stone[2]);rect(G.x+2,G.y-10+drop,9,2,PAL.Stone[0]);rect(G.x+9,G.y-10+drop,2,10,PAL.Stone[3]);px(G.x+5,G.y-6+drop,PAL.Stone[4]);}}};
+};
+// --- AURA ---
+FX.aura=(E)=>{
+ const C={x:96,y:80};const es=[[112,76],[110,90]];const on=0.4,off=4.2;
+ const swingEvery=E==="Fire"?0.42:E==="Air"?0.44:0.58;const swings=[];for(let s=on+0.3;s<off;s+=swingEvery)swings.push(s);
+ const ppos=(t)=>E==="Earth"&&t>2.9?{x:C.x-ease(clamp((t-2.9)/0.5,0,1))*16,y:C.y}:E==="Air"?{x:C.x+Math.sin(t*1.4)*6,y:C.y+Math.cos(t*1.1)*3}:C;
+ const earthSwings=E==="Earth"?swings.filter(s=>s<2.9):swings;
+ const events=earthSwings.map((s,n)=>[s+0.08,n%2,E==="Fire"?3:3,E==="Water"?"soak":"",1]);
+ if(E==="Earth")events.push([2.2,0,2,"stagger",1]);
+ return {dur:5.0,meter0:1,enemies:es,holds:[[on-0.15,on]],strikes:[on,...earthSwings],spend:[],drain:[[on,off,E==="Water"?0.16:0.22]],ppos,events,
+  draw(t,es,p){const a=t-on,live=t>=on&&t<off;
+   if(live&&E==="Fire"){for(let j=0;j<6;j++)flame(p.x-3+j*1.3,p.y-11+(j%2),3+((j+Math.floor(t*8))%3),t,j);for(let j=0;j<4;j++)flame(p.x-4+(j%2)*8,p.y-4-j,2,t,j+20);}
+   if(live&&E==="Water"){for(let r=0;r<2;r++)for(let j=0;j<22;j++){const an=t*4+r*Math.PI+j*0.12;px(p.x+Math.cos(an)*8,p.y-5+Math.sin(an)*3-r*3,PAL.Water[1+(j>14?1:0)],0.9-j*0.03);}
+     if(Math.floor(a*2)%2===0&&a%0.5<0.25){g.font="7px monospace";g.fillStyle="#7ee08f";g.fillText("+",p.x+6,p.y-14);} }
+   if(E==="Earth"){const build=clamp(a/2.0,0,1)*(t<2.9?1:0);const n=Math.round(build*22);for(let j=0;j<n;j++)px(p.x-2+Math.floor(hash(j)*5),p.y-11+Math.floor(hash(j+7)*10),PAL.Stone[1+Math.floor(hash(j+2)*3)]);
+     if(t>2.9&&t<3.6)for(let j=0;j<8;j++){const q=(t-2.9)/0.7;px(p.x-2+hash(j)*5+(hash(j+1)-0.5)*q*20,p.y-8+q*q*14,PAL.Stone[2],1-q);}
+     if(t>2.0&&t<2.4){const q=(t-2.0)/0.4;ln(110,72,103,76,"#ff5a4a",1-q);for(let j=0;j<5;j++){const an=-0.6+j*0.3;ln(p.x+3,p.y-5,p.x+3+Math.cos(an)*(4+q*6),p.y-5+Math.sin(an)*(4+q*6),PAL.Stone[0],1-q);}}
+     g.font="7px monospace";g.fillStyle=PAL.Stone[1];if(live)g.fillText("guard "+Math.round(build*30)+"%",6,38);}
+   if(live&&E==="Air"){for(let j=0;j<6;j++){const q=((t*2.2+hash(j))%1);ln(p.x-4-q*14,p.y-10+j*1.6,p.x-1-q*14,p.y-10+j*1.6,PAL.Air[1],0.8*(1-q));}}
+   for(const s of earthSwings){const d=t-s;if(d>=0&&d<0.16){const rr=E==="Air"?16:12;g.globalAlpha=1-d/0.16;g.strokeStyle="#ffffff";g.lineWidth=1;g.beginPath();g.ellipse(p.x+3,p.y-5,rr,rr*0.6,0,-1.0+d*8,0.2+d*8);g.stroke();g.globalAlpha=1;}}
+   if(live){g.font="7px monospace";g.fillStyle="#ece7f2";g.fillText({Fire:"attack speed +",Water:"regeneration",Earth:"stoneskin",Air:"attack speed + reach"}[E],6,30);}}};
+};
+// --- CURSE ---
+FX.curse=(E)=>{
+ const C={x:150,y:82},R=28,cast=0.45;const P0={x:60,y:80};
+ if(E==="Fire"){const es=[[84,74],[80,92],[100,84],[150,80]];const on=0.4,off=4.0;const ring=30;const near=[0,1,2];
+  const hits=[0.9,1.3,1.7,2.1,3.0,3.4].map((s,n)=>[s+0.08,near[n%3],3,"burn",1.5]);
+  return {dur:4.8,enemies:es,ppos:()=>({x:68,y:82}),holds:[[on-0.15,on],[2.35,2.55]],strikes:[on,0.9,1.3,1.7,2.1,2.55,3.0,3.4],spend:[],drain:[[on,off,0.22]],
+   events:[...hits,...near.map(i=>[2.62,i,2,"",0.3])],
+   draw(t,es,p){const live=t>=on&&t<off;if(!live)return;ell(p.x,p.y,ring,PAL.Fire[2],0.35,1);for(let j=0;j<10;j++){const an=j*0.63+t*0.6;px(p.x+Math.cos(an)*ring,p.y+Math.sin(an)*ring*0.55-((t*8+j)%3),PAL.Fire[1+(j%3)]);}
+    for(const e of es)if(Math.hypot(e.x-p.x,(e.y-p.y)/0.55)<=ring){e.curse=PAL.Fire[2];}
+    const a=t-2.62;if(a>0&&a<0.35)for(const i of near){const e=es[i];ell(e.x,e.y-5,lerp(3,10,a/0.35),PAL.Fire[0],1-a/0.35,2);}
+    g.font="7px monospace";g.fillStyle="#ece7f2";if(t>2.4&&t<2.9)g.fillText("weapon art: the cursed flare",6,30);}};}
+ const es=[[142,76],[156,86],[136,92],[164,72],[200,90]];
+ const inR=(e)=>Math.hypot(e[0]-C.x,(e[1]-C.y)/0.55)<=R;
+ const tint={Water:PAL.Water[2],Earth:PAL.Stone[1],Air:PAL.Bolt[2]}[E];
+ const cursed=es.map((e,i)=>inR(e)?i:-1).filter(i=>i>=0);
+ const base={dur:E==="Earth"?5.4:4.6,enemies:es,holds:[[cast-0.25,cast]],strikes:[cast],spend:[[cast,0.4]]};
+ const landT=cast+0.25;
+ const curseMarks=(es,t)=>{if(t>=landT)for(const i of cursed)es[i].curse=tint;};
+ if(E==="Water") return {...base,events:cursed.map(i=>[landT,i,0,"soak",8]),
+  epos(i,t,e){const walk=Math.max(0,t-landT-0.2);const sp=cursed.includes(i)&&t>landT?5:16;e.x-=Math.min(walk*sp,60);if(cursed.includes(i)&&t>landT)e.slow=true;},
+  draw(t,es){const a=t-cast;if(a>=0&&a<0.3){for(let j=0;j<16;j++){const x=C.x+(hash(j)-0.5)*R*1.8,y0=C.y+(hash(j+4)-0.5)*R*0.9;const k=a/0.3;rect(x,lerp(-5,y0,k)-6,1,6,PAL.Water[1],0.8);}}
+   if(a>=0.25&&a<0.6)ell(C.x,C.y,R,PAL.Water[1],1-(a-0.25)/0.35,2);curseMarks(es,t);}};
+ if(E==="Earth"){const tgt=0,weak=2,heir=1;
+  const weakHits=[0.9,1.05,1.2,1.35,1.5,1.65],death=1.72,passAt=1.95;
+  const hitTimes=[];for(let n=0;n<7;n++)hitTimes.push(2.2+n*0.2);const stoneAt=hitTimes[6]+0.05,shatter=stoneAt+1.0;
+  const stacks=(i,t)=>{if(i===weak)return Math.min(6,weakHits.filter(h=>t>=h).length);let n=t>=passAt?3:0;if(i===tgt)n+=hitTimes.filter(h=>t>=h).length;return Math.min(10,n);};
+  return {...base,dur:6.0,ppos:()=>({x:120,y:80}),strikes:[cast,...weakHits,...hitTimes,shatter-0.05],
+   events:[...weakHits.map(h=>[h,weak,1,"",0.2]),...hitTimes.map(h=>[h,tgt,1,"",0.2]),[shatter,tgt,9,"stagger",1.2]],
+   epos(i,t,e){if(t<=landT||!cursed.includes(i))return;e.stone=stacks(i,t)/10;if(i===tgt&&t>=stoneAt&&t<shatter)e.stone=1;if(i===tgt&&t>=shatter)e.stone=0;if(i===weak&&t>=death){e.x=-99;}},
+   draw(t,es){const a=t-cast;if(a>=0&&a<0.35)ell(C.x,C.y,R*ease(a/0.35),PAL.Stone[1],1-a/0.35,2);curseMarks(es,t);
+    const w0=FXC.enemies[weak];const d=t-death;
+    if(d>0&&d<0.5)for(let j=0;j<10;j++){const an=j*0.63;px(w0[0]+Math.cos(an)*d*30,w0[1]-5+Math.sin(an)*d*18+d*d*30,PAL.Stone[1+(j%3)],1-d/0.5);}
+    if(d>0&&t<passAt+0.05){const k=clamp((t-death)/(passAt-death),0,1);for(const i of [tgt,heir]){const e=es[i];for(let j=0;j<3;j++){const q=clamp(k-j*0.12,0,1);blob(lerp(w0[0],e.x,q),lerp(w0[1]-6,e.y-6,q)-Math.sin(q*Math.PI)*8,1.2,PAL.Stone[1]);}}}
+    g.font="7px monospace";g.fillStyle=PAL.Stone[0];
+    if(t>landT&&t<death){const e=es[weak];g.fillText(stacks(weak,t)+"/10",e.x-8,e.y-18);}
+    if(t>=passAt&&t<shatter+0.6){g.fillText("dies: half its stone passes on",6,30);}
+    for(const i of [tgt,heir]){const e=es[i];if(t>=passAt&&!(i===tgt&&t>=shatter))g.fillText((i===tgt&&t>=stoneAt?"stone ":"")+stacks(i,t)+"/10",e.x-10,i===heir?e.y+9:e.y-18);}
+    const e=es[tgt];const s=t-shatter;if(s>0&&s<0.5)for(let j=0;j<12;j++){const an=j*0.52;px(e.x+Math.cos(an)*s*40,e.y-6+Math.sin(an)*s*24+s*s*30,PAL.Stone[1+(j%3)],1-s/0.5);}}};}
+ // Air static
+ const ticks=[];for(let s=landT+0.5;s<4.4;s+=0.5)ticks.push(s);
+ return {...base,events:cursed.flatMap(i=>ticks.map(s=>[s,i,0.5,"static",0.5])),
+  draw(t,es){const a=t-cast;if(a>=0&&a<0.3){for(let j=0;j<5;j++){let x=C.x+(hash(j)-0.5)*R*1.6,y=-4;for(let s=0;s<6;s++){const nx=x+(hash(j*9+s)-0.5)*8,ny=y+(C.y-4)/6*(a/0.3);ln(x,y,nx,ny,PAL.Bolt[1],1);x=nx;y=ny;}}}
+   if(a>=0.25&&a<0.6)ell(C.x,C.y,R,PAL.Bolt[2],1-(a-0.25)/0.35,2);curseMarks(es,t);}};
+};
+
+// ===== timeline =====
+function current(){return FX[sp](el);}
+let FXC=null;
+function buildTL(){
+ FXC=current();const d=FXC.dur;const tl=$("tl");
+ const segs=[];(FXC.holds||[]).forEach(h=>segs.push([h[0],h[1],sp==="push"?"charge":sp==="aura"||(sp==="curse"&&el==="Fire")?"switch on":"wind-up","#7a5ad6"]));
+ (FXC.drain||[]).forEach(dr=>segs.push([dr[0],dr[1],"on: draining","#3d7a8a"]));
+ if(sp==="meteor")segs.push([0.35,1.15,"floor tell 0.8 s","#a0522d"]);
+ if(sp==="curse"&&el!=="Fire")segs.push([0.7,Math.min(d,8.7),"cursed 8 s","#5a4a7a"]);
+ tl.innerHTML=segs.map(s=>`<div class="seg" style="left:${s[0]/d*100}%;width:${(s[1]-s[0])/d*100}%;background:${s[3]}">${s[2]}</div>`).join("")+
+  (FXC.events||[]).filter(e=>e[2]).map(e=>`<div class="tick" style="left:${e[0]/d*100}%"></div>`).join("")+
+  [0,1,2,3,4,5].filter(s=>s<d).map(s=>`<span class="scale" style="left:${s/d*100}%">${s}s</span>`).join("")+`<div class="head" id="head"></div>`;
+}
+function frame(){
+ const fx=FXC;const d=fx.dur+0.6;let t=clock();if(!playing)t=tPaused;else tPaused=t;const tt=t%d;
+ floor();
+ const es=mkEnemies(fx.enemies,tt);
+ es.forEach((e,i)=>{if(fx.epos)fx.epos(i,tt,e);});
+ const pops=[];applyEvents(fx,es,tt,pops);
+ const p=fx.ppos?fx.ppos(tt):{x:sp==="push"?104:sp==="aura"?96:sp==="pull"?46:sp==="leap"?44:52,y:80};
+ // ground first: draw effect, then bodies sorted by y
+ const pose=poseAt(fx,tt);
+ fx.draw&&fx.draw(tt,es,p);
+ const bodies=[...es.map(e=>({y:e.y,f:()=>enemy(e)})),{y:p.y,f:()=>player(p,pose,el,tt)}].sort((a,b)=>a.y-b.y);
+ bodies.forEach(b=>b.f());
+ hud(fx,tt);
+ g.font="7px monospace";g.fillStyle="#a9a1b4";g.fillText(`${el} ${SPELLS.find(s=>s.id===sp).name}: ${D[el][sp].n}`,6,8+12);
+ cx.imageSmoothingEnabled=false;cx.drawImage(off,0,0,W,H,0,0,cv.width,cv.height);
+ cx.font="600 22px Inter, sans-serif";cx.textAlign="center";
+ for(const [x,y,txt,age] of pops){const s=cv.width/W;cx.globalAlpha=1-Math.max(0,age-0.4)/0.3;cx.lineWidth=4;cx.strokeStyle="#000";cx.strokeText(txt,x*s,y*s);cx.fillStyle="#ffffff";cx.fillText(txt,x*s,y*s);}
+ cx.globalAlpha=1;
+ const head=$("head");if(head)head.style.left=(Math.min(tt,fx.dur)/fx.dur*100)+"%";
+ requestAnimationFrame(frame);
+}
+
+// ===== db + submit =====
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(qid){
+ const ta=$("note-"+qid);const note=ta?ta.value:(picks[qid]?.note||"");
+ picks[qid]={...(picks[qid]||{}),note};
+ if(!db)return;
+ try{await db.doc("picks/"+qid).set({choice:picks[qid].choice||null,note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}
+}
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="anim1",ROUND_NAME="Alchemy animation sheet 1";
+function summary(all){
+ const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;
+}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");
+    document.querySelectorAll(`.opt[data-q="${d.id}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===data.choice)));}
+   chips();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+
+chips();card();tables();buildTL();requestAnimationFrame(frame);
+window.__set=(e,s,w,t)=>{el=e;sp=s;wp=w||wp;chips();card();buildTL();playing=false;tPaused=t;};
+window.__fx=()=>({holds:FXC.holds,strikes:FXC.strikes});
+}
+</script>
+</body>
+</html>

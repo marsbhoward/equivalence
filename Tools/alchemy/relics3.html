@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alchemy: relics</title>
+<meta name="claude:search" content="A pick sheet comparing how 33 Immortals, Path of Exile, Hades, Diablo III and Moonlighter handle relics and skill-changing items, and proposing relics for a game's planetary spells: seven planetary spells in four elements, five runes per spell per element, each with what it does, a behaviour group, where it came from, and a keep, change or cut pick with a note; plus open questions on where runes come from and when they swap, and a submit button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:light-dark(#1b1722,#0b090d);--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+header{background:var(--band);color:var(--bandink);padding:24px 16px 16px}
+.wrap{max-width:1320px;margin:0 auto}
+h1{font:700 clamp(26px,3.6vw,40px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 6px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+h2{font:700 22px/1.15 Cinzel,serif;margin:4px 0 6px}
+.lede{color:var(--mute);max-width:84ch;margin:0 0 12px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:0 0 16px}
+.facts div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--cell);font-size:14px}
+.facts b{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-bottom:2px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.chip{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:7px 14px;min-height:42px;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.Fire[aria-pressed=true]{background:#c2410c;border-color:#c2410c;color:#fff}.chip.Water[aria-pressed=true]{background:#1d5fa8;border-color:#1d5fa8;color:#fff}.chip.Earth[aria-pressed=true]{background:#7a5a1e;border-color:#7a5a1e;color:#fff}.chip.Air[aria-pressed=true]{background:#4b6b78;border-color:#4b6b78;color:#fff}
+.chip .n{font-weight:500;opacity:.8;margin-left:6px;font-size:12px}
+.elnote{border-left:3px solid var(--gold);padding:4px 12px;margin:4px 0 14px;max-width:90ch}
+.groups{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 18px}
+.g{display:inline-flex;align-items:center;gap:5px;font:600 12px Inter;border-radius:999px;padding:3px 9px 3px 6px;color:#fff}
+.g svg{width:16px;height:16px;flex:none}
+.g .c{opacity:.85;font-weight:500}
+.metal{border-top:1px solid var(--line);padding-top:14px;margin-top:18px}
+.mh{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.mh .pl{font-size:26px;line-height:1}
+.mh h2{margin:0}
+.mh .sp{color:var(--mute);font-weight:600}
+.third{font-size:14px;color:var(--mute);margin:2px 0 10px}
+.third b{color:var(--ink);font-weight:600}
+.runes{display:grid;grid-template-columns:repeat(auto-fill,minmax(236px,1fr));gap:10px}
+.rune{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--cell);display:flex;flex-direction:column;gap:6px}
+.rune.cut{opacity:.55}
+.rt{display:flex;align-items:center;gap:8px}
+.rt .ico{width:34px;height:34px;border-radius:7px;display:grid;place-items:center;flex:none;color:#fff}
+.rt .ico svg{width:22px;height:22px}
+.rt h3{font:600 16px Inter;margin:0;flex:1}
+.or{font:600 11px Inter;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--line);border-radius:4px;padding:1px 5px;color:var(--mute);white-space:nowrap}
+.or.pick{border-color:var(--gold);color:var(--gold)}
+.rune p{margin:0;font-size:14px;flex:1}
+.game{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--cell)}
+.game h3{font:700 18px Cinzel,serif;margin:0 0 6px}
+.game ul{margin:0;padding-left:18px;font-size:14px}
+.game li{margin:3px 0}
+.game .take{margin-top:8px;font-size:14px;border-left:3px solid var(--gold);padding:2px 10px}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.kind{font:600 11px Inter;text-transform:uppercase;letter-spacing:.05em;border-radius:4px;padding:1px 6px;color:#fff;white-space:nowrap}
+.src{font-size:12px;color:var(--mute);margin-top:10px}
+.src a{color:inherit}
+.was{font-size:13px;color:var(--mute)}
+.rt{flex-wrap:wrap}.rt h3{min-width:max-content}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 13px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:6px 10px;min-height:36px;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,.chip:focus-visible,textarea:focus-visible,#submit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:40px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:6px 8px;resize:vertical}
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--cell)}
+.q h3{font:600 16px Inter;margin:0 0 4px}
+.q p{margin:0 0 8px;font-size:14px;color:var(--mute)}
+.q .opts{margin-bottom:6px}
+.gen{margin-top:30px}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:var(--red);color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+#prog{font-size:13px;color:#cfc7da}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Alchemy: relics</h1>
+<p>Round 3: seventeen new Perfect ideas under <b>New Perfects</b>, after you kept Corona, Imprint and Resonance and cut the meter, cooldown and free-cast ones. So none of these refunds anything or casts your spell for free: each one shows the element on screen, and builds on the streak, your statuses, your spell's lasting effect, or the body. Keep, change or cut each.</p>
+<p>Round 2. Relics are now <b>Syntheses</b> (your name: the scientific side of alchemy, apart from every other choice). Your answers are below as decided. Every action synthesis now triggers on a <b>Perfect</b> on the timing bar, as you asked; those six need picks, and so does the reworked Fire Bolt.</p>
+</div></header>
+<main class="wrap">
+<h2>Five games</h2>
+<p class="lede">What each game does with items that change skills, and what I'd take from it. Path of Exile: I read "3" as the 3.x line of the first game; Path of Exile 2's 0.3 update is included where it adds something. Tell me if you meant the second game.</p>
+<div class="games" id="games"></div>
+<section class="gen">
+<h2>Our approach</h2>
+<p class="lede">Decided in round 1, plus the two still open.</p>
+<div class="facts">
+ <div><b>Found in the run</b>Lost at its end, like the spells themselves: the spell (metal) is a random reward in the run, runes are the player's say over it, and syntheses ride on that. Offers fit your spell and element. Discovering adds to the pool; a calx wish is the one new part.</div>
+ <div><b>Where they drop</b>Mini-boss rewards (floors 10, 20, 30, 40) and some Rifts.</div>
+ <div><b>Named Syntheses</b>Apart from the gear Relic slot (the Black Diamond weapon-art relic).</div>
+ <div><b>Duos: a later season</b>Your idea: rollable weapon arts adjusted by the metal held.</div>
+</div>
+<div class="qs" id="qs"></div>
+</section>
+<section class="gen">
+<h2>The list</h2>
+<p class="lede"><b>New Perfects</b> are the round-3 ideas. Groups: shapes (Meniscus to Catalysis), statuses (Infusion to Reaction), the streak (Accretion to Crescendo), defence, your spell, movement, single target.</p>
+<p class="lede">Your keeps show as picked. Ember Volley is now Ember Fan, from your note. The action syntheses all trigger on a Perfect (a weapon art landed on the timing bar's green), renamed to match; the old trigger is under each. Numbers are mine.</p>
+<div class="bar" id="els"></div>
+<div id="list"></div>
+</section>
+</main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+const GAMES=[
+ {n:"33 Immortals",pts:["Relics are the build: found during a run, lost when it ends.","Action relics trigger on what you do (a dash leaves a blast where you started; light attacks ignore armour). Boost relics strengthen a Path you already hold.","Six Paths, each with its own theme: crits, missiles, blasts, healing orbs, co-op power, inner fire.","Duo relics enter the pool only once you hold relics from both Paths.","A run currency (Bones) raises a relic's rarity, rerolls offers, or breaks relics you don't want.","Meta: a relic must be discovered before it can show up in later runs, and you can Wish for one to raise its odds next run."],
+  take:"Relics that trigger on your own actions; offers only for what you hold; discover, then wish, as the slow meta."},
+ {n:"Path of Exile",pts:["Support gems link to a skill and change it (pierce, chain, fork, more projectiles). Our runes already do this job.","Transfigured gems (3.23 on): another version of the same skill that behaves differently, found as a drop.","Unique items rewrite or grant skills, built around one mechanic each.","Path of Exile 2 (0.3): Lineage supports, unique supports found only as drops, never crafted."],
+  take:"The rewrite: a relic gives one element's spell a different form, not a bigger number."},
+ {n:"Hades",pts:["Boons sit on fixed slots (attack, special, cast, dash), and offers come only for slots you have.","Daedalus Hammer: in-run upgrades that change how the weapon behaves.","Keepsakes: one worn at a time, swapped between regions, ranked up by use, and kept for good.","Duo boons when two gods' boons are both held."],
+  take:"Offers filtered to your build; one permanent piece ranked up by playing with it."},
+ {n:"Diablo III",pts:["Legendary powers rewrite a skill or a rune, not just add to it.","Sets build a whole kit around one skill and rune.","Kanai's Cube: break a legendary once to keep its power for good, worn in three cube slots (weapon, armour, jewellery)."],
+  take:"Keep a found power for good by extracting it, and wear only a few at once."},
+ {n:"Moonlighter",pts:["The first game: loot in your bag can carry curses that act on the item next to it, so where you place things matters.","Moonlighter 2: relics are loot you sell. Their effects act on the other relics in your backpack, decided by placement, and none of them touch combat."],
+  take:"Placement as a puzzle; a relic needn't be combat power. A later idea for the hub, not for now."}];
+const QS0=[
+ {id:"rel-q-what",title:"1. What a relic is",text:"Runes are shared, so element identity lives here.",opts:[["both","Two kinds: rewrites (one element's spell, changed) and action relics (trigger on your actions, in your element) · my pick"],["rewrite","Rewrites only"],["action","Action relics only"]]},
+ {id:"rel-q-keep",title:"2. Kept, or found each run",text:"A run decides which spell you carry, so a relic for a spell you don't have would be dead weight. Found in the run and offered only for your spell and element avoids that, as Hades and 33 Immortals do.",opts:[["run","Found in a run, lost at its end; offers fit your spell and element; discover to add to the pool; wish with calx to raise one's odds · my pick"],["keep","Found and kept for good, worn from the hub (Kanai's Cube)"],["secure","Found in a run, kept only if secured at a Rift, like a Rift Box"]]},
+ {id:"rel-q-count",title:"3. How many at once",text:"",opts:[["onetwo","One rewrite (it changes the spell) and up to two action relics · my pick"],["one","One relic of either kind"],["many","No limit; as many as you find"]]},
+ {id:"rel-q-where",title:"4. Where they drop",text:"Rewards go through the run's reward rolls (Rifts.RunRolls) like everything else.",opts:[["boss","Mini-boss rewards (floors 10, 20, 30, 40) and some Rifts · my pick"],["elite","Elites and chests as well"],["exchange","As exchange offers"]]},
+ {id:"rel-q-name",title:"5. The name",text:"Gear already has a Relic slot: the Black Diamond relic that carries a weapon art. Two kinds of relic would read as one. Planetary talismans are a real alchemical tradition, one per planet and metal.",opts:[["talisman","Talismans · my pick"],["relic","Keep \"relic\" for both"]]},
+ {id:"rel-q-duo",title:"6. Duo relics",text:"33 Immortals and Hades both pay off holding two things at once. Ours would need your spell AND your weapon class (a Bow Meteor, a Disc Pull). The exchange's Concords already pair class and element.",opts:[["later","Later, once the first list is played · my pick"],["now","Draft some now"],["no","No duos"]]}];
+const QS=[
+ {id:"rel-q-what",title:"1. The two kinds, explained",text:"A REWRITE changes what one element's version of one spell does (Grapple turns Air's Vortex into a pull to the target). It only offers when you carry that spell in that element, and it is always on while you hold it. A PERFECT synthesis (the action kind, now all on the timing bar) does nothing until you land a weapon art on the Perfect segment, then lets off something of your element: a ring round you, an impact on the target, a stronger spell on a streak. It fits any spell and element. So rewrites change your spell; Perfects reward your timing with spell power. Both, or one?",opts:[["both","Both kinds · my pick"],["rewrite","Rewrites only"],["perfect","Perfects only"]]},
+ {id:"rel-q-count",title:"2. How many at once (open)",text:"Your blueprint: one synthesis slot opens per level, three levels, so three at most. Left open for now, as you said.",opts:[["levels","One slot per level, three at most (your blueprint)"],["split","Same three, but at most one rewrite"]]}];
+const KIND={rewrite:["Rewrite","#6a4aa5"],action:["Perfect","#2b7a4b"]};
+const RELICS={
+ Fire:[["rewrite","Bolt","Ember Fan","Fireball: each cast is a fan spray of flame in front of you, short and wide, hitting all it reaches.","your note: a fan spray of the element, in place of Ember Volley"],
+  ["rewrite","Meteor","Comet Shower","Meteor: five smaller impacts round the spot over 1 s.","the spells sheet's other Fire Meteor"],
+  ["rewrite","Curse","Pyre's Mark","Kindle: the cursed burn on your weapon arts as well, and burning bodies that die set their neighbours alight.","new"]],
+ Water:[["rewrite","Meteor","Tidal Wave","Deluge: a wave rolls across the spot along your facing instead of the column.","the spells sheet's other Water Meteor"],
+  ["rewrite","Pull","Tide Hook","Undertow: the first strike is a hook that reels the first body in from far.","the spells sheet's other Water Pull"],
+  ["rewrite","Curse","Drown","Drench: hits on the drenched heal you, up to 5% a floor.","moved here from Drench; capped, as your Second Wind note asked"]],
+ Earth:[["rewrite","Meteor","Bastion","Monolith: stands 12 s and stops enemy shots.","from the runes sheet"],
+  ["rewrite","Curse","Statue","Petrify: a petrified body stays as cover for 3 s and stops shots.","from the runes sheet"],
+  ["rewrite","Curse","Fracture","Petrify: the shatter does double to a body that is staggered.","from the runes sheet"],
+  ["rewrite","Curse","Quarry","Petrify: a shattered body drops a stone; walking over it heals 2%, up to 5% a floor.","from the runes sheet; capped like Drown"]],
+ Air:[["rewrite","Pull","Grapple","Vortex: the wind pulls YOU to the target instead of it to you.","your ruling: Air's poor fit with the Pull is fixed by a relic"],
+  ["rewrite","Meteor","Updraft","Downburst: the funnel throws bodies higher; they land staggered.","from the runes sheet"],
+  ["rewrite","Meteor","Eye","Downburst: standing in your own funnel, shots can't touch you.","from the runes sheet"],
+  ["rewrite","Meteor","Thunderhead","Downburst: lightning strikes each body the funnel lifts.","from the runes sheet"],
+  ["rewrite","Curse","Jolt","Static: every second tick stuns for 0.2 s.","from the runes sheet"]],
+ Any:[["action","Perfect","Corona","A Perfect lets off a small ring of your element round you, free.","kept"],
+  ["action","Perfect","Imprint","A Perfect drops a small impact of your element on the target, free.","kept"],
+  ["action","Perfect","Resonance","At a perfect streak of 5 or more, your spell deals 20% more.","kept"]],
+ Ideas:[["action","Perfect","Meniscus","A Perfect sends the art's own arc out as a wave of the element that travels 4 forward, hitting all it crosses.","shape: forward wave","Fire a flame crescent · Water a breaking wave · Earth a stone ridge bursting up along its path · Air a pale cutting gust"],
+  ["action","Perfect","Ray","A Perfect fires a thin line of the element from the strike through the target, 6 long, through every body on it.","shape: a line","Fire a heat beam · Water a pressure jet · Earth a run of spikes · Air a lightning line"],
+  ["action","Perfect","Incubation","Half a second after a Perfect, the element erupts under the target.","shape: delayed, under the target","Fire a geyser of flame · Water a spout · Earth a spike · Air a short twister"],
+  ["action","Perfect","Epicycle","Each Perfect sets a mote of the element circling you for 6 s, up to three; a mote hits what it passes through.","shape: orbiting, builds up","Fire embers · Water droplets · Earth pebbles · Air sparks"],
+  ["action","Perfect","Catalysis","The Perfect's element jumps from the target to the two nearest bodies within 3, at half strength.","chain","the element's own line between the bodies: a flame lick, a water arc, flung grit, a lightning fork"],
+  ["action","Perfect","Infusion","A Perfect puts the element's status on the target at full strength at once.","status","burn at its hottest · fully soaked · a stagger · static at its peak"],
+  ["action","Perfect","Diffusion","A Perfect spreads the target's statuses to every body within 2.","status: spread","the status marks drift off the target onto its neighbours"],
+  ["action","Perfect","Reaction","A Perfect on a body carrying your status uses it up in a burst: the more built up, the bigger.","status: cash in","Fire flares · Water bursts as steam · Earth's crust cracks off · Air discharges"],
+  ["action","Perfect","Accretion","Each Perfect in the streak makes your other Perfect syntheses 10% bigger, up to 50%.","streak","the ring, the impact and the rest visibly grow"],
+  ["action","Perfect","Catharsis","When a streak of 3 or more breaks, it lets go as a ring of the element round you, bigger the longer the streak was.","streak: softens a miss","the streak's pips fly off the wheel into the ring"],
+  ["action","Perfect","Crescendo","Every fifth Perfect in a streak sets off each Perfect synthesis you hold twice.","streak","a brighter flash on the fifth"],
+  ["action","Perfect","Coating","A Perfect coats you in the element for 2 s: the next hit on you is halved and its attacker takes the element's status.","defence","Fire a flame skin · Water a film of water · Earth a stone crust · Air a static shell"],
+  ["action","Perfect","Deflection","For half a second after a Perfect, enemy shots that reach you are turned back.","defence","the shot meets a flash of the element and flies back"],
+  ["action","Perfect","Reagent","A Perfect beside your spell's lasting effect (crater, pool, pillar, funnel, a cursed body) makes it pulse again.","ties to the spell carried","the field flashes and hits once more"],
+  ["action","Perfect","Activation","A Perfect primes your spell: its next cast within 3 s is 30% stronger, and the weapon glows until then.","ties to the spell carried","the weapon's element picture brightens; sits close to Resonance"],
+  ["action","Perfect","Slipstep","A Perfect carries you through the target to its far side, facing it. On a bow, a step back instead.","movement","Fire a burst of embers · Water a flowing slide · Earth a heavy shoulder through · Air a flip over it"],
+  ["action","Perfect","Solitude","A Perfect on a body with no other within 3 adds 30% of the hit as the element.","single target","a second, element-coloured number on the hit"]]};
+const ELS=["Ideas","Any","Fire","Water","Earth","Air"];
+const slug=s=>s.toLowerCase().replace(/[^a-z]+/g,"-");
+const OPTS=[["keep","Keep"],["change","Change"],["cut","Cut"]];
+const QUESTIONS=[...QS];
+for(const e of ELS)for(const r of RELICS[e])QUESTIONS.push({id:`rel-${e.toLowerCase()}-${slug(r[2])}`,title:`${e==="Any"||e==="Ideas"?"Perfect":e} ${r[1]==="Perfect"?"":r[1]+": "}${r[2]}`,opts:OPTS});
+const picks={};let db=null,el="Ideas";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const optBtns=(q,opts)=>opts.map(o=>`<button class="opt" data-q="${q}" data-v="${o[0]}" aria-pressed="${picks[q]?.choice===o[0]}">${esc(o[1])}</button>`).join("");
+const note=q=>`<textarea id="note-${q}" data-q="${q}" placeholder="Note" aria-label="Note">${esc(picks[q]?.note||"")}</textarea>`;
+function chips(){$("els").innerHTML=ELS.map(e=>{const n=RELICS[e].length,d=RELICS[e].filter(r=>{const q=`rel-${e.toLowerCase()}-${slug(r[2])}`;return picks[q]?.choice||picks[q]?.note;}).length;
+  return `<button class="chip ${e}" data-el="${e}" aria-pressed="${e===el}">${e==="Any"?"Perfects kept":e==="Ideas"?"New Perfects":e}<span class="n">${d}/${n}</span></button>`}).join("");
+ const all=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${all} of ${QUESTIONS.length} picked`;}
+function games(){$("games").innerHTML=GAMES.map(g=>`<div class="game"><h3>${esc(g.n)}</h3><ul>${g.pts.map(p=>`<li>${esc(p)}</li>`).join("")}</ul><div class="take"><b>Take:</b> ${esc(g.take)}</div></div>`).join("");}
+function qs(){$("qs").innerHTML=QS.map(q=>`<div class="q"><h3>${esc(q.title)}</h3>${q.text?`<p>${esc(q.text)}</p>`:""}<div class="opts">${optBtns(q.id,q.opts)}</div>${note(q.id)}</div>`).join("");}
+function list(){$("list").innerHTML=`<div class="runes">`+RELICS[el].map(r=>{const q=`rel-${el.toLowerCase()}-${slug(r[2])}`;const K=KIND[r[0]];
+  return `<article class="rune${picks[q]?.choice==="cut"?" cut":""}" data-card="${q}">
+   <div class="rt"><h3>${esc(r[2])}</h3><span class="kind" style="background:${K[1]}">${K[0]}</span>${r[1]==="Perfect"?"":`<span class="or">${esc(r[1])}</span>`}</div>
+   <p>${esc(r[3])}</p>${r[5]?`<p class="was"><b>Looks:</b> ${esc(r[5])}</p>`:""}<p class="was">${esc(r[4][0].toUpperCase()+r[4].slice(1))}.</p>
+   <div class="opts">${optBtns(q,OPTS)}</div>${note(q)}</article>`;}).join("")+`</div>`;}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(qid){const ta=$("note-"+qid);const n=ta?ta.value:(picks[qid]?.note||"");picks[qid]={...(picks[qid]||{}),note:n};chips();
+ if(!db)return;try{await db.doc("picks/"+qid).set({choice:picks[qid].choice||null,note:n,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const c=e.target.closest(".chip[data-el]");if(c){el=c.dataset.el;chips();list();return;}
+ const o=e.target.closest(".opt");if(o){const q=o.dataset.q,v=o.dataset.v;const cur=picks[q]?.choice;picks[q]={...(picks[q]||{}),choice:cur===v?null:v};
+  document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q].choice)));
+  const card=document.querySelector(`[data-card="${q}"]`);if(card)card.classList.toggle("cut",picks[q].choice==="cut");save(q);}
+});
+let tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="relics3",ROUND_NAME="Alchemy syntheses sheet 3";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");
+    document.querySelectorAll(`.opt[data-q="${d.id}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===data.choice)));
+    const card=document.querySelector(`[data-card="${d.id}"]`);if(card)card.classList.toggle("cut",data.choice==="cut");}
+   chips();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+games();qs();chips();list();
+window.__el=e=>{el=e;chips();list();};
+}
+</script>
+</body>
+</html>

@@ -194,6 +194,7 @@ namespace Convergence.Core
         public UI.GearDisplayScreen GearDisplayScreen { get; private set; }
         public UI.RiftScreen RiftScreen { get; private set; }
         public UI.StakeScreen StakeScreen { get; private set; }
+        public UI.MetalChoiceScreen MetalChoice { get; private set; }
         public UI.BoothScreen BoothScreen { get; private set; }
         public UI.PauseScreen PauseScreen { get; private set; }
         public UI.SettingsScreen SettingsScreen { get; private set; }
@@ -498,6 +499,7 @@ namespace Convergence.Core
             GearDisplayScreen = gameObject.AddComponent<UI.GearDisplayScreen>();
             RiftScreen = gameObject.AddComponent<UI.RiftScreen>();
             StakeScreen = gameObject.AddComponent<UI.StakeScreen>();
+            MetalChoice = gameObject.AddComponent<UI.MetalChoiceScreen>();
             BoothScreen = gameObject.AddComponent<UI.BoothScreen>();
             BoothScreen.Init(() => _profile, TakePortraitIn, BeginConnectWallet);
             PauseScreen = gameObject.AddComponent<UI.PauseScreen>();
@@ -572,6 +574,11 @@ namespace Convergence.Core
                     (_player.Blade != null && _player.Blade.Airborne)
                     || (_player.Resource != null && _player.Resource.CanFireAny));
 
+            // The ability button shows the carried spell's sign while Alchemy is on (the user, 2026-12-18).
+            Controls.CarriedMetal = () =>
+                Tuning.Alchemy.On && _player != null && _player.Resource != null && _player.Resource.Arsenal != null
+                    ? _player.Resource.Arsenal.Spell : (MetalKind?)null;
+
             // Same wiring, for the chest's defensive ability (GUARD).
             Controls.GuardReady = () => _player != null && _player.DefenseReady;
 
@@ -623,6 +630,7 @@ namespace Convergence.Core
             await LookUpWaitingRunAsync();
             await ForfeitStaleStake();
             Mastery = new Progression.BoardState(_profile.Mastery);
+            Mastery.AlchemyLevels = new Progression.AlchemyState(_profile).Level;
 
             // A profile from an older board (the rebuild of 2026-10-05 changed every node id) has
             // its purchases dropped and their levels returned, with a note for the mastery screen;
@@ -635,6 +643,7 @@ namespace Convergence.Core
             if (staleNodes > 0)
                 Debug.Log($"[ProfileStore] dropped {staleNodes} mastery entries the board no longer has.");
             MasteryScreen.Init(() => _profile);
+            MasteryScreen.InitAlchemy(SaveAlchemy);
             bool seeded = EnsureKit(_profile);
             if (EnsureStarterGear(_profile) || seeded)
                 await _store.UnlockAsync(_profile);
@@ -933,6 +942,14 @@ namespace Convergence.Core
         /// The same write point as Equip, and for the same reason - the look is account-level and
         /// permanent, not run-scoped, and it is the half of the profile a token actually depicts.
         /// </summary>
+        /// <summary>An Alchemy purchase (the mastery screen's tab): the board's totals take the new
+        /// distillation's bonus, then checkpoint, as an equip does.</summary>
+        public async void SaveAlchemy()
+        {
+            Mastery?.MarkDirty();
+            await _store.UnlockAsync(_profile);
+        }
+
         public async void SaveLook()
         {
             RepaintLive();
@@ -2309,6 +2326,7 @@ namespace Convergence.Core
                 await LookUpWaitingRunAsync();
                 await ForfeitStaleStake();
                 Mastery = new Progression.BoardState(_profile.Mastery);
+            Mastery.AlchemyLevels = new Progression.AlchemyState(_profile).Level;
                 bool seeded = EnsureKit(_profile);
                 if (EnsureStarterGear(_profile) || seeded) await _store.UnlockAsync(_profile);
                 await SettleEndedWaitingAsync();
@@ -2506,7 +2524,7 @@ namespace Convergence.Core
                       || TransmutationScreen.IsOpen || ShowcasePicker.IsOpen || UI.HubThemeScreen.IsOpen || (ExchangeScreen.IsOpen || ChoiceList.IsOpen)
                       || TransmuteScreen.IsOpen
                       || TxScreen.IsOpen || CharacterScreen.IsOpen || ForgeScreen.IsOpen
-                      || ManualScreen.IsOpen || GearDisplayScreen.IsOpen || RiftScreen.IsOpen || StakeScreen.IsOpen
+                      || ManualScreen.IsOpen || GearDisplayScreen.IsOpen || RiftScreen.IsOpen || StakeScreen.IsOpen || UI.MetalChoiceScreen.IsOpen
                       || BoothScreen.IsOpen
                       || PauseScreen.IsOpen || SettingsScreen.IsOpen || ControlsScreen.IsOpen
                       || HudSettingsScreen.IsOpen
@@ -2620,7 +2638,7 @@ namespace Convergence.Core
                 TransmutationScreen.IsOpen || ShowcasePicker.IsOpen || UI.HubThemeScreen.IsOpen || (ExchangeScreen.IsOpen || ChoiceList.IsOpen) ||
                 TransmuteScreen.IsOpen ||
                 TxScreen.IsOpen || ForgeScreen.IsOpen || ManualScreen.IsOpen ||
-                GearDisplayScreen.IsOpen || RiftScreen.IsOpen || StakeScreen.IsOpen || BoothScreen.IsOpen ||
+                GearDisplayScreen.IsOpen || RiftScreen.IsOpen || StakeScreen.IsOpen || UI.MetalChoiceScreen.IsOpen || BoothScreen.IsOpen ||
                 PauseScreen.IsOpen || SettingsScreen.IsOpen || ControlsScreen.IsOpen ||
                 HudSettingsScreen.IsOpen || InventoryScreen.IsOpen) return;
 
@@ -2952,24 +2970,39 @@ namespace Convergence.Core
         // ------------------------------------------------------------------ run lifecycle
 
         /// <summary>
-        /// The sigil door. Asks the stake question first when there is one to ask - a character
-        /// wearing no stakeable piece walks straight through. Backing out of the question stays
-        /// in the hub. The number-key shortcut skips this and runs unstaked.
+        /// The sigil door. THE RUN START (settled with the user 2026-12-18, mock
+        /// https://claude.ai/artifact/EQVVxWnzyfSdsbAzQ3DL9C): the metal first (MetalChoiceScreen, with Alchemy on),
+        /// then the stake when there is one to ask (StakeScreen, its tablets inlaid with that metal) - a character
+        /// wearing no stakeable piece walks straight through. ESC on the metals stays in the hub; ESC on the stake
+        /// goes back to the metals. The number-key shortcut skips the stake and runs unstaked.
         ///
         /// A RUN LEFT WAITING comes first: the gate offers it back (resume, end it, or not now)
         /// and never starts a new run over it.
         /// </summary>
         void EnterGate(ElementType element)
         {
-            if (_state != State.Hub || StakeScreen == null || StakeScreen.IsOpen) return;
+            if (_state != State.Hub || StakeScreen == null || StakeScreen.IsOpen || UI.MetalChoiceScreen.IsOpen) return;
             if (_waiting != null) { AskWaitingRun(); return; }
+            // A kit not yet chosen at the forge is chosen first - nobody goes down unarmed, and the stake asks
+            // about what is worn.
+            if (KitWaiting()) { EnsureKit(_profile); AskKit(() => EnterGate(element)); return; }
+            if (Tuning.Alchemy.On && _startMetal == null) { AskStartMetal(element, true, () => AskStake(element)); return; }
+            AskStake(element);
+        }
+
+        /// <summary>The stake, after the metal: asked only of a character wearing something stakeable, never on its first run.</summary>
+        void AskStake(ElementType element)
+        {
             var candidates = GearStake.Candidates(_profile);
             // NOT ON A CHARACTER'S FIRST RUN (the user's call, 2026-11-02): a wager on gear the
             // player has never fought in is a question asked too early.
             if (candidates.Count == 0 || _profile.TotalRuns == 0) { StartRun(element); return; }
             StakeScreen.Open(_canvas.transform, candidates, _profile.RiftBoxes, _hub,
+                _startMetal ?? Metals.Start, element,
                 onChoose: (chosen, insured) => StartRun(element, chosen, insured),
-                onCancel: null);
+                onCancel: Tuning.Alchemy.On
+                    ? () => { _startMetal = null; AskStartMetal(element, false, () => AskStake(element)); }
+                    : null);
         }
 
         void StartRun(ElementType element) => StartRun(element, null, false);
@@ -2996,6 +3029,12 @@ namespace Convergence.Core
                 {
                     EnsureKit(_profile);
                     AskKit(() => StartRun(element, stake, insured));
+                    return;
+                }
+                // ALCHEMY: the run's first metal is chosen from the kept offer of two before it starts.
+                if (Tuning.Alchemy.On && _startMetal == null)
+                {
+                    AskStartMetal(element, true, () => StartRun(element, stake, insured));
                     return;
                 }
                 await StartRunAsync(element, stake, insured);
@@ -3290,6 +3329,7 @@ namespace Convergence.Core
             if (TransmuteScreen.IsOpen) TransmuteScreen.Close();
             if (TxScreen.IsOpen) TxScreen.Close();
             if (StakeScreen.IsOpen) StakeScreen.Close();
+            if (UI.MetalChoiceScreen.IsOpen) MetalChoice.Close();
             if (ConfirmDialog.IsOpen) ConfirmDialog.Close();
             if (PauseScreen.IsOpen) PauseScreen.Close();
             if (SettingsScreen.IsOpen) SettingsScreen.Close();
@@ -3304,6 +3344,7 @@ namespace Convergence.Core
         async System.Threading.Tasks.Task StartRunAsync(ElementType element, MintedGearRecord stake, bool insured)
         {
             if (!ReadyForRun("StartRun")) return;
+            _fade.Light(true);   // into the light (the run start, 2026-12-18); BuildUnderBlack's Clear puts the black back
             await LeaveHubAsync();
 
             int token = _runToken;
@@ -3333,6 +3374,7 @@ namespace Convergence.Core
             // A LOCAL stand-in for the server's sticky run seed - the day the service issues
             // seeds, this is the one line that changes.
             _planner = new Rifts.FloorPlanner(Guid.NewGuid().GetHashCode());
+            BeginRunAlchemy();
             _alive.Clear();
             _spawnQueue.Clear();
             ResetRounds();
@@ -3579,6 +3621,11 @@ namespace Convergence.Core
             // swappable per the economy design. An authored full-character prefab still wins.
             var rig = Art.Gear.CharacterRigFactory.Build(go, element, 10);
             rig.SetVisualScale(Tuning.Player.ArenaVisualScale);
+            // A small soft light of their own (the user's pick, round dress1): never lost in the dark.
+            var light = new GameObject("light");
+            light.transform.SetParent(go.transform, false);
+            Convergence.Art.Lighting.Glow.Attach(light, Tuning.Lighting.PlayerRadius, Tuning.Lighting.PlayerColor,
+                                                 Tuning.Lighting.PlayerIntensity).Soft = true;
 
 
             var col = go.AddComponent<CircleCollider2D>();
@@ -3939,8 +3986,10 @@ namespace Convergence.Core
             // to know who struck.
             // The ledger's own (Senescence, Acetum) needs to know who struck too.
             // The run clock's HEAT on every hit (Core.RunClock): 1 outside the Short Descent.
-            hp.ScaleIncoming = info => board.ScaleIncoming(info) * effects.ScaleIncoming(info) * Core.RunClock.IncomingScale(info);
-            hp.ModifyHeal = effects.ModifyHeal;
+            hp.ScaleIncoming = info => board.ScaleIncoming(info) * effects.ScaleIncoming(info) * Core.RunClock.IncomingScale(info)
+                                       * (pc != null && pc.Resource != null && pc.Resource.SpellArsenal != null ? pc.Resource.SpellArsenal.IncomingFrom(info.Source) : 1f);   // Wither
+            // The Pull's burden while it is carried (Alchemy): less healing received.
+            hp.ModifyHeal = a => effects.ModifyHeal(a) * (pc != null && pc.Resource != null && pc.Resource.SpellArsenal != null ? pc.Resource.SpellArsenal.BurdenHealing : 1f);
             hp.SurviveLethal = effects.SurviveLethal;
 
             // Salt reads the hit AFTER it resolved, so the stack that fills the Ward is itself
@@ -4062,6 +4111,16 @@ namespace Convergence.Core
             var hold = Mastery.HoldRelease(element);
             resource.HasHold = hold.HasValue;
             if (hold.HasValue) resource.HoldKind = hold.Value;
+
+            // ALCHEMY (behind Tuning.Alchemy.On): a run starts on the metal taken from the start offer
+            // (AskStartMetal), at the character's own distillations; a resumed run puts back the spell it
+            // carried (PlayerController.RestoreRun).
+            var alchemy = new Progression.AlchemyState(_profile ?? new CharacterProfile());
+            resource.Arsenal.Spell = _startMetal ?? Metals.Start;
+            _startMetal = null;
+            resource.Arsenal.LevelOf = alchemy.Level;
+            resource.Arsenal.RunesOf = m => { var keys = new List<string>(); foreach (var r in alchemy.Active(m)) keys.Add(r.Key); return keys; };
+            Rifts.GearPickup.ReachMul = Rifts.RiftBoxPickup.ReachMul = resource.Arsenal.PickupReachMul;   // Copper III
 
             return pc;
         }
@@ -4260,6 +4319,8 @@ namespace Convergence.Core
 
             bool needsCover = wave != null && (_plan.Rift == Rifts.RiftKind.Red || wave.Fields(EnemyKind.Turret));
 
+            Hazards.EdgePieces.Clear();   // last floor's pillars no longer steer arrivals
+            Hazards.Waking.Clear();       // nor do last floor's sleeping pits wait on this one's wave
             if (_hazardRoot != null && !ownRoom)
             {
                 bool hurt = _player.Health.Current < _player.Health.Max - 0.5f;
@@ -4272,10 +4333,19 @@ namespace Convergence.Core
                                                 stormAllowed: !IsBossFloor(_floor), circle: circle,
                                                 needsCover: needsCover, pitPlan: pitPlan);
                 _circle = HazardBuilder.LastRing;
+                // Height at the room's edges (Hazards.EdgePieces) - not on a platform's own ground.
+                if (_platform == PlatformKind.None)
+                    Hazards.EdgePieces.Lay(_hazardRoot, _planner != null ? _planner.SceneSeed(_floor) : _floor,
+                                           _spire != null ? (Vector2?)_spire.transform.position : null,
+                                           _circle != null ? (Vector2?)_circle.transform.position : null);
                 // Set dressing last, round everything placed - a picture only (Art.Biomes.Decor).
                 Art.Biomes.Nigredo.PlaceCrystals(_arenaRoot, _planner != null ? _planner.SceneSeed(_floor) : _floor);
+                Hazards.FloorRegions.Lay(_hazardRoot, _planner != null ? _planner.SceneSeed(_floor) : _floor,
+                                         _spire != null ? (Vector2?)_spire.transform.position : null,
+                                         _circle != null ? (Vector2?)_circle.transform.position : null);
                 Art.Biomes.Decor.Dress(_hazardRoot, (_planner != null ? _planner.SceneSeed(_floor) : _floor) + 101,
-                                       Arena.HalfExtents, _spire != null ? (Vector2?)_spire.transform.position : null);
+                                       Arena.HalfExtents, _spire != null ? (Vector2?)_spire.transform.position : null,
+                                       _circle != null ? (Vector2?)_circle.transform.position : null);
                 if (_circle != null)
                     _hud?.Flash("a transmutation circle is drawn  -  land or take three blows inside it, then use it");
             }
@@ -4345,6 +4415,8 @@ namespace Convergence.Core
             _spirePool = wave.Spent;
             _spireKilled = 0f;
             _spireRaised = false;
+            // The room starts calm; its fire and spikes wake as the wave falls (Hazards.Waking).
+            Hazards.Waking.Begin(_planner != null ? _planner.SceneSeed(_floor) : _floor);
 
             // Fill up to the on-screen cap now; whatever's left waits in _spawnQueue and is
             // drained one at a time by HookDeath's Died handler as slots open.
@@ -4384,6 +4456,7 @@ namespace Convergence.Core
         {
             Hazards.ProjectionLines.DamageScale = Enemies.FloorDifficulty.Damage(_floor);
             _player?.Effects?.OnFloorStarted();
+            _player?.Resource?.SpellArsenal?.FloorStartPerk(_player.Resource);   // Tin III
         }
 
         /// <summary>Floors a captured spire's boon still has to run past its own (Lodestone).</summary>
@@ -4650,6 +4723,8 @@ namespace Convergence.Core
                 _hud?.Flash(lying == 1 ? "a piece of gear is still on the floor"
                                        : $"{lying} pieces of gear are still on the floor");
             SettleFloorRift();
+            StandMetalRift();   // Alchemy: the run's metal Rift, on the floors it planned
+            StandSynthesisTear();   // Alchemy: a synthesis on boss floors and beside a metal Rift
             if (runEnds && Core.RunFormat.Showcase)
             {
                 // THE SHOWCASE ends through its Blue Rift (FloorPlanner plans it on the last floor):
@@ -4964,7 +5039,8 @@ namespace Convergence.Core
             // the ledger's percentage on top. If one moves, move both.
             float want = Mathf.Max(1f,
                 Art.Gear.StatPercents.Apply(baseHp, _player.Stats?.MaxHp ?? 0f)
-                * Modifiers.Current.MaxHpMul);
+                * Modifiers.Current.MaxHpMul
+                * (_player.Resource?.SpellArsenal?.BurdenMaxHealth ?? 1f));   // the Aura's burden (Alchemy)
             _player.Health.SetMax(want);
 
             // The wheel is the other value that is read once rather than polled. Derived from the
@@ -6471,6 +6547,7 @@ namespace Convergence.Core
                 }
 
                 _spireKilled += cost;
+                if (_spirePool > 0f) Hazards.Waking.Progress(_spireKilled / _spirePool);
                 // Each body rolls its OWN drops (its place in the wave), so a floor replayed after a
                 // resume pays the same drops off the same enemies, whatever order they fall in -
                 // nothing to gain by choosing which to kill first.
@@ -6677,15 +6754,16 @@ namespace Convergence.Core
             var angle = UnityEngine.Random.value * Mathf.PI * 2f;
             var p = new Vector2(Mathf.Cos(angle) * (HalfWidth - 1.4f),
                                 Mathf.Sin(angle) * (HalfHeight - 1.4f));
-            // Never on an island (the chasm stones): a body arriving there could never leave.
-            if (Arena.OnFloor(p, 0.6f) && !Arena.OnIsland(p, 0.6f)) return p;
+            // Never on an island (the chasm stones): a body arriving there could never leave. Never
+            // inside an edge pillar either (Hazards.EdgePieces): walk in past it.
+            if (Arena.OnFloor(p, 0.6f) && !Arena.OnIsland(p, 0.6f) && !Hazards.EdgePieces.Near(p, 0.6f)) return p;
             // The room's shape walled this stretch of edge (a corner block, a hall's flank):
             // walk in toward the middle until there is floor - the pack still arrives from that
             // side of the room, just from the inside face of the wall.
             for (float t = 0.1f; t < 1f; t += 0.1f)
             {
                 var q = Vector2.Lerp(p, Vector2.zero, t);
-                if (Arena.OnFloor(q, 0.6f) && !Arena.OnIsland(q, 0.6f)) return q;
+                if (Arena.OnFloor(q, 0.6f) && !Arena.OnIsland(q, 0.6f) && !Hazards.EdgePieces.Near(q, 0.6f)) return q;
             }
             return Arena.NearestFloor(p, 0.6f);
         }
@@ -6759,6 +6837,9 @@ namespace Convergence.Core
             _runCalx = 0;
             var weapon = _player ? _player.Weapon : Art.Gear.WeaponClass.Greatsword;
             if (survived) NoteEscape();
+            // ALCHEMY: a death, an escape or the tower cleared uses up the start offer (saved with the run's end
+            // below); an abandoned run keeps it, so quitting never re-rolls it.
+            if (Tuning.Alchemy.On && (survived || died)) new Progression.AlchemyState(_profile).UseStartOffer();
 
             // An avatar's boxes still outstanding, then floor 100's box, so they are secured and
             // banked with everything else.
@@ -7222,6 +7303,8 @@ namespace Convergence.Core
                 PosX = _resumePos.x,
                 PosY = _resumePos.y,
                 Planner = _planner?.Copy(),
+                Wish = _runWish ?? "",
+                MetalRifts = new List<int>(_metalRiftsUsed ?? new List<int>()),
                 RunSeconds = Time.time - _runStartTime,
                 RunClock = Clock.Seconds,
                 Format = Core.RunFormat.WireName,
@@ -7839,6 +7922,7 @@ namespace Convergence.Core
             _runCalxTaken = s.RunCalxTaken;
             _runStartTime = Time.time - s.RunSeconds;
             _planner = s.Planner?.Copy() ?? new Rifts.FloorPlanner(Guid.NewGuid().GetHashCode());
+            RestoreRunAlchemy(s);
             _alive.Clear();
             _spawnQueue.Clear();
             ResetRounds();

@@ -36,6 +36,9 @@ namespace Convergence.Combat
 
         // EXPOSED (Lucid): its attack missed, and it takes more for a moment.
         float _exposedRemaining, _exposedVulnerability = 1f;
+        /// <summary>ALCHEMY'S CURSE (Saturn): marked bodies take more from everything for a while; the
+        /// spell's element adds its own weakness (ReleaseArsenal.Curse).</summary>
+        float _cursedRemaining, _curseVulnerability = 1f;
 
         public float MoveMultiplier
         {
@@ -62,6 +65,12 @@ namespace Convergence.Combat
 
         public bool Burning => _burnRemaining > 0f || _wBurnRemaining > 0f;
         public bool Soaked => _soakRemaining > 0f;
+        /// <summary>Under the player's Curse (Alchemy), and the element that laid it.</summary>
+        public bool Cursed => _cursedRemaining > 0f;
+        public ElementType CurseElement { get; private set; }
+        public float CurseRemaining => Mathf.Max(0f, _cursedRemaining);
+        /// <summary>Earth's Petrify: stone laid by hits on the cursed (ReleaseArsenal.Curse).</summary>
+        [System.NonSerialized] public int CurseStacks;
         public bool Staggered => _staggerRemaining > 0f;
         public int StaggerStacks => _staggerRemaining > 0f ? _staggerStacks : 0;
 
@@ -223,7 +232,8 @@ namespace Convergence.Combat
             if (!_health) return;
             _health.Vulnerability = (_soakRemaining > 0f ? _soakVulnerability : 1f)
                                   * (_congealRemaining > 0f ? _congealVulnerability : 1f)
-                                  * (_exposedRemaining > 0f ? _exposedVulnerability : 1f);
+                                  * (_exposedRemaining > 0f ? _exposedVulnerability : 1f)
+                                  * (_cursedRemaining > 0f ? _curseVulnerability : 1f);
         }
 
         /// <summary>EXPOSED (Lucid): an enemy whose wind-up missed takes more for a moment - the
@@ -232,6 +242,17 @@ namespace Convergence.Combat
         {
             _exposedVulnerability = Mathf.Max(_exposedRemaining > 0f ? _exposedVulnerability : 1f, vulnerability);
             _exposedRemaining = Mathf.Max(_exposedRemaining, duration);
+            RefreshVulnerability();
+        }
+
+        /// <summary>CURSED (Alchemy's Curse): takes more from everything for a while - the stronger of two
+        /// overlapping, the longer of their times.</summary>
+        public void ApplyCurse(float duration, float vulnerability, ElementType element)
+        {
+            if (_cursedRemaining <= 0f) CurseStacks = 0;
+            _curseVulnerability = Mathf.Max(_cursedRemaining > 0f ? _curseVulnerability : 1f, vulnerability);
+            _cursedRemaining = Mathf.Max(_cursedRemaining, duration);
+            CurseElement = element;
             RefreshVulnerability();
         }
 
@@ -323,9 +344,13 @@ namespace Convergence.Combat
         /// <summary>Spends the stagger stacks (Congelation consumes them as it roots).</summary>
         public void ClearStaggerStacks() => _staggerStacks = 0;
 
+        /// <summary>How fast this body's statuses run out (1 for every body but a player with Lead III,
+        /// Alchemy: statuses on you last less).</summary>
+        [System.NonSerialized] public float ClockScale = 1f;
+
         void Update()
         {
-            float dt = Time.deltaTime;
+            float dt = Time.deltaTime * ClockScale;
 
             // The mark expires on a timer OR the moment a hit spends it, whichever comes first -
             // Health clears the multiplier itself, so this only has to notice that it is gone.
@@ -393,6 +418,11 @@ namespace Convergence.Combat
                 if (_congealRemaining <= 0f) { _congealVulnerability = 1f; RefreshVulnerability(); }
             }
 
+            if (_cursedRemaining > 0f)
+            {
+                _cursedRemaining -= dt;
+                if (_cursedRemaining <= 0f) { _curseVulnerability = 1f; CurseStacks = 0; RefreshVulnerability(); }
+            }
             if (_exposedRemaining > 0f)
             {
                 _exposedRemaining -= dt;

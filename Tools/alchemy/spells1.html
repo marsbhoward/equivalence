@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Alchemy spells sheet</title>
+<meta name="claude:search" content="A working sheet for a game's seven planetary spells: base numbers, element variants, how each element's meter suits each spell, and borrowed ideas from action RPGs. Each row takes a keep, rework or cut pick and a note, then a submit button sends the picks. Laid out as tabbed tables with planet glyphs.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:light-dark(#1b1722,#0b090d);--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:120px}
+header{background:var(--band);color:var(--bandink);padding:28px 16px 0}
+.wrap{max-width:1400px;margin:0 auto}
+h1{font:700 clamp(28px,4vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 18px;max-width:70ch;color:#cfc7da}
+.glyphs{display:flex;gap:18px;font-size:28px;margin:0 0 18px;flex-wrap:wrap}
+.glyphs span{display:flex;flex-direction:column;align-items:center;font-size:28px;line-height:1}
+.glyphs small{font:500 12px Inter;color:#b9b0c6;margin-top:4px}
+nav{display:flex;gap:4px;overflow-x:auto;position:sticky;top:0;z-index:3;background:var(--band);padding:0 16px}
+nav button{font:600 15px Inter;color:#cfc7da;background:none;border:0;padding:12px 16px;min-height:44px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:#fff;border-color:var(--red)}
+main{padding:20px 16px}
+section[hidden]{display:none}
+h2{font:700 24px/1.1 Cinzel,serif;margin:4px 0 6px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 16px}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--cell);font-weight:600;position:sticky;top:0;white-space:nowrap}
+td.p{white-space:nowrap;font-weight:600}
+.pl{font-size:22px;line-height:1;margin-right:6px;vertical-align:-3px}
+td.wide{min-width:220px}td.mid{min-width:140px}
+.grp td{background:var(--cell);font:700 16px Cinzel,serif;padding-top:14px}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 13px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:6px 9px;min-height:36px;cursor:pointer}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,nav button:focus-visible,#submit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-width:180px;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:6px 8px;resize:vertical}
+.dots{color:var(--gold);letter-spacing:2px;font-size:16px}
+.fit td{min-width:120px}
+.fit .why{display:block;color:var(--mute);font-size:13px}
+.el{font-weight:700}
+.Fire{color:light-dark(#c2410c,#ff8a4c)}.Water{color:light-dark(#1d5fa8,#6cb4ff)}.Earth{color:light-dark(#7a5a1e,#d3a85a)}.Air{color:light-dark(#4b6b78,#b4d4df)}
+.tag{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;margin:2px 4px 0 0;color:var(--mute)}
+.gen{margin-top:20px;max-width:900px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
+.vcard{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--cell)}
+.vcard p{margin:6px 0;font-size:14px}
+.jump{font:600 14px Inter;border:1px solid var(--line);border-radius:5px;padding:9px 14px;color:var(--ink);text-decoration:none}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:var(--red);color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Alchemy: the seven spells</h1>
+<p>Base numbers for each spell before the elements, the permanent bonuses and rune slots each distillation opens, the four element versions of each, which spells suit each element's meter, and ideas borrowed from Hades, Kingdom Hearts 2, Diablo and their kin. Every number is a starting point. Pick and note any row, then Submit.</p>
+<div class="glyphs" id="glyphs"></div>
+</div>
+<nav role="tablist" id="tabs"></nav>
+</header>
+<main class="wrap">
+<section id="t-spells"></section>
+<section id="t-slots" hidden></section>
+<section id="t-runes" hidden></section>
+<section id="t-fit" hidden></section>
+<section id="t-ideas" hidden></section>
+</main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+const P = {Mars:"♂",Sun:"☉",Moon:"☽",Mercury:"☿",Venus:"♀",Jupiter:"♃",Saturn:"♄"};
+const SPELLS = [
+ {id:"bolt",perm:["+3% damage","+3% damage","a kill refunds 5% meter"],pl:"Mars",metal:"iron",name:"Bolt",role:"single target",input:"tap; up to 3 casts chained, 2 s apart at most; right after a weapon art lands, a press fires the third at once as a follow-up",shape:"a projectile along the aim, range 7, first body it meets",dmg:"3 / 3 / 5",meter:"25% / 25% / 50% (the third casts alone after a weapon art)",cd:"0.6 s between casts, 4 s after the chain",burden:"while carried: 8% less weapon damage (the Bolt's own untouched)",d1:"damage",d2:"range and projectile speed",d3:"the third cast splits into three"},
+ {id:"meteor",perm:["+4% area","+4% area","elites take 10% more from spells"],pl:"Sun",metal:"gold",name:"Meteor",role:"crowd",input:"tap",shape:"on the lock-on target, else 5 ahead; floor tell, lands 0.8 s later; radius 3",dmg:"12 to every body caught",meter:"100%",cd:"12 s",burden:"while carried: 30% less meter gain",d1:"radius",d2:"damage",d3:"a second impact 1 s after the first"},
+ {id:"push",perm:["+3% damage reduction","+3% damage reduction","a parry fills 10% meter"],pl:"Moon",metal:"silver",name:"Push",role:"crowd, space",input:"hold to charge (fills in 1.2 s), let go; past full it fires itself; a tap gives the smallest ring",shape:"a ring out from you; radius 2.5 to 5, push 2 to 5 with the charge; throws bodies into pits",dmg:"2 to 5 with the charge",meter:"50%",cd:"6 s",burden:"while carried: 6% more damage taken (half speed while charging stays as how the charge plays)",d1:"charges faster",d2:"bigger radius and push",d3:"the ring breaks enemy shots it passes"},
+ {id:"leap",perm:["+3% move speed","+3% move speed","dash cooldown 15% shorter"],pl:"Mercury",metal:"quicksilver",name:"Dash",role:"repositioning, damage to grow",input:"tap; goes where the stick points (away from the nearest enemy with no stick)",shape:"a dash of 4 that passes through bodies",dmg:"2 to each body dashed through",meter:"30%",cd:"3 s",burden:"while carried: 10% less movement speed (the dash never parries)",d1:"distance",d2:"a second dash within 1 s at no cost",d3:"immune during the dash (still no parry)"},
+ {id:"pull",perm:["+3% healing received","+3% healing received","loose pickups drawn in from twice as far"],pl:"Venus",metal:"copper",name:"Pull",role:"gathers",input:"tap; 3 strikes chained, 2 s apart at most",shape:"a 60° cone reaching 3 / 4.5 / 6; drags bodies to 1.5 in front of you",dmg:"2 / 3 / 5",meter:"33% a strike",cd:"8 s after the chain",burden:"while carried: 25% less healing received",d1:"reach",d2:"damage",d3:"the third strike holds what it gathers for 1 s"},
+ {id:"aura",perm:["+5% meter gain","+5% meter gain","each floor starts with 25% meter"],pl:"Jupiter",metal:"tin",name:"Aura",role:"single target, sustained",input:"tap on, tap off",shape:"round you, radius 3; the element decides what it does",dmg:"the element's",meter:"drains while on, 1.5x the element's default gain; off when empty",cd:"2 s between switches",burden:"while carried: max health 10% lower (the drain is its cost)",d1:"slower drain",d2:"stronger and wider",d3:"when the meter runs dry it bursts its effect once"},
+ {id:"curse",perm:["+8% status duration","+8% status duration","statuses on you last 15% less"],pl:"Saturn",metal:"lead",name:"Curse",role:"sets up",input:"tap",shape:"an area of radius 2.5 on the lock-on target, else 4 ahead; marks every body in it for 8 s",dmg:"the cursed take +20% from everything; the element adds a weakness",meter:"40%",cd:"8 s",burden:"while carried: 6% less attack speed",d1:"radius",d2:"duration",d3:"spreads to the nearest body when a cursed one dies"},
+];
+const ELS = ["Fire","Water","Earth","Air"];
+const RUNES = {
+ bolt:["Fireball: bursts on hit, a burn","Ice Shard: pierces, a soak","Stone Spear: heavy, knocks back, a stagger","Chain Lightning: jumps to 3 more"],
+ meteor:["Meteor: a crater that burns","Deluge: a column of water crashes, soaks all","Rockfall: boulders in a ring, a stagger","Thunderstorm: strikes over 3 s round the spot"],
+ push:["Flare: the burn grows with the charge","Breaker: a wave that soaks; freezes at full charge","Shockwave: the ground heaves, a stagger","Gale: the widest throw, bodies go furthest"],
+ leap:["Flame Dash: a burning trail","Wavecrest: a ride that soaks and shoves aside","Shoulder Charge: barrels through, a stagger","Teleport: three blinks, each through what it crosses"],
+ pull:["Pyre: flame tethers drag bodies in, the third flares","Undertow: a whirlpool pulls and soaks","Lodestone: a magnetic stone, bodies slam into it and each other","Vortex: an inward wind that catches shots too"],
+ aura:["Immolation: burns what stands near","Wellspring: regeneration (name clashes with an exchange entry)","Thorns: melee hits on you strike back","Haste: attack and move speed"],
+ curse:["Kindle: the cursed burn from every hit","Chill: the cursed are slowed","Brittle: the cursed lose armour, take more","Unmoored: knocked further, shots miss them more"],
+};
+const METERS = {
+ Fire:"fights: fills on hits landed, taken and parried; drains when idle",
+ Water:"aims: fills per landed swing, double on the soaked; a miss costs",
+ Earth:"stands: fills while you hold your ground",
+ Air:"moves: fills while you keep moving; the streak gives Accuracy",
+};
+// fit: 1-3 and why, per spell per element
+const FIT = {
+ bolt:[[1,"ranged casts stop the hits that keep it full"],[3,"aimed casts, and the soak doubles the next gain"],[2,"cast standing; fine"],[3,"cast on the move, the streak's Accuracy lands them"]],
+ meteor:[[2,"one big spend; refills in the fight after"],[2,"lands on soaked packs"],[3,"plant, fill, drop it"],[2,"one spend, the burden stops a moving refill"]],
+ push:[[3,"for the thick of it, where Fire lives"],[2,"makes space to aim"],[3,"charge standing: the slow costs Earth nothing"],[1,"charging slows you, Air's opposite (rune should not slow)"]],
+ leap:[[2,"in to the fight"],[1,"moves away from the aim"],[1,"moving empties the stillness"],[3,"motion is Air's gain"]],
+ pull:[[2,"brings the fight to you"],[2,"gathers for one aimed hit"],[3,"stand and bring them in"],[1,"Air wants to go to them (rune could pull you instead)"]],
+ aura:[[3,"a brawl keeps the drain fed"],[1,"per-swing gain loses to the drain"],[2,"standing gain feeds it"],[2,"keep moving to feed it"]],
+ curse:[[2,"more hits, more heat"],[3,"set up, then aim"],[2,"marks the ones you wait for"],[2,"marks you can kite"]],
+};
+const IDEAS = [
+ ["Hades and Hades II",[
+  ["hades-slot","Boons ride a fixed slot (attack, special, cast, dash); the god decides what it does","The frame we already have: the spell is the slot, the element is the god. One spell, four runes.","all"],
+  ["hades-status","Each god's status: Demeter's Chill stacks to a Shatter at 10, Ares's Doom lands later, Dionysus's Hangover stacks","Each element's mark gets a threshold: soak stacks to a freeze, burn stacks to a flare, stagger to a topple, shove to a fling. Spells apply big stacks, basics small.","all"],
+  ["hades-omega","Hades II Omega moves: hold the button for an empowered version that costs more magick","Every tap spell gets a held form for extra meter: a held Bolt is a piercing lance, a held Meteor aims further, a held Dash goes twice as far. The Push already is one.","all"],
+  ["hades-selene","Hades II Selene's Hex: one ultimate a run, recharged by spending magick, upgraded on her Path of Stars","The nearest model to our whole system. Her path ends in a choice between two upgrades: our third distillation could too.","distillations"],
+  ["hades-pom","Poms of Power level a boon inside the run","The run's temporary distillation: a drop that lifts your spell one level for the run.","drops"],
+  ["hades-chaos","Chaos boons: a curse for a few encounters, then the blessing","A drop with a burden for 3 floors, then a lasting run upgrade to the spell.","drops"],
+  ["hades-cast","Hades I Cast: the bloodstone sticks in an enemy and you take it back","Earth's Bolt: stone spears lodge in bodies; the next cast tears them out for extra damage.","bolt"],
+  ["hades-duo","Duo boons when two gods' boons meet","A run offer (the exchange's Concords) that puts a second element's mark on your spell for the run.","exchange"],
+ ]],
+ ["Kingdom Hearts 2",[
+  ["kh-magnet","Magnet: a sphere pulls enemies in and holds them in the air","The Pull's third strike HOLDS what it gathers for 1 s (instead of exposing it); or Air's Vortex suspends.","pull"],
+  ["kh-reflect","Reflect: a barrier that blocks, then bursts outward","The Push held at full charge becomes a barrier while held; shots that hit it add to the burst when you let go.","push"],
+  ["kh-thunder","Thunder: bolts fall on enemies near you without aiming","With no lock-on, the Meteor finds the densest group instead of landing straight ahead.","meteor"],
+  ["kh-firaga","Fire: rings of fire orbit you and hit what they touch","Fire's Aura as orbiting flames, not a field.","aura"],
+  ["kh-finisher","Magic cast as a combo's last hit turns into a finisher","A finisher cast: a spell cast right after a weapon art lands (or on a Perfect on the timing bar) is empowered.","all"],
+  ["kh-forms","Drive Forms: a transformation that drains the gauge; each form levels by use","The Aura as a Form that changes your basics while on (Fire's basics throw embers). Use could also unlock the right to distil.","aura"],
+  ["kh-mpcharge","MP Charge: an empty MP bar refills on a timer, no casting meanwhile","The Meteor's burden as written; could apply to every full-meter spell.","meteor"],
+  ["kh-tiers","Fire, Fira, Firaga: each tier changes the shape, not just the number","Each distillation should look different on screen as well as hit harder.","distillations"],
+ ]],
+ ["Diablo II, III and IV",[
+  ["d3-runes","Diablo III runes: five per skill, each changes element AND behaviour","Our runes should change behaviour, not just add a status (Ice Shard pierces, Chain Lightning jumps). The grid on the Runes tab tries to.","runes"],
+  ["d2-synergy","Diablo II synergies: points in one skill boost a related one","Distilling a spell you don't carry adds a little to its partner (Pull feeds Meteor, Curse feeds Bolt, Dash feeds Push). The grind across all seven pays.","all"],
+  ["d4-enchant","Diablo IV enchantment slots: a skill's passive without casting it","One resonance slot, unlocked late: a fully distilled spell you don't carry lends a small passive (Dash: faster movement; Push: shots that hit you shove back).","all"],
+  ["d4-branch","Diablo IV tree: a skill, its Enhanced upgrade, then one of two upgrades","The third distillation as a choice of two properties, changeable for calx.","distillations"],
+  ["d2-orb","Frozen Orb: a slow orb that sprays shards as it travels","Water's Bolt: the third cast is an orb that sprays shards.","bolt"],
+  ["d2-static","Static Field: takes a share of current health","Air's Curse takes a share of current health on the cast. Needs a boss cap.","curse"],
+  ["d2-hydra","Hydra: a summoned turret","With the Summon set aside: Fire's Meteor leaves a pyre that shoots for 3 s.","meteor"],
+  ["d3-archon","Archon: a form with new skills, on a timer","Same family as the Aura-as-Form idea.","aura"],
+ ]],
+ ["Path of Exile, Wizard of Legend, Hollow Knight",[
+  ["poe-move","Flame Dash (charges), Frostblink, Lightning Warp, Leap Slam","Dash variants: Fire's Flame Dash holds 2 charges, Water's blink chills where you left, Air warps to the target after a beat, Earth barrels through.","leap"],
+  ["poe-curse","Curses: elemental weakness, one curse limit","The Curse's base plus the element's weakness; one curse at a time, a new one replaces it.","curse"],
+  ["wol-signature","Wizard of Legend: element arcana with a charged signature version","Same as Omega moves; its elements also mix (a fire spell on a soaked enemy makes steam).","all"],
+  ["hk-soul","Hollow Knight: one meter pays for spells and for healing","Water's runes lean to sustain: the Aura heals, the Push's freeze buys a breath.","aura"],
+ ]],
+];
+const RUNES2 = {"bolt": [["Pierce", "casts pass through two bodies"], ["Charged", "hold a cast to charge it, +50% damage and range"], ["Brand", "new: a cast marks the body; your next weapon hit on it bursts for 30% of the cast"], ["Overheat", "new: the third cast staggers"], ["Kick", "new: each cast steps you back half a body as it snaps out"]], "meteor": [["Shatter", "breaks on impact into Erupt's fire pools (yours)"], ["Seeker", "with no lock-on it lands on the densest group"], ["Suspend", "new: hold to keep it in the air up to 2 s; it falls where you aim on release"], ["Firewall", "new: the crater's rim burns as a wall for 3 s that bodies cannot cross"], ["Recall", "new: each body it hits takes 0.5 s off its cooldown"]], "push": [["Undertow", "one more wave at full charge"], ["Wall Slam", "bodies thrown into walls, pillars or other bodies take extra"], ["Brace", "30% less damage taken while charging"], ["Recoil", "new: the release throws you back a step too"], ["Rebuke", "new: a release the moment a blow lands on you counts as a parry"]], "leap": [["Burst", "the dash ends in a burst (yours)"], ["Triple", "three chainable dashes (yours)"], ["Trail", "the path keeps the element for 2 s"], ["Refund", "each body passed through refunds 3% meter"], ["Follow-through", "new: the first basic after a dash deals +30%"]], "pull": [["Collide", "gathered bodies strike each other"], ["Snare", "pulled bodies are slowed 2 s"], ["Anchor", "bodies gather where you aim, not in front of you (into a pit, onto a pillar)"], ["Wrench", "new: a pull breaks a body's wind-up (it loses the attack)"], ["Expose", "new: pulled bodies take 15% more for 3 s"]], "aura": [["Spark", "every fifth hit while on lets off a small burst"], ["Second Wind", "switching on heals 5%"], ["Mend", "new: while on, the meter's health cost recovers twice as fast"], ["Vigil", "new: a parry while on refunds 5% meter"], ["Edge", "new: weapon arts deal +15% while on"]], "curse": [["Flare", "a weapon art makes the cursed flare for extra damage (yours)"], ["Sap", "hits on the cursed refund 1% meter"], ["Omen", "new: the cursed show their tells 0.2 s earlier"], ["Wither", "new: the cursed deal 10% less damage"], ["Leech", "new: killing a cursed body heals 2%"]]};
+const RUNEPOOL = {"bolt": [["Volley", "a fourth cast in the chain, 25%"], ["Lodge", "casts stick in the body; the third detonates every lodged one"], ["Ricochet", "a cast bounces once to the nearest other body"]], "meteor": [["Gravity", "bodies are drawn to the spot before it lands"], ["Barrage", "two smaller impacts instead of one"], ["Quickfall", "lands in 0.4 s instead of 0.8"]], "push": [["Steadfast", "charging does not slow you"], ["Quick Release", "the charge fills 40% faster"]], "leap": [["Afterimage", "a decoy stays where you started for 1 s"]], "pull": [["Wide", "reach +30%"], ["Reel", "the third pulls enemy shots in and breaks them"]], "aura": [["Banked", "switching off refunds 15% meter"], ["Surge", "the first 3 s after switching on doubles it"], ["Steady", "the drain is 20% slower while you land hits"]], "curse": [["Linger", "+50% duration"], ["Wide", "+40% radius"], ["Weight", "the cursed are slowed 20%"]]};
+const SOURCES = [["found","Found in runs, duplicates rank up (I-III)"],["calx","Bought with calx"],["distil","One per distillation"]];
+const KITS = [
+ {el:"Fire",feel:"Coil and snap: the body sinks and pulls back, then arrives early and bounces off the landing (the bow pounces). Forge flame climbs the blade while the bar fills and the cut is set alight. Its meter fills in the thick of it and drains when idle.",
+  thread:"Heat builds, then bursts. Every Fire spell coils first and snaps out early, and what it hits keeps burning; a body burning hard enough flares.",
+  spells:{
+   bolt:["Fireball","A short coil, then the bolt snaps out early. Bursts on impact (radius 1.2) and burns. The third is a forge-hot fireball that leaves a burning pool. As a follow-up to a weapon art, the blade's own flame is thrown as the third.","Ember Volley: three small fast bolts a cast, the third a short cone blast"],
+   meteor:["Meteor","Molten rock out of the forge: the impact, then the crater burns for 3 s; burning bodies inside it flare. YOUR RUNE NOTE: a rune that breaks the Meteor on impact into the fire pools of today's Blast (Erupt).","Comet Shower: five smaller impacts round the spot over 1 s"],
+   push:["Flare","YOUR DESIGN: three impact waves of flame. A tap gives the first, a longer hold the second, a full charge all three. The rings are fire. The closer a body stands, the further it is thrown: it rides every wave that reaches it out from you, so the nearest ride all three.","(earlier: one ring, the burn growing with the charge)"],
+   leap:["Flame Dash","YOUR DESIGN: a pounce that leaves a flame trail, with heat shimmering round you as you go. YOUR RUNE NOTES: one rune ends the dash in a burst; another turns it into three chainable dashes.","(earlier: holds 2 charges)"],
+   pull:["Pyre","YOUR DESIGN: the Push turned inside out. Rings of flame start at the outer edge and close in on you, carrying bodies toward you. Each of the three strikes is a ring from further out (3 / 4.5 / 6), so the chain sweeps in from wider each time.","(earlier: flame tethers)"],
+   aura:["Forge","YOUR DESIGN: a buff inside you, not a field: attack speed while it is on. You can be seen to burn (flame on the body, as the greatsword's forge flame climbs the blade), but nothing round you is harmed.","(earlier: a burning field and sparks)"],
+   curse:["Kindle","YOUR DESIGN, MY READING (to confirm): built from today's Ignite (the release that makes your hits burn), working like the Aura: switched on and draining, it curses the bodies round you, and your hits on the cursed burn as Ignite's do. A weapon art makes the cursed flare for a little extra damage, either as the Curse's third distillation or as a relic.","(earlier: cast on an area; the cursed explode on death)"],
+  }},
+ {el:"Water",feel:"Flow through: a sway in the hold, no hard stop, the reach overshoots and flows home. Undertow on the bow: draws low and back, surges far, recedes. A ribbon of water wraps the weapon, peels off on the strike and leaves wet marks that dry. Its meter fills on aim, double on the soaked; a miss costs.",
+  thread:"Draw back, then surge, in two beats (as Burst already lands). Water soaks first and cashes in after: the soaked fill its meter twice as fast, so every Water spell sets that up.",
+  spells:{
+   bolt:["Tide Lance","A ribbon of water flows off the hand and runs straight through, piercing a line and soaking. The third surges, then recedes, drawing every body it pierced a step back toward you.","Frost Orb: the third is a slow orb spraying shards"],
+   meteor:["Deluge","The spot draws up first (the undertow's beat), then the column crashes: it soaks all, a ring of water pushes out, and the ground stays wet for 4 s, soaking what crosses it.","Tidal Wave: a wave rolls across the spot along your facing"],
+   push:["Breaker","Holding draws water up round you in ribbons; release surges a wave out that soaks, and at full charge the soaked freeze for 1 s.","Geyser Ring: columns rise round you and drop bodies outward"],
+   leap:["Wavecrest","A ride with no hard stop: it glides on past the end and settles. Soaks and shoves bodies aside, leaves a wet line.","Mist Step: a decoy of mist stays where you started; enemies aim at it for 1 s"],
+   pull:["Undertow","A whirlpool opens at the point, pulls and soaks; the third holds them in it for 1 s.","Tide Hook: a water hook along a line reels in the first body from far"],
+   aura:["Font","Water circles you as ribbons: regeneration while it is on, and the drain slows while you hit soaked bodies (Water's meter suits the Aura badly; this makes up for it).","Mist Veil: shots at you miss 25% while it is on"],
+   curse:["Drench","The cursed count as soaked the whole time: your meter fills double on them, and they are slowed.","Drown: hits on the cursed heal you a little"],
+  }},
+ {el:"Earth",feel:"Root: wide, low, feet planted, a shake on landing. Anvil drop: rises tall, then falls into the strike accelerating. Grit lifts off the floor and orbits the weapon; on the bow a stone crust sets on it and crumbles off. Its meter fills while you hold your ground.",
+  thread:"Plant, gather stone, let it fall. Earth spells are cast planted (no step), are slower and heavier, and leave stone behind; anything they leave can be hit into.",
+  spells:{
+   bolt:["Stone Spear","Grit gathers into a spear in the hand, hurled planted. Slow and heavy, it knocks back, staggers and lodges in the body. The third tears every lodged spear out at once for extra damage.","Boulder: rolls along the ground through bodies"],
+   meteor:["Monolith","An anvil drop: a pillar rises out of the floor, then slams down accelerating, staggering everything round it, and stands as cover for 6 s. Bodies thrown into it take extra.","Rockfall: a ring of boulders, then the centre"],
+   push:["Shockwave","A root and a stamp: the ground heaves in a ring and staggers. Charges 50% faster standing still; bodies thrown into walls or pillars take extra.","Fault Line: a cracked ring stays for 3 s and staggers what crosses it"],
+   leap:["Shoulder Charge","Stone crusts the shoulder; a shorter (3), heavier dash that slams the first heavy body instead of passing it, with a stagger (Earth's meter suits a dash badly; this makes it a hit, not an escape).","Burrow: under the ground, untouchable, erupting at the end"],
+   pull:["Lodestone","A magnetic stone drops at the point; bodies slam into it and into each other (collision damage).","Quicksand: a sinking patch drags bodies in and slows them"],
+   aura:["Stoneskin","A stone crust sets on you while you stand still, damage reduction growing as it builds; moving sheds it in chunks. Melee hits on the crust strike back.","Thorns alone, no crust"],
+   curse:["Brittle","The cursed lose armour and take more, and staggers on them last longer; a staggered cursed body is knocked down.","Weighted: the cursed cannot dash or leap"],
+  }},
+ {el:"Air",feel:"Gale lean: leans back while the cape is blown toward the target, then snaps upright. Featherstep: a long light step with a hop. Pale streaks draw in toward the weapon while the bar fills and break off along the path. Its meter fills while you move; the streak gives Accuracy.",
+  thread:"Draw the wind in, let it go, keep moving. Air spells cast on the move without slowing, hit many times (each hit feeds the streak), and throw bodies around.",
+  spells:{
+   bolt:["Wind Blades","Streaks draw into the hand, then fast homing crescents fly out, two a cast and five on the third; every hit counts toward the streak.","Chain Lightning: jumps to 3 more, the third to 6"],
+   meteor:["Downburst","Streaks rush into the spot, then a column of wind slams down, and a funnel wanders there for 3 s, lifting and dropping bodies.","Thunderstorm: strikes over 3 s on bodies near the spot"],
+   push:["Gale","The cape is blown back while you charge, and charging does NOT slow you (Air's meter suits the Push badly; this makes up for it). The widest throw: bodies go furthest.","Cyclone: the ring carries bodies round you, then flings them"],
+   leap:["Zephyr","A featherstep: three blinks, each read from the stick at that moment, each through what it crosses. The name carries over from today's Mobility.","Slipstream: one long dash that refunds meter for each body crossed"],
+   pull:["Grapple","Air would rather go to them: the wind pulls YOU to the body and you strike on arrival (Air's meter suits a pull badly; this makes it a move).","Vortex: an inward wind that pulls bodies and catches shots"],
+   aura:["Tailwind","Attack and move speed while on; the drain slows while you keep moving.","Static: a shock jumps to the nearest body every second"],
+   curse:["Unmoored","The cursed are thrown further by everything and their shots miss more.","Static Field: the cast takes 10% of current health (capped on bosses)"],
+  }},
+];
+const TABS = [["spells","Spells"],["slots","Runes and bonuses"],["runes","Element kits"],["fit","Element fit"],["ideas","Ideas"]];
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SPELL_OPTS = [["keep","Keep"],["rework","Rework"],["cut","Cut"]];
+const IDEA_OPTS = [["yes","Yes"],["maybe","Maybe"],["no","No"]];
+const QUESTIONS = [];
+const pickCell = (id, opts, title) => { QUESTIONS.push({id, title, opts}); return `<div class="opts">${opts.map(o=>`<button class="opt" data-q="${id}" data-v="${o[0]}" aria-pressed="false">${o[1]}</button>`).join("")}</div><textarea id="note-${id}" data-q="${id}" placeholder="Note" aria-label="Note on ${esc(title)}"></textarea>`; };
+
+document.getElementById("glyphs").innerHTML = SPELLS.map(s=>`<span>${P[s.pl]}<small>${s.name}</small></span>`).join("");
+document.getElementById("tabs").innerHTML = TABS.map((t,i)=>`<button role="tab" data-t="${t[0]}" aria-selected="${i===0}">${t[1]}</button>`).join("");
+
+document.getElementById("t-spells").innerHTML = `<h2>Base specs, before the elements</h2>
+<p class="lede">Damage in hit units (today's release unit, scaled by the weapon), distances in world units. Every spell has a meter cost and a cooldown. The first two distillations raise numbers; the third adds a behaviour.</p>
+<p class="lede"><b>The meter costs health.</b> Spending the meter also spends health in proportion: a full bar is 10% of max health (a 25% cast is 2.5%). It comes back at 1% a second, starting 2 s after the last spend, so a full bar's cost is back in 12 s, before the next bar fills at the base pace (one every 15 s). Faster casting falls behind: +50% meter gain sinks about 2% a bar. A hit restarts the delay; it never kills (stops at 1); it is never a hit for Fire's meter. Each spell's burden below is an equip cost: it holds the whole time the spell is carried, never triggered by casting. Each is sized to take about 30% of what its spell gives (Bolt +27% on one target, 8% weapon damage; Meteor 30% fewer casts; Push and Curse about +20%, 6%; Pull about +25%, 25% less healing; Aura about +27%, 10% max health; Dash 10% movement).</p>
+<div class="scroll"><table><thead><tr><th>Spell</th><th>Role</th><th>Input</th><th>Shape</th><th>Damage</th><th>Meter</th><th>Cooldown</th><th>Burden (equip)</th><th>1st distil</th><th>2nd distil</th><th>3rd distil</th><th>Pick</th></tr></thead><tbody>
+${SPELLS.map(s=>`<tr><td class="p"><span class="pl">${P[s.pl]}</span>${s.name}<br><span class="tag">${s.pl}, ${s.metal}</span></td><td>${s.role}</td><td class="mid">${s.input}</td><td class="wide">${s.shape}</td><td class="mid">${s.dmg}</td><td>${s.meter}</td><td class="mid">${s.cd}</td><td class="mid">${s.burden}</td><td>${s.d1}</td><td>${s.d2}</td><td class="mid">${s.d3}</td><td>${pickCell("spell-"+s.id,SPELL_OPTS,s.name)}</td></tr>`).join("")}
+</tbody></table></div>
+<div class="gen"><h2>Across all seven</h2>${pickCell("spells-general",[["ok","Fine as framed"],["change","Change something"]],"the spells overall")}</div>`;
+
+document.getElementById("t-slots").innerHTML = `<h2>Permanent bonuses and rune slots</h2>
+<p class="lede">Your design: every distillation of a metal gives a permanent improvement and opens a rune slot (three per metal). Runes belong to one metal each (your ruling), swapped freely. Below: my draft of both. Bonuses apply always, whichever spell a run gives you.</p>
+<div class="scroll"><table><thead><tr><th>Metal</th><th>1st distillation</th><th>2nd</th><th>3rd (a perk)</th><th>Its runes</th><th>Pick</th></tr></thead><tbody>
+${SPELLS.map(s=>`<tr><td class="p"><span class="pl">${P[s.pl]}</span>${s.pl}, ${s.metal}<br><span class="tag">${s.name}</span></td><td>${s.perm[0]}</td><td>${s.perm[1]}</td><td class="mid">${s.perm[2]}</td><td class="mid">${RUNES2[s.id].map(r=>r[0]).join(", ")}</td><td>${pickCell("perm-"+s.id,SPELL_OPTS,s.pl+" bonuses")}</td></tr>`).join("")}
+</tbody></table></div>
+<h2 style="margin-top:28px">Fire's runes: five per metal</h2>
+<p class="lede">Your picks, for Fire only: the runes you kept stay, the rest are replaced by the ones marked new. Three slots out of five. The runes you passed over are not cut: they wait in a pool (shown under each spell) for Water, Earth and Air to pick from. The third distillation keeps its property, so no rune repeats it.</p>
+${SPELLS.map(s=>`<h3 style="margin:18px 0 6px"><span class="pl">${P[s.pl]}</span>${s.name}</h3><div class="scroll"><table><tbody>${RUNES2[s.id].map(r=>`<tr><td class="p">${r[0]}</td><td class="wide">${r[1]}</td><td>${pickCell("rune-"+s.id+"-"+r[0].toLowerCase().replace(/ /g,"-"),SPELL_OPTS,s.name+" rune "+r[0])}</td></tr>`).join("")}</tbody></table></div><p class="lede" style="margin:4px 0 0">Held for the other elements: ${RUNEPOOL[s.id].map(r=>"<b>"+r[0]+"</b> ("+r[1]+")").join(" · ")}</p>`).join("")}
+<div class="gen"><h2>Where runes come from</h2>${pickCell("rune-source",SOURCES,"rune source")}
+<h2 style="margin-top:20px">Where runes are swapped</h2>${pickCell("rune-swap",[["hub","Hub only"],["rifts","Hub and Rifts"]],"rune swapping")}</div>`;
+
+document.getElementById("t-runes").innerHTML = `<h2>Element kits: all seven spells, one element at a time</h2>
+<p class="lede">Each element already has a feel in the game: its motion style in a weapon art, its picture on the weapon, and how its meter fills. Each kit below starts from that and runs all seven spells through it. A run carries one spell, so a kit holds together by feel, not by combos between its spells. One design per spell, with the earlier option beneath it. Keep, rework or cut each, and note anything.</p>
+<div class="opts" style="margin-bottom:8px">${KITS.map(k=>`<a class="jump" href="#kit-${k.el.toLowerCase()}" style="text-decoration:none">${k.el}</a>`).join("")}</div>
+${KITS.map(k=>`<section class="kit" id="kit-${k.el.toLowerCase()}"><h2 style="margin-top:28px" class="el ${k.el}">${k.el}</h2>
+<p class="lede"><b>How it already feels.</b> ${k.feel}</p><p class="lede"><b>The kit's thread.</b> ${k.thread}</p>
+<div class="vgrid">${SPELLS.map(s=>{const v=k.spells[s.id];return `<div class="vcard"><div><span class="pl">${P[s.pl]}</span><b>${s.name}: ${v[0]}</b></div><p>${v[1]}</p><p style="color:var(--mute)">Or: ${v[2]}</p>${pickCell("kit-"+k.el.toLowerCase()+"-"+s.id,SPELL_OPTS,k.el+" "+s.name+" ("+v[0]+")")}</div>`}).join("")}</div>
+<div class="gen">${pickCell("kit-"+k.el.toLowerCase(),[["ok","The kit reads right"],["change","Change its thread"]],k.el+" kit overall")}</div></section>`).join("")}`;
+
+document.getElementById("t-fit").innerHTML = `<h2>How each element's meter suits each spell</h2>
+<p class="lede">Each element fills its meter differently, so the same spell plays differently per element. Dots are how naturally the meter feeds the spell (three is a natural fit). Build freedom says no pair is required, so a weak pair is where its rune should help (Air's Push should not slow you).</p>
+<div class="scroll"><table class="fit"><thead><tr><th>Spell</th>${ELS.map(e=>`<th><span class="el ${e}">${e}</span><span class="why">${METERS[e]}</span></th>`).join("")}</tr></thead><tbody>
+${SPELLS.map(s=>`<tr><td class="p"><span class="pl">${P[s.pl]}</span>${s.name}</td>${FIT[s.id].map(f=>`<td><span class="dots" aria-label="${f[0]} of 3">${"●".repeat(f[0])}${"○".repeat(3-f[0])}</span><span class="why">${f[1]}</span></td>`).join("")}</tr>`).join("")}
+</tbody></table></div>
+<div class="gen"><h2>Should runes even out the weak pairs?</h2>${pickCell("fit-general",[["even","Runes make up for it"],["lean","Let elements lean"]],"element fit")}</div>`;
+
+document.getElementById("t-ideas").innerHTML = `<h2>Ideas from the genre</h2>
+<p class="lede">What each game does, and what we could take from it. Yes, maybe or no on each; a note on any.</p>
+<div class="scroll"><table><thead><tr><th>Idea</th><th>What it does there</th><th>Our take</th><th>Touches</th><th>Pick</th></tr></thead><tbody>
+${IDEAS.map(([g,rows])=>`<tr class="grp"><td colspan="5">${g}</td></tr>`+rows.map(r=>`<tr><td class="p">${r[0].split("-").slice(1).join(" ").replace(/^./,c=>c.toUpperCase())}</td><td class="wide">${r[1]}</td><td class="wide">${r[2]}</td><td><span class="tag">${r[3]}</span></td><td>${pickCell("idea-"+r[0],IDEA_OPTS,r[1].split(":")[0])}</td></tr>`).join("")).join("")}
+</tbody></table></div>`;
+
+for (const b of document.querySelectorAll("nav button")) b.addEventListener("click", () => {
+  for (const x of document.querySelectorAll("nav button")) x.setAttribute("aria-selected", String(x===b));
+  for (const t of TABS) document.getElementById("t-"+t[0]).hidden = t[0]!==b.dataset.t;
+  window.scrollTo({top:0});
+});
+
+const picks = {}; let db = null;
+const qOf = id => QUESTIONS.find(q=>q.id===id);
+function show(qid){const v=picks[qid]?.choice;document.querySelectorAll(`.opt[data-q="${qid}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===v)));}
+function setStatus(t){document.getElementById("dbstatus").textContent=t;}
+async function save(qid){
+  const note=document.getElementById("note-"+qid).value;
+  picks[qid]={...(picks[qid]||{}),note};
+  if(!db)return;
+  try{await db.doc("picks/"+qid).set({choice:picks[qid].choice||null,note,at:new Date().toISOString()});setStatus("Saved.");}
+  catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".opt");if(!b)return;const q=b.dataset.q;picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===b.dataset.v?null:b.dataset.v};show(q);save(q);});
+document.addEventListener("change",e=>{if(e.target.matches("textarea[data-q]"))save(e.target.dataset.q);});
+
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="spells1",ROUND_NAME="Alchemy spells sheet 1";
+function summary(all){
+  const lines=[ROUND_NAME+" submitted. Picks:"];
+  for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+  let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);
+  return t;
+}
+document.getElementById("submit").addEventListener("click",async e=>{
+  const btn=e.currentTarget,out=document.getElementById("submitted");
+  for(const q of QUESTIONS){const ta=document.getElementById("note-"+q.id);picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+  const at=new Date(),all={};
+  for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+  let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+  if(comments){
+    try{
+      const can=await comments.canSendToClaude();
+      if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+      else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+    }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}
+  }
+  if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+  try{
+    for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+    await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+    out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+  }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+  const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+  try{
+    db=await window.claude?.use?.("db")??null;
+    if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+    db.collection("picks").onSnapshot(snap=>{
+      clearTimeout(timer);setStatus("Picks save as you choose.");
+      for(const d of snap.docs){
+        const data=d.data()||{};if(!qOf(d.id))continue;
+        picks[d.id]={choice:data.choice,note:data.note||""};
+        const ta=document.getElementById("note-"+d.id);if(document.activeElement!==ta)ta.value=String(data.note||"");
+        show(d.id);
+      }
+    },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+  }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+}
+</script>
+</body>
+</html>

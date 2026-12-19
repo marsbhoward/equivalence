@@ -19,12 +19,13 @@ namespace Convergence.Combat
         /// <summary>Call once per enemy Health at creation, beside Hitstop.Attach.</summary>
         public static void Attach(Health hp)
         {
-            hp.Damaged += info => OnDamaged(info);
+            hp.Damaged += info => OnDamaged(hp, info);
         }
 
-        static void OnDamaged(DamageInfo info)
+        static void OnDamaged(Health hp, DamageInfo info)
         {
             if (_player == null || !info.IsFinisher || info.Source != _player.gameObject) return;
+            _player.Resource?.SpellArsenal?.NoteArtHit(hp, info.Amount);   // Alchemy's Perfects act on this body
             _player.NoteFinisherHit();
         }
 

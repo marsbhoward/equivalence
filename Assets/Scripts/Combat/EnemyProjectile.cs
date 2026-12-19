@@ -349,6 +349,11 @@ namespace Convergence.Combat
                 return false;
             }
 
+            // Alchemy's Mist (a Push rune): inside the cloud a shot at the player may miss and fly on.
+            if (_targetController != null && _targetController.Resource?.SpellArsenal is { } ar
+                && ar.MistMiss > 0f && ((uint)(GetHashCode() * 2654435761u) % 1000u) < ar.MistMiss * 1000f)
+                return false;
+
             _targetHealth.Take(new DamageInfo(_damage * _damageMul, _element, _owner)
             {
                 Knockback = _dir * _knockback,

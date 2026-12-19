@@ -45,6 +45,17 @@ namespace Convergence.Player
 
         public virtual float AttackRangeBonus => 0f;
 
+        // ---- ALCHEMY: what the carried spell adds while it runs (the Aura), on top of the element's own.
+        // The controller reads these; the element's overrides above stay its own.
+        bool SpellOn => Tuning.Alchemy.On && _arsenal != null;
+        public float AttackSpeedPointsNow => AttackSpeedPoints + (SpellOn ? _arsenal.AuraAttackSpeedPoints : 0f);
+        public float AttackRangeNow => AttackRangeBonus + (SpellOn ? _arsenal.AuraRange : 0f);
+        public float DamageReductionNow => 1f - (1f - DamageReduction) * (1f - (SpellOn ? _arsenal.AuraDamageReduction : 0f));
+        /// <summary>Movement while a spell holds it (the Push's charge).</summary>
+        public float SpellMoveScale => SpellOn ? _arsenal.MoveScale : 1f;
+        /// <summary>The carried spell's arsenal while Alchemy is on (its burdens and perks), else null.</summary>
+        public ReleaseArsenal SpellArsenal => SpellOn ? _arsenal : null;
+
         /// <summary>Lifesteal the element adds to the one lifesteal pool (StatCurves.Lifesteal) -
         /// Air's Gust. Joining the pool rather than healing on its own keeps it under the same caps.</summary>
         public virtual float LifestealBonus => 0f;
@@ -185,6 +196,7 @@ namespace Convergence.Player
         /// </summary>
         public void Repeat()
         {
+            if (Tuning.Alchemy.On) { Arsenal.RepeatSpell(); return; }
             if (LastKind == ReleaseKind.Guard) Arsenal.RepeatGuard();
             else if (LastKind == ReleaseKind.Blast || LastKind == ReleaseKind.Buff) ReleaseAgain();
         }
@@ -196,7 +208,7 @@ namespace Convergence.Player
         public virtual void Spend(float share01) => Spill(share01);
 
         /// <summary>Either of the run's releases would fire now - what the seal and the touch button light.</summary>
-        public bool CanFireAny => CanFire(TapKind) || (HasHold && CanFire(HoldKind));
+        public bool CanFireAny => Tuning.Alchemy.On ? Arsenal.SpellReady(this) : CanFire(TapKind) || (HasHold && CanFire(HoldKind));
 
         /// <summary>
         /// Whether <see cref="Release"/> fires this element's SECOND ability instead of its first.
@@ -242,7 +254,8 @@ namespace Convergence.Player
         /// <summary>How fast the meter builds right now: the character's growth (gear and the
         /// board, <see cref="GainRateMultiplier"/>) times the run's (the ledger's Element Growth;
         /// nothing through Barren's seconds).</summary>
-        protected float Gain => GainRateMultiplier * (Ledger != null ? Ledger.GainMul : 1f);
+        protected float Gain => GainRateMultiplier * (Ledger != null ? Ledger.GainMul : 1f)
+                                * (SpellOn ? _arsenal.BurdenMeterGain : 1f);   // the Meteor's burden
 
         /// <summary>How fast the meter fades or decays right now (Leaky Vessel; Sealed Vessel
         /// stops it).</summary>
@@ -302,7 +315,8 @@ namespace Convergence.Player
 
         /// <summary>The run's releases, named above the seal: the tap's, then the hold's.</summary>
         public virtual string ReleaseName
-            => HasHold ? $"{ReleaseInfo.Name(Element, TapKind)} / {ReleaseInfo.Name(Element, HoldKind)}"
+            => Tuning.Alchemy.On ? Arsenal.SpellName(Element)
+             : HasHold ? $"{ReleaseInfo.Name(Element, TapKind)} / {ReleaseInfo.Name(Element, HoldKind)}"
                        : ReleaseInfo.Name(Element, TapKind);
 
         /// <summary>A few words of what the meter is doing - a rung reached, a buff's clock, a
@@ -311,7 +325,8 @@ namespace Convergence.Player
 
         /// <summary>What the seal shows: a Guard's charges or a combo's next strike outrank the
         /// element's own tag while they last.</summary>
-        public string Tag => _arsenal != null && _arsenal.Tag(this) is { } t ? t : SealTag;
+        public string Tag => Tuning.Alchemy.On ? (_arsenal != null ? _arsenal.SpellTag : null)
+                           : _arsenal != null && _arsenal.Tag(this) is { } t ? t : SealTag;
 
         /// <summary>Small pips along the top of the seal's rim, for a second count beside the
         /// meter (Earth's aftershocks, Air's streak). Zero draws none.</summary>

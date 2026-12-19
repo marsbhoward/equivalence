@@ -54,6 +54,26 @@ namespace Convergence.UI
             return _elements[i >= 0 && i < _elements.Length ? i : 0];
         }
 
+        static Dictionary<MetalKind, Sprite> _metals;
+
+        /// <summary>ABILITY with Alchemy on (the user, 2026-12-18): the carried spell's planetary sign, one-texel
+        /// strokes on a 17-texel grid (MetalArt.SignPoints scaled down), the same white-with-shadow as the rest.</summary>
+        public static Sprite Metal(MetalKind m)
+        {
+            _metals ??= new Dictionary<MetalKind, Sprite>();
+            if (_metals.TryGetValue(m, out var s) && s != null) return s;
+            const int G = 17;
+            var g = Blank(G, G);
+            foreach (var p in MetalArt.SignPoints(m))
+            {
+                int x = Mathf.Clamp(Mathf.FloorToInt(p.x * G / 24f), 0, G - 1), y = Mathf.Clamp(Mathf.FloorToInt(p.y * G / 24f), 0, G - 1);
+                g[y][x] = '#';
+            }
+            s = Make(Rows(g));
+            _metals[m] = s;
+            return s;
+        }
+
         /// <summary>The size an icon is drawn at, in canvas units.</summary>
         public static Vector2 Size(Sprite s) => s == null ? Vector2.zero : new Vector2(s.rect.width, s.rect.height) * Texel;
 
