@@ -165,7 +165,11 @@ namespace Convergence.Audio
                 float side = Range(0f, 1f) < 0.5f ? -1f : 1f;
                 Vector2 at = cam != null ? (Vector2)cam.transform.position + new Vector2(side * Tuning.Audio.PanWidth, 0f)
                                          : Vector2.zero;
-                Sfx.Play(_bed == Bed.Forest ? Sound.DistantForest : _bed == Bed.Sky ? Sound.DistantSky : _bed == Bed.Salt ? Sound.DistantSalt : Sound.Distant, at, ambient: true);
+                Sfx.Play(_bed switch
+                {
+                    Bed.Forest => Sound.DistantForest, Bed.Sky => Sound.DistantSky, Bed.Salt => Sound.DistantSalt,
+                    Bed.Caves => Sound.DistantCaves, Bed.Peaks => Sound.DistantPeaks, _ => Sound.Distant,
+                }, at, ambient: true);
             }
         }
     }

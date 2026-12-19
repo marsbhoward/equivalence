@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rooms after Hades: the mock</title>
+<meta name="claude:search" content="A mock for a pixel-art arena roguelite showing how lessons from Hades and Hades II apply to its rooms: real game captures of a forest and a tower floor, changed one lever at a time (camera distance, darker ground, clustered props, tall edges, pools of light, bigger foreground), a before-and-after slider, reference stills, findings and a pick for each lever with a submit button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:#0e0c12;--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 10px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+/* compare */
+.cmp{position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp .after{clip-path:inset(0 0 0 var(--cut,50%))}
+.cmp .line{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:#fff;box-shadow:0 0 6px #000}
+.cmp .tag{position:absolute;top:10px;font:600 13px Inter;color:#fff;background:#000a;padding:3px 8px;border-radius:4px}
+.cmp .tag.l{left:10px}.cmp .tag.r{right:10px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+.ctl input[type=range]{flex:1 1 240px;accent-color:#e8b640;min-height:44px}
+.seg{display:inline-flex;border:1px solid #4a4255;border-radius:6px;overflow:hidden}
+.seg button{font:600 14px Inter;background:transparent;color:inherit;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8b640;color:#14110a}
+main .seg{border-color:var(--line)}
+/* steps */
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.steps button{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.stage figure{margin:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stage figure img{display:block;width:100%;height:auto}
+.note h3{font:600 18px Inter;margin:0 0 6px}
+.note p{margin:0 0 8px;font-size:15px}
+.note .from{font-size:14px;color:var(--mute);border-left:3px solid var(--gold);padding-left:10px}
+/* refs */
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.refs figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.refs img{display:block;width:100%;height:auto}
+.refs figcaption{padding:8px 10px;font-size:14px}
+.finds{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.finds li{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:10px 12px;background:var(--cell)}
+.finds b{display:block}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible,.steps button:focus-visible,.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Rooms after Hades: the mock</h1>
+<p>Real captures from the game, changed at runtime one lever at a time: the same frozen moment on a forest floor and a Tower floor. Drag to compare today with every lever on.</p>
+<div class="cmp" id="cmp"><img id="cmpA" alt="Today, at the current camera"><img class="after" id="cmpB" alt="Every lever on, at 4.8"><div class="line"></div><span class="tag l">Today, 3.6</span><span class="tag r">Every lever, 4.8</span></div>
+<div class="ctl"><span class="seg" id="placeTop"></span><input type="range" id="cut" min="0" max="100" value="50" aria-label="Compare today with every lever on"></div>
+</div></header>
+<main class="wrap">
+
+<section style="border-top:0;margin-top:0">
+<h2>Step by step</h2>
+<p class="lede">Each step adds one lever to the one before, so the last picture has them all. Nothing here is built: props were placed with the game's own prop pictures, light with its own Glow, and the floor dimmed by its renderer's colour.</p>
+<div class="ctl"><span class="seg" id="placeMid"></span></div>
+<div class="steps" id="steps"></div>
+<div class="stage"><figure><img id="stepImg" alt=""></figure><div class="note" id="stepNote"></div></div>
+</section>
+
+<section>
+<h2>What it showed</h2>
+<ul class="finds" id="finds"></ul>
+</section>
+
+<section>
+<h2>The Hades references</h2>
+<p class="lede">From Ed Gorinstein's Hades level design thread (Supergiant, 2020) and your Hades II screenshot.</p>
+<div class="refs" id="refs"></div>
+</section>
+
+<section>
+<h2>Picks</h2>
+<p class="lede">The levers in the pictures, then the points from the thread that aren't pictures.</p>
+<div class="qs" id="qs"></div>
+</section>
+</main>
+
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+const STEPS=[
+ {k:"today",t:"Today",d:"The current camera (3.6) and the floor as built: props scattered evenly, one level of light.",from:""},
+ {k:"camera",t:"Camera 4.8",d:"The character is about 12.5% of the screen's height, as in Hades II on your phone (about 12%). Everything that moves lands on whole screen pixels at 1080p.",from:"Hades II on a phone"},
+ {k:"ground",t:"Darker ground",d:"The floor drawn a step darker (forest x0.62, Tower x0.58), so figures and props separate from it.",from:"Hades II: a dark, low-contrast ground under bright figures"},
+ {k:"clusters",t:"Clusters",d:"The scattered props removed and gathered into clusters along the back wall, the lips, the corners and round each column, with the middle kept clear. Forest: 191 pieces in 30 clusters (today 14 scattered). Tower: 108 in 17.",from:"The Elysium art pass: dense edges, a clear middle"},
+ {k:"edges",t:"Tall edges",d:"Tree and column pictures, with no colliders, along the back wall and down the sides. The Tower floor had no column to copy, so nothing changes there.",from:"Statues, cliffs and waterfalls framing every Hades room"},
+ {k:"light",t:"Pools of light",d:"The place's darkness raised (forest 0.48 to 0.70, Tower 0.40 to 0.62), a pool of the place's light at every other cluster and every column, and a soft light on the player.",from:"Elysium's teal pools; Zagreus and Melinoë always stand in light"},
+ {k:"foreground",t:"Foreground",d:"The foreground shapes doubled and moved in, cropping the frame's bottom and sides.",from:"Hades II's rocks across the bottom of the frame"},
+ {k:"far",t:"At 6.0",d:"Everything at 6.0, where the character is about 10% of the height, Hades I's size.",from:"Hades I gameplay frames"}];
+const PLACES=[["forest","Forest"],["tower","Tower"]];
+const FINDS=[
+ ["Clusters and light do most of the work","In the forest, gathering the same props into clusters and adding pools turns an even field into places: corners, banks, glades. The darker ground makes the mushrooms and bones carry the colour."],
+ ["The Tower's props are too few kinds","Candles, bones, swords and banners make piles of the same four things, not scenes. Hades' kit has urns, tables, pillars, braziers and statues. The Tower needs a bigger kit before clustering pays off; the other places are nearer, the forest nearest."],
+ ["The pools show their steps","The light field is stepped by design, so each pool has visible ring edges. Hades' pools are soft. A softer falloff for pools only, keeping the steps elsewhere, would close most of the gap."],
+ ["Edges show only near the back wall","At 4.8 the back wall is on screen only in the north third of the room, so tall pieces there are seen less than the clusters at the sides. Down the side lips they would be seen more."],
+ ["The foreground barely shows at 4.8","Doubled, it shows only at the very bottom. To crop the frame as Hades II's rocks do, it would have to come over the south lip, which the rule that nothing lies over the player limits. A pull-back to 6.0 shows more of it."],
+ ["The HUD couldn't be mocked","In the wheel layout the HUD resets its own size every frame, so it stays as it is in these pictures. It covers about a third of the bottom at 1080p; Hades keeps two thin bars in the corners. A separate pass."]];
+const REFS=[["h1_elysium","Hades, Elysium: the finished room from the thread's timelapse. Pools of teal light, dense edges, a clear middle."],["h1_tartarus","Hades, Tartarus in play: the character in its own light, props round the pillars, statues and gates at the edge."],["h1_asphodel","Hades, Asphodel: a dark room lit by candelabra and a chandelier, rubble and leaves gathered in drifts."],["h2_phone","Hades II on your phone: a dark, low-contrast ground, near-white enemies, big rocks cropping the bottom."]];
+const TL=[["take","Take"],["later","Later"],["no","No"]];
+const QS=[
+ {id:"dr-camera",t:"Camera at 4.8",d:"Also on the camera sheet; answer either.",o:[["4.8","4.8"],["6.0","6.0"],["3.6","Keep 3.6"]],m:"4.8"},
+ {id:"dr-ground",t:"Darker ground",d:"Tested against the tells before it ships.",o:TL,m:"take"},
+ {id:"dr-clusters",t:"Clusters with a clear middle",d:"",o:TL,m:"take"},
+ {id:"dr-kit",t:"A bigger prop kit, Tower first",d:"Urns, braziers, tables, statues and rubble for the Tower, then the same check for each place.",o:TL,m:"take"},
+ {id:"dr-edges",t:"Tall pieces at the edges",d:"Weighted to the side lips, where they are seen.",o:TL,m:"take"},
+ {id:"dr-light",t:"Pools of light",d:"With a softer falloff for pools only.",o:TL,m:"take"},
+ {id:"dr-player",t:"A light on the player",d:"",o:TL,m:"take"},
+ {id:"dr-fg",t:"Bigger foreground",d:"",o:TL,m:"later"},
+ {id:"dr-hud",t:"A smaller HUD",d:"Its own pass and mock.",o:TL,m:"later"},
+ {id:"dr-traps",t:"Hazards that wake with the waves",d:"From the thread: Asphodel's room is calm on entry, and new dangers switch on as each wave falls. Our pits and storms could wake by round.",o:TL,m:"take"},
+ {id:"dr-growth",t:"Rooms that grow within a place",d:"From the thread: small rooms early in a biome, larger ones later, matching the fights. Ours could grow across a place's stretch of floors.",o:TL,m:"later"},
+ {id:"dr-bossroom",t:"Boss rooms that change",d:"From the thread: Tisiphone's room closes in as the fight goes on; Lernie's harder fight swaps in a smaller island map.",o:TL,m:"later"}];
+const QUESTIONS=QS.map(q=>({id:q.id,title:q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const src=(p,i)=>`img/${p}_${i+1}_${STEPS[i].k}.jpg`;
+let place="forest",step=6;
+function seg(id){$(id).innerHTML=PLACES.map(p=>`<button data-place="${p[0]}" aria-pressed="${p[0]===place}">${p[1]}</button>`).join("");}
+function draw(){
+ seg("placeTop");seg("placeMid");
+ $("cmpA").src=src(place,0);$("cmpB").src=src(place,6);
+ $("steps").innerHTML=STEPS.map((s,i)=>`<button data-step="${i}" aria-pressed="${i===step}">${i+1}. ${esc(s.t)}</button>`).join("");
+ const s=STEPS[step];$("stepImg").src=src(place,step);$("stepImg").alt=`${place} floor: ${s.t}`;
+ $("stepNote").innerHTML=`<h3>${step+1}. ${esc(s.t)}</h3><p>${esc(s.d)}</p>${s.from?`<p class="from">From ${esc(s.from)}</p>`:""}<p class="small">Arrow keys step through.</p>`;
+}
+$("finds").innerHTML=FINDS.map(f=>`<li><b>${esc(f[0])}</b>${esc(f[1])}</li>`).join("");
+$("refs").innerHTML=REFS.map(r=>`<figure><img src="ref/${r[0]}.jpg" alt="${esc(r[1])}" loading="lazy" width="1280" height="720"><figcaption>${esc(r[1])}</figcaption></figure>`).join("");
+$("qs").innerHTML=QS.map(q=>`<article class="q"><h4>${esc(q.t)}</h4>${q.d?`<p>${esc(q.d)}</p>`:""}<div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`).join("");
+$("cut").addEventListener("input",e=>$("cmp").style.setProperty("--cut",e.target.value+"%"));
+document.addEventListener("keydown",e=>{if(e.target.closest("textarea,input"))return;if(e.key==="ArrowRight"&&step<STEPS.length-1){step++;draw();}if(e.key==="ArrowLeft"&&step>0){step--;draw();}});
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const p=e.target.closest("[data-place]");if(p){place=p.dataset.place;draw();return;}
+ const s=e.target.closest("[data-step]");if(s){step=+s.dataset.step;draw();return;}
+ const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="dress1",ROUND_NAME="Rooms after Hades mock 1";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+draw();prog();
+addEventListener("claude:export",e=>e.detail.setRows("#qs",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

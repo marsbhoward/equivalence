@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The caves and the peaks</title>
+<meta name="claude:search" content="A pick mock for a pixel-art arena roguelite: bringing two places (crystal caves, snowy peaks) up to the finished ones - stone, walls, pits, creatures, wildlife, sounds built and shown in real rooms, two candidate prop kits to pick, with a submit dock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:#0e0c12;--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 10px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+/* compare */
+.cmp{position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp .after{clip-path:inset(0 0 0 var(--cut,50%))}
+.cmp .line{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:#fff;box-shadow:0 0 6px #000}
+.cmp .tag{position:absolute;top:10px;font:600 13px Inter;color:#fff;background:#000a;padding:3px 8px;border-radius:4px}
+.cmp .tag.l{left:10px}.cmp .tag.r{right:10px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+.ctl input[type=range]{flex:1 1 240px;accent-color:#e8b640;min-height:44px}
+.seg{display:inline-flex;border:1px solid #4a4255;border-radius:6px;overflow:hidden}
+.seg button{font:600 14px Inter;background:transparent;color:inherit;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8b640;color:#14110a}
+main .seg{border-color:var(--line)}
+/* steps */
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.steps button{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.stage figure{margin:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stage figure img{display:block;width:100%;height:auto}
+.note h3{font:600 18px Inter;margin:0 0 6px}
+.note p{margin:0 0 8px;font-size:15px}
+.note .from{font-size:14px;color:var(--mute);border-left:3px solid var(--gold);padding-left:10px}
+/* refs */
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.refs figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.refs img{display:block;width:100%;height:auto}
+.refs figcaption{padding:8px 10px;font-size:14px}
+.finds{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.finds li{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:10px 12px;background:var(--cell)}
+.finds b{display:block}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible,.steps button:focus-visible,.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:8px 0 12px}
+.card{font:inherit;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--cell);color:var(--ink);padding:10px 12px;cursor:pointer;min-height:44px}
+.card b{display:block;font-size:15px}.card span{font-size:13px;color:var(--mute)}
+.card[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sheet{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#30221e}
+.sheet img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.sheet figcaption{padding:6px 10px;font-size:13px;color:#e6dccf;background:#1c1412}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+
+.place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0}
+@media(max-width:760px){.place{grid-template-columns:minmax(0,1fr)}}
+.place figure,.wide{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.place img,.wide img{display:block;width:100%;height:auto}
+.place figcaption,.wide figcaption{padding:6px 10px;font-size:13px;color:var(--mute)}
+.wide{margin:8px 0}
+.q .pic{border-radius:6px;overflow:hidden;background:#222;display:flex;justify-content:center;align-items:end;min-height:140px}
+.q .pic img{display:block;max-width:100%;max-height:220px;height:auto;image-rendering:pixelated}
+.tag2{display:inline-block;font:600 12px Inter;color:var(--gold);margin-left:6px}
+.snd{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin:8px 0}}.snd figure{{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--cell)}}.snd figcaption{{font-size:14px;margin-bottom:6px}}.snd audio{{width:100%}}</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>The caves and the peaks</h1>
+<p>Both places had their ground, cliffs, depths and fog, and everything else was the Tower's: its pillars, walls, pits, props, creatures and sounds. This round brings them level with the other four.</p>
+<p>The colour work is built (uncommitted) and shown in real rooms; the props are candidates swapped in for the pictures. Caves and peaks stay out of the run's rotation until you say.</p>
+</div></header>
+<main><div class="wrap">
+<section>
+<h2>Before and now</h2>
+<p class="lede">Left, last week: the Tower's pillars, jars and banners on cave rock and snow. Right, now: each place's own stone, pits, walls and creatures, with the candidate props in every group.</p>
+<div class="place"><figure><img src="img/c0_caves.jpg" alt="The caves before: the Tower's look" loading="lazy" width="1920" height="1080"><figcaption>The caves, before</figcaption></figure><figure><img src="img/p1_caves.jpg" alt="The caves now" loading="lazy" width="1920" height="1080"><figcaption>The caves, now (candidate props swapped in)</figcaption></figure></div>
+<div class="place"><figure><img src="img/c0_peaks.jpg" alt="The peaks before: the Tower's look" loading="lazy" width="1920" height="1080"><figcaption>The peaks, before</figcaption></figure><figure><img src="img/p1_peaks.jpg" alt="The peaks now" loading="lazy" width="1920" height="1080"><figcaption>The peaks, now (candidate props swapped in)</figcaption></figure></div>
+</section>
+<section>
+<h2>The caves' props</h2>
+<p class="lede">Rock, crystal and the miners who came for the metals. The geode is the lit heart: groups gather round it and its teal light makes the pools.</p>
+<figure class="sheet"><img src="img/sheet_caves.png" alt="The caves: five candidates side by side, enlarged" width="1068" height="278"><figcaption>Split geode · Stalagmites · Ore cart · Ore heap and pick · Rimstone pool</figcaption></figure>
+<figure class="wide"><img src="img/p1_caves_z.jpg" alt="The caves at close range: a cart, a rimstone pool, a geode, the crystal-thread force field" loading="lazy" width="1920" height="1080"><figcaption>Closer: an ore cart, a rimstone pool and a geode by the lip; the force field as crystal threads between two pillars; the arrival gate's stalagmite posts below.</figcaption></figure>
+</section>
+<section>
+<h2>The peaks' props</h2>
+<p class="lede">A climbers' camp on a ledge. The campfire is the lit heart.</p>
+<figure class="sheet"><img src="img/sheet_peaks.png" alt="The peaks: five candidates side by side, enlarged" width="954" height="302"><figcaption>Campfire · Boulder · Laden fir · Ice axe and rope · Ice shards</figcaption></figure>
+<div class="place"><figure><img src="img/p1_peaks_z.jpg" alt="The peaks at close range: a campfire, ice axe, ice shards and a boulder" loading="lazy" width="1920" height="1080"><figcaption>Closer: campfire, ice axe and rope, ice shards, boulder</figcaption></figure><figure><img src="img/p1_peaks_enemy.jpg" alt="Creatures on the peaks with snow on their tops" loading="lazy" width="1920" height="1080"><figcaption>Creatures on the peaks: snow on every top edge</figcaption></figure></div>
+</section>
+<section>
+<h2>The spire</h2>
+<p class="lede">Salt, caves, Tower, peaks. The caves take the salt's crystal in their own teal and violet; the peaks the Tower's obelisk in granite under snow.</p>
+<figure class="sheet"><img src="img/sheet_spires.png" alt="Four spires side by side: salt crystal, cave crystal, Tower obelisk, peaks obelisk" width="832" height="580"><figcaption>Salt · Caves · Tower · Peaks</figcaption></figure>
+</section>
+<section>
+<h2>Sounds</h2>
+<p class="lede">Before, the caves played the Nigredo's boom on arrival and the peaks the Tower's door. Each now has its own.</p>
+<div class="snd">
+<figure><figcaption>Caves: arriving (a drop, its echoes, a hum)</figcaption><audio controls preload="none" src="img/snd_arrive_caves.wav"></audio></figure>
+<figure><figcaption>Caves: room tone (air, a low hum, drips)</figcaption><audio controls preload="none" src="img/snd_bed_caves.wav"></audio></figure>
+<figure><figcaption>Caves: far off (a drop, falling stones, a crystal humming)</figcaption><audio controls preload="none" src="img/snd_far_caves.wav"></audio></figure>
+<figure><figcaption>Peaks: arriving (a whistling gust, snow hissing)</figcaption><audio controls preload="none" src="img/snd_arrive_peaks.wav"></audio></figure>
+<figure><figcaption>Peaks: room tone (wind over a ridge)</figcaption><audio controls preload="none" src="img/snd_bed_peaks.wav"></audio></figure>
+<figure><figcaption>Peaks: far off (snow sliding, a raven, ice cracking)</figcaption><audio controls preload="none" src="img/snd_far_peaks.wav"></audio></figure>
+</div>
+</section>
+<section>
+<h2>Picks</h2>
+<p class="lede">One card per prop, then one per system. My picks are marked.</p>
+<div class="qs" id="qs"></div>
+</section>
+</div></main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+const QS=[{"id": "pl-caves_geode", "t": "Split geode (lit)", "place": "The caves", "d": "A rock broken open, its hollow lined with teal crystal points that glow. The caves' lit heart.", "img": "caves_geode", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-caves_stalagmites", "t": "Stalagmites", "place": "The caves", "d": "A cluster of pale stalagmites, ringed where the drips dried.", "img": "caves_stalagmites", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-caves_minecart", "t": "Ore cart on a rail", "place": "The caves", "d": "A wooden cart with iron straps on a short length of rail, heaped with ore glinting gold, copper and silver.", "img": "caves_minecart", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-caves_oreheap", "t": "Ore heap and a pick", "place": "The caves", "d": "Lies flat: a heap of ore with metal glints, a pick dropped across it.", "img": "caves_oreheap", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-caves_rimpool", "t": "Rimstone pool", "place": "The caves", "d": "Lies flat: a terraced stone rim round still teal water, cave pearls in it.", "img": "caves_rimpool", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-peaks_campfire", "t": "Campfire in the snow (lit)", "place": "The peaks", "d": "Crossed logs burning in a ring of stones on trodden snow; a warm pool. The peaks' lit heart.", "img": "peaks_campfire", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-peaks_boulder", "t": "Boulder under snow", "place": "The peaks", "d": "A granite boulder with snow lying on its top.", "img": "peaks_boulder", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-peaks_fir", "t": "Laden fir sapling", "place": "The peaks", "d": "A young fir, snow on every tier. Echoes the laden firs in the valley below.", "img": "peaks_fir", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-peaks_iceaxe", "t": "Ice axe and rope", "place": "The peaks", "d": "Lies flat: a coil of rope and an ice axe left in the snow.", "img": "peaks_iceaxe", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-peaks_iceshards", "t": "Ice shards", "place": "The peaks", "d": "A cluster of blue ice spikes standing out of the snow.", "img": "peaks_iceshards", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-stone", "t": "Pillar stone", "place": "Both", "d": "Built: the caves' dark violet rock rimmed teal, and a pale limestone; the peaks' dark granite and a pale grey, snow on every top.", "img": null, "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-natural", "t": "Natural pillars instead of columns", "place": "Both", "d": "The forest's pillars are trees. The caves and the peaks still stand worked columns (gold bands, fire bowls), just in their stone. Should they get natural pillars instead: stalagmite meeting stalactite in the caves, rock and ice spires on the peaks? That would be a mock next round.", "img": null, "m": "mock", "o": [["mock", "Mock natural pillars"], ["keep", "Keep the columns"]]}, {"id": "pl-walls", "t": "Wall blocks", "place": "Both", "d": "Built: the masonry blocks recoloured, violet rock in the caves, granite with snow on top on the peaks. They still read as masonry; rough natural rock would be a drawing round.", "img": null, "m": "take", "o": [["take", "Take"], ["rock", "Take, and mock rough rock next"], ["no", "No"]]}, {"id": "pl-pits", "t": "Pits and lakes", "place": "Both", "d": "Built: the caves' grey silt, dark teal-lit water and crystal spikes; the peaks' snow drifts, ice-blue water and ice spikes. Lakes: an underground pool, a glacial tarn.", "img": null, "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-field", "t": "Force field", "place": "Both", "d": "Built: the caves take the salt's glassy threads (as crystal filaments), the peaks the sky ruin's chain (as ice). Its colour stays the charge's.", "img": null, "m": "take", "o": [["take", "Take"], ["own", "Each its own, mock it"], ["no", "No"]]}, {"id": "pl-spire", "t": "Spire", "place": "Both", "d": "Built: a great teal crystal with violet strata in the caves; a granite obelisk under snow on the peaks (see the sheet).", "img": null, "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-creatures", "t": "Creatures", "place": "Both", "d": "Built: the caves' creatures dimmer with a violet crust and teal flecks, crystal clusters where the salt's wear salt cubes; the peaks' with snow on every top edge and snow clumps on the same spots.", "img": null, "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-life", "t": "Wildlife and the arrival gate", "place": "Both", "d": "Built: bats and drifting teal spores in the caves; falling snow and wheeling birds on the peaks. The arrival gate: stalagmite posts with crystal glints; granite posts capped with snow.", "img": null, "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "pl-sound", "t": "Sounds", "place": "Both", "d": "Built: a room tone, an arrival sting and three far-off sounds each (play them above).", "img": null, "m": "take", "o": [["take", "Take"], ["redo", "Redo some, see note"], ["no", "No"]]}, {"id": "pl-farsights", "t": "Far sights", "place": "Both", "d": "Nothing yet: the other places each have five rare things seen far beyond the lip. Next round: five each (caves: an underground falls, a giant geode, a rope bridge, a buried face, a lantern boat; peaks: a monastery on a crag, a frozen falls, a bridge between peaks, a skull in the ice, a giant's frozen hand).", "img": null, "m": "next", "o": [["next", "Draw them next round"], ["skip", "Skip far sights here"]]}, {"id": "pl-rotation", "t": "Into the rotation", "place": "Both", "d": "When do caves and peaks join the run's places?", "img": null, "m": "after", "o": [["after", "After the next round"], ["now", "Now, as built"], ["later", "Later"]]}];
+</script>
+<script>
+{
+const QUESTIONS=QS.map(q=>({id:q.id,title:q.place+": "+q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("qs").innerHTML=QS.map(q=>`<article class="q"><h4>${esc(q.t)}<span class="tag2">${esc(q.place)}</span></h4>${q.img?`<div class="pic"><img src="img/close_${q.img}.png" alt="${esc(q.t)}, enlarged" loading="lazy"></div>`:""}<p>${esc(q.d)}</p><div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`).join("");
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="places1",ROUND_NAME="The caves and the peaks (places1)";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+prog();
+addEventListener("claude:export",e=>e.detail.setRows("#qs",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

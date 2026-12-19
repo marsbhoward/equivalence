@@ -248,7 +248,7 @@ namespace Convergence.Enemies
                 if (CreatureAccents.Forest)
                     for (int f = 0; f < 3; f++)
                         CreatureAccents.Ivy(r_, 3.45f, maneBack + new Vector2(0f, -f * 1.6f), maneBack + new Vector2(-4.2f + f * 0.6f, 2.8f - f * 2.4f), 1.0f);
-                if (CreatureAccents.Salt) CreatureAccents.Shelves(r_, 3.1f, back + new Vector2(-3.2f, 4.6f), back + new Vector2(0.6f, 5.1f), 2.2f);
+                if (CreatureAccents.Shelved) CreatureAccents.Shelves(r_, 3.1f, back + new Vector2(-3.2f, 4.6f), back + new Vector2(0.6f, 5.1f), 2.2f);
                 if (CreatureAccents.Sky) CreatureAccents.Ribbons(r_, 3.05f, back + new Vector2(-0.8f, 4.6f), -1f, 2, 2.3f, 1.35f);
                 CreatureAccents.StoneShards(r_, 3.12f, back + new Vector2(-1.4f, 5f), 0.9f);
             }

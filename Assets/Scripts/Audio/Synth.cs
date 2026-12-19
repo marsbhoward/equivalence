@@ -466,6 +466,26 @@ namespace Convergence.Audio
                         Wind(s, 72, 1600, 3800, 1.6f, 0.45f, 0.13f);
                         Wind(s, 73, 140, 300, 0.7f, 0.3f, 0.05f);
                     });
+                case Audio.Bed.Caves:   // a hollow under the earth: a low breath of air, a deep hum, water dripping somewhere
+                    return Loop(20f, 3f, s =>
+                    {
+                        Wind(s, 101, 80, 220, 0.8f, 0.4f, 0.025f);
+                        Drone(s, new[] { 55f, 82.4f, 110.3f }, new[] { 0.06f, 0.035f, 0.018f }, 0.03f);
+                        var n = new Noise(102);
+                        for (float t = 0.6f; t < 19f; t += n.Range(1.1f, 3.2f))
+                        {
+                            float f = n.Range(900f, 1500f);
+                            Ring(s, new[] { f, f * 1.5f }, new[] { 0.05f, 0.02f }, 0.001f, 0.25f, t);           // a drop
+                            Ring(s, new[] { f, f * 1.5f }, new[] { 0.018f, 0.007f }, 0.001f, 0.4f, t + 0.19f);  // its echo
+                        }
+                    });
+                case Audio.Bed.Peaks:   // wind over a ridge: a steady high moan, gusts rising and dying
+                    return Loop(18f, 3f, s =>
+                    {
+                        Wind(s, 111, 700, 1500, 4.5f, 0.55f, 0.06f);    // the moan: narrow, whistling
+                        Wind(s, 112, 250, 900, 1.2f, 0.8f, 0.09f);      // the body of the gusts
+                        Wind(s, 113, 2500, 5000, 1.5f, 0.18f, 0.14f);   // snow blown across the crust
+                    });
                 case Audio.Bed.Salt:   // a vast still: low wind over the flat, a faint high ringing
                     return Loop(20f, 3f, s =>
                     {

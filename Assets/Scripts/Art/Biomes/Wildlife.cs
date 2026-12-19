@@ -50,7 +50,7 @@ namespace Convergence.Art.Biomes
             public SpriteRenderer Sr;
             public Vector2 Base, Move;
             public float Phase;
-            public int Kind;            // 0 leaf, 1 feather, 2 mote, 3 streak, 4 glint, 5 moth, 6 bird
+            public int Kind;            // 0 leaf, 1 feather, 2 mote (a spore in the caves), 3 streak, 4 glint, 5 moth, 6 bird, 7 snowflake
             public SpriteRenderer Shadow;
             public Vector2 Centre;
             public float Radius;
@@ -105,6 +105,14 @@ namespace Convergence.Art.Biomes
                     for (int i = 0; i < T.Glints; i++) AddMote(4, rng);
                     AddRunner(Kind.Lizard, rng);
                     break;
+                case BiomeKind.Caves:
+                    for (int i = 0; i < T.CaveBats; i++) AddRunner(Kind.Bat, rng);
+                    for (int i = 0; i < T.Spores; i++) { AddMote(2, rng); _motes[^1].Base.y = RandomIn(rng).y; }
+                    break;
+                case BiomeKind.SnowyPeaks:
+                    for (int i = 0; i < T.Snowflakes; i++) AddMote(7, rng);
+                    for (int i = 0; i < T.PeakBirds; i++) AddMote(6, rng);
+                    break;
             }
         }
 
@@ -132,10 +140,10 @@ namespace Convergence.Art.Biomes
                 4 => Glint,
                 5 => Moth(false),
                 6 => Bird(0),
-                _ => Dot,
+                _ => Dot,   // 2 a mote (a spore in the caves), 7 a snowflake
             };
             int order = kind == 3 ? OrderGround : kind == 4 ? OrderWater : OrderAir;
-            var sr = Quad(kind switch { 0 => "leaf", 1 => "feather", 2 => "mote", 3 => "streak", 4 => "glint", 5 => "moth", _ => "bird" }, sp, order);
+            var sr = Quad(kind switch { 0 => "leaf", 1 => "feather", 2 => "mote", 3 => "streak", 4 => "glint", 5 => "moth", 7 => "flake", _ => "bird" }, sp, order);
             var m = new Mote { Sr = sr, Kind = kind, Phase = (float)rng.NextDouble() * 100f, Base = RandomIn(rng) };
             switch (kind)
             {
@@ -145,6 +153,7 @@ namespace Convergence.Art.Biomes
                         m.Base.y = Mathf.Lerp(0.1f, _half.y - 0.5f, (float)rng.NextDouble()); break;   // in the north half, where the windows' light falls
                 case 3: m.Move = new Vector2(3f + (float)rng.NextDouble() * 2.5f, 0f); sr.enabled = false; break;
                 case 4: sr.enabled = false; break;
+                case 7: m.Move = new Vector2(0.06f + (float)rng.NextDouble() * 0.1f, -(0.22f + (float)rng.NextDouble() * 0.2f)); sr.color = new Color(1f, 1f, 1f, 0.9f); break;
                 case 5: sr.enabled = false; m.Radius = 0.3f + (float)rng.NextDouble() * 0.35f; break;
                 case 6:
                     m.Centre = new Vector2(((float)rng.NextDouble() - 0.5f) * _half.x, ((float)rng.NextDouble() - 0.3f) * _half.y);
@@ -413,12 +422,23 @@ namespace Convergence.Art.Biomes
                     Place(m.Sr, m.Base + new Vector2(sway, 0f), false);
                     break;
                 }
+                case 7:   // a snowflake: falling, drifting with the wind, swaying
+                {
+                    m.Base += m.Move * dt;
+                    if (m.Base.y < -_half.y - 0.5f) m.Base = new Vector2(Mathf.Lerp(-_half.x, _half.x, Frac(ph * 7.3f + _t * 0.37f)), _half.y + 0.8f);
+                    if (m.Base.x > _half.x + 0.8f) m.Base = new Vector2(-_half.x - 0.8f, Mathf.Lerp(-_half.y, _half.y, Frac(ph * 3.1f + _t * 0.21f)));
+                    PlaceDot(m.Sr, m.Base + new Vector2(Mathf.Sin(_t * (0.8f + Frac(ph) * 0.9f) + ph) * 0.18f, 0f));
+                    break;
+                }
                 case 2:   // a mote of dust, turning slowly in the light
                 {
                     m.Base += (m.Move + new Vector2(Mathf.Sin(_t * 0.4f + ph) * 0.03f, Mathf.Cos(_t * 0.33f + ph) * 0.02f)) * dt;
-                    if (m.Base.y > _half.y - 0.2f) m.Base.y = 0.1f;
+                    bool spore = _place == BiomeKind.Caves;   // the caves' spores rise through the whole room, glowing
+                    if (m.Base.y > _half.y - 0.2f) m.Base.y = spore ? -_half.y : 0.1f;
                     if (Mathf.Abs(m.Base.x) > _half.x) m.Base.x = -Mathf.Sign(m.Base.x) * (_half.x - 0.2f);
-                    m.Sr.color = new Color(1f, 0.93f, 0.78f, 0.25f + 0.3f * (0.5f + 0.5f * Mathf.Sin(_t * 1.3f + ph)));
+                    float pulse = 0.5f + 0.5f * Mathf.Sin(_t * 1.3f + ph);
+                    m.Sr.color = spore ? new Color(T.SporeColor.r, T.SporeColor.g, T.SporeColor.b, T.SporeColor.a * (0.4f + 0.6f * pulse))
+                                       : new Color(1f, 0.93f, 0.78f, 0.25f + 0.3f * pulse);
                     PlaceDot(m.Sr, m.Base);
                     break;
                 }

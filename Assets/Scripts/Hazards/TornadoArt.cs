@@ -21,6 +21,9 @@ namespace Convergence.Hazards
         {
             if (Biome.Is(BiomeKind.Forest)) return new[] { C(0.62f, 0.72f, 0.36f), C(0.45f, 0.58f, 0.28f), C(0.33f, 0.45f, 0.22f), C(0.25f, 0.33f, 0.17f), C(0.19f, 0.22f, 0.12f), C(0.11f, 0.12f, 0.07f) };
             if (Biome.Is(BiomeKind.SaltFlats)) return new[] { C(1f, 1f, 1f), C(0.95f, 0.93f, 0.92f), C(0.86f, 0.80f, 0.82f), C(0.72f, 0.66f, 0.69f), C(0.55f, 0.50f, 0.53f), C(0.36f, 0.32f, 0.35f) };
+            // the caves' dust, cold violet grey with the crystals' teal in its light; the peaks' spindrift
+            if (Biome.Is(BiomeKind.Caves)) return new[] { C(0.62f, 0.90f, 0.86f), C(0.44f, 0.46f, 0.52f), C(0.34f, 0.33f, 0.39f), C(0.25f, 0.24f, 0.29f), C(0.17f, 0.16f, 0.20f), C(0.09f, 0.09f, 0.11f) };
+            if (Biome.Is(BiomeKind.SnowyPeaks)) return new[] { C(1f, 1f, 1f), C(0.90f, 0.94f, 1f), C(0.78f, 0.84f, 0.95f), C(0.62f, 0.70f, 0.86f), C(0.46f, 0.53f, 0.70f), C(0.28f, 0.32f, 0.44f) };
             return new[] { C(0.89f, 0.88f, 0.85f), C(0.71f, 0.69f, 0.65f), C(0.52f, 0.50f, 0.46f), C(0.36f, 0.34f, 0.31f), C(0.23f, 0.22f, 0.20f), C(0.13f, 0.12f, 0.11f) };
         }
 
@@ -29,6 +32,8 @@ namespace Convergence.Hazards
         {
             if (Biome.Is(BiomeKind.Forest)) return new[] { C(0.55f, 0.66f, 0.30f), C(0.42f, 0.31f, 0.17f) };
             if (Biome.Is(BiomeKind.SaltFlats)) return new[] { C(1f, 1f, 1f), C(0.80f, 0.78f, 0.82f) };
+            if (Biome.Is(BiomeKind.Caves)) return new[] { C(0.45f, 0.92f, 0.86f), C(0.30f, 0.28f, 0.33f) };
+            if (Biome.Is(BiomeKind.SnowyPeaks)) return new[] { C(1f, 1f, 1f), C(0.30f, 0.31f, 0.36f) };
             return new[] { C(0.42f, 0.40f, 0.36f), C(0.30f, 0.28f, 0.26f) };
         }
     }

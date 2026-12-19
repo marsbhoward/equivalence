@@ -10,7 +10,7 @@ namespace Convergence.Art.Biomes
     /// icicles off its brow, and past the lip the valley far below. Kept off the salt's white: blue
     /// shadows, dark rock, a cold sky. Texel-drawn in the floor tiles' flat style; periodic tiles.
     /// </summary>
-    public static class PeakArt
+    public static partial class PeakArt
     {
         const float Ppu = FloorArt.PixelsPerUnit;
         static readonly Dictionary<int, Sprite> _cache = new();

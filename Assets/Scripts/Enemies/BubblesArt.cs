@@ -234,7 +234,7 @@ namespace Convergence.Enemies
             if (CreatureAccents.Forest)
                 CreatureAccents.Strands(r_, 3.2f, CreatureAccents.Kind.Weed,
                     new[] { L(-rx * 0.55f, -0.8f), L(-rx * 0.05f, -1f), L(rx * 0.5f, -0.8f) }, 10f, 1.15f);
-            if (CreatureAccents.Salt) CreatureAccents.Shelves(r_, 4.2f, L(-rx * 0.78f, 1.2f), L(rx * 0.72f, 1f), 3.3f);
+            if (CreatureAccents.Shelved) CreatureAccents.Shelves(r_, 4.2f, L(-rx * 0.78f, 1.2f), L(rx * 0.72f, 1f), 3.3f);
             CreatureAccents.StoneShards(r_, 4.25f, L(-rx * 0.25f, ry * 0.85f), 0.9f);
             if (CreatureAccents.Sky)
                 CreatureAccents.Puffs(r_, 4.2f, new[] { L(-rx - 1.4f, 1.5f), L(rx + 1.2f, -0.5f), L(rx * 0.2f, ry + 1.2f) }, 2f);

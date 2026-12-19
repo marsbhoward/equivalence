@@ -8,6 +8,9 @@ namespace Convergence.Hazards
     public enum ColumnStyle { Tall, Broken }
 
     /// <summary>
+    /// STONE COLUMNS ARE NOW DRAWN BY ColumnArt.Hades.cs (round dress2, 2026-12-19): two looks per
+    /// place, Hades' light, fire, rings. What follows is the history and the shared Grid.
+    ///
     /// The column's picture, standing up the way everything else on the floor does (the user's
     /// call, 2026-10-21 - the old one was a disc seen from straight overhead). Two styles from the
     /// mock-up https://claude.ai/artifact/H5BpxmCa7FWKydzKtUfWqL, rolled per column: a TALL fluted
@@ -46,17 +49,6 @@ namespace Convergence.Hazards
             Seam = new(0.20f, 0.16f, 0.12f), Rim = new(0.44f, 0.37f, 0.29f),
         };
 
-        static readonly Pal Cracked = new()
-        {
-            Ramp = new[] { new Color(0.19f, 0.15f, 0.11f), new Color(0.25f, 0.195f, 0.14f), new Color(0.31f, 0.245f, 0.175f),
-                           new Color(0.37f, 0.295f, 0.21f), new Color(0.43f, 0.345f, 0.25f) },
-            Top = new(0.46f, 0.37f, 0.28f), TopLight = new(0.53f, 0.43f, 0.32f),
-            Seam = new(0.36f, 0.29f, 0.22f), Rim = new(0.62f, 0.52f, 0.40f),
-        };
-
-        /// <summary>The Sky Ruin draws its columns in pale stone (set round one draw, never read elsewhere).</summary>
-        static bool _skyPal, _saltPal;
-
         // The Salt Flats' pillars of salt - white with a blush, the cracked ones warmer.
         static readonly Pal Salt = new()
         {
@@ -66,28 +58,12 @@ namespace Convergence.Hazards
             Seam = new(0.72f, 0.64f, 0.67f), Rim = new(1f, 1f, 1f),
         };
 
-        static readonly Pal SaltCracked = new()
-        {
-            Ramp = new[] { new Color(0.66f, 0.52f, 0.48f), new Color(0.76f, 0.62f, 0.57f), new Color(0.84f, 0.72f, 0.66f),
-                           new Color(0.90f, 0.80f, 0.74f), new Color(0.95f, 0.88f, 0.82f) },
-            Top = new(0.97f, 0.91f, 0.85f), TopLight = new(1f, 0.96f, 0.91f),
-            Seam = new(0.80f, 0.66f, 0.60f), Rim = new(1f, 0.98f, 0.94f),
-        };
-
         static readonly Pal Marble = new()
         {
             Ramp = new[] { new Color(0.38f, 0.36f, 0.33f), new Color(0.48f, 0.46f, 0.42f), new Color(0.58f, 0.56f, 0.51f),
                            new Color(0.67f, 0.65f, 0.59f), new Color(0.76f, 0.74f, 0.68f) },
             Top = new(0.78f, 0.75f, 0.69f), TopLight = new(0.85f, 0.82f, 0.76f),
             Seam = new(0.55f, 0.52f, 0.47f), Rim = new(0.90f, 0.88f, 0.83f),
-        };
-
-        static readonly Pal MarbleCracked = new()
-        {
-            Ramp = new[] { new Color(0.45f, 0.40f, 0.34f), new Color(0.56f, 0.50f, 0.42f), new Color(0.66f, 0.59f, 0.50f),
-                           new Color(0.75f, 0.68f, 0.58f), new Color(0.83f, 0.76f, 0.65f) },
-            Top = new(0.85f, 0.78f, 0.67f), TopLight = new(0.91f, 0.85f, 0.74f),
-            Seam = new(0.64f, 0.57f, 0.48f), Rim = new(0.95f, 0.90f, 0.80f),
         };
 
         /// <summary>How tall the drawn column stands, in world units (a cracked broken one is shorter).</summary>
@@ -105,17 +81,27 @@ namespace Convergence.Hazards
                 ? radius * (style == ColumnStyle.Tall ? TreeCanopyWidth : 0.8f)   // a tree hides you behind its leaves
                 : radius * (style == ColumnStyle.Tall ? 0.94f : 0.8f);
 
-        public static Sprite For(ColumnStyle style, ColumnSize size, bool cracked, int variant)
+        public static Sprite For(ColumnStyle style, ColumnSize size, bool cracked, int variant,
+                                 ColumnLook look = ColumnLook.Restyle, bool fire = false)
         {
             bool forest = Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest);
-            variant = cracked || style == ColumnStyle.Broken || forest ? Mathf.Abs(variant) % Variants : 0;
+            variant = cracked || style == ColumnStyle.Broken || forest || IsNatural ? Mathf.Abs(variant) % Variants : 0;
             bool sky = Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin);
-            bool salt = Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats);
-            int key = (int)style | (int)size << 2 | (cracked ? 1 : 0) << 4 | variant << 5 | (forest ? 1 : 0) << 8 | (sky ? 1 : 0) << 9 | (salt ? 1 : 0) << 10;
+            int place = (int)Art.Biomes.Biome.Current & 7;
+            if (forest) { look = ColumnLook.Restyle; fire = false; }
+            if (style == ColumnStyle.Broken) fire = false;
+            int key = (int)style | (int)size << 2 | (cracked ? 1 : 0) << 4 | variant << 5 | (forest ? 1 : 0) << 8 | place << 9
+                    | (int)look << 12 | (fire ? 1 : 0) << 13;
             if (forest)
             {
                 if (_cache.TryGetValue(key, out var t) && t != null) return t;
                 return _cache[key] = Tree(style, size, cracked, variant);
+            }
+            if (IsNatural)
+            {
+                key |= 1 << 14;
+                if (_cache.TryGetValue(key, out var t) && t != null) return t;
+                return _cache[key] = Natural(style, size, cracked, variant, look);
             }
             if (_cache.TryGetValue(key, out var s) && s != null) return s;
 
@@ -123,72 +109,13 @@ namespace Convergence.Hazards
             float r = Column.RadiusFor(size) * Ppu;
             float height = HeightOf(style, size, cracked) * Ppu;
             var g = new Grid();
-            _skyPal = sky; _saltPal = salt;
-            if (style == ColumnStyle.Tall) TallDrum(g, r, cracked, rng, height);
-            else BrokenDrum(g, r, cracked, rng, height);
-            _skyPal = false; _saltPal = false;
-            if (sky) g.Vines(r, height, rng);
+            if (style == ColumnStyle.Tall) HadesTall(g, r, height, look, cracked, fire, rng);
+            else HadesBroken(g, r, height, look, cracked, rng);
+            if (sky) g.Vines(r * 0.74f / 0.78f, height, rng);
             return _cache[key] = g.ToSprite();
         }
 
-        // ---- the two styles (r and heights in texels) ----
-
-        static void TallDrum(Grid g, float r, bool cracked, System.Random rng, float H)
-        {
-            var pal = _saltPal ? (cracked ? SaltCracked : Salt) : _skyPal ? (cracked ? MarbleCracked : Marble) : cracked ? Cracked : Stone;
-            float plinth = Mathf.Max(8f, r * 0.2f);
-            float shaftR = r * 0.78f;
-            float neck = H - Mathf.Max(10f, r * 0.28f);
-            float echinus = neck + Mathf.Max(4f, r * 0.1f);
-
-            g.Cylinder(r, 0f, plinth, pal);                                            // the base
-            g.Cylinder(shaftR, plinth, neck, pal, flutes: r > 40f ? 5 : 4,
-                       seams: new[] { plinth + (neck - plinth) / 3f, plinth + (neck - plinth) * 2f / 3f });
-            g.Cylinder(shaftR * 1.1f, neck, echinus, pal, underline: true);
-            g.Cylinder(r * 0.94f, echinus, H, pal, underline: true);                  // the cap
-            if (cracked)
-            {
-                g.ChipTop(r * 0.55f, r * 0.3f, rng);
-                g.ChipSide(neck * 0.55f, r * 0.17f, -1, rng);
-                g.Rubble(rng, r, pal, 4);
-            }
-            g.Outline();
-            if (cracked)
-                g.Fissures(rng, 3, (int)(-shaftR * 0.7f), (int)(shaftR * 0.6f), (int)neck, (int)plinth, pal.Ramp[4]);
-        }
-
-        static void BrokenDrum(Grid g, float r, bool cracked, System.Random rng, float H)
-        {
-            var pal = _saltPal ? (cracked ? SaltCracked : Salt) : _skyPal ? (cracked ? MarbleCracked : Marble) : cracked ? Cracked : Stone;
-            float plinth = Mathf.Max(8f, r * 0.2f);
-            float shaftR = r * 0.8f;
-            int side = rng.NextDouble() < 0.5 ? -1 : 1;
-
-            // The break: a slant across the shaft plus a ragged walk, steeper and rougher cracked.
-            int n = (int)shaftR + 2;
-            var noise = new float[2 * n + 1];
-            float v = 0f;
-            for (int i = 0; i < noise.Length; i++)
-            {
-                v = Mathf.Clamp(v + Range(rng, -1.6f, 1.6f), -3f, 3f);
-                noise[i] = v * (cracked ? 2f : 1f);
-            }
-            float slope = shaftR * (cracked ? 0.55f : 0.32f) * side;
-            float Jag(float u) => slope * u + noise[Mathf.Clamp(Mathf.RoundToInt(u * shaftR) + n, 0, noise.Length - 1)];
-
-            g.Cylinder(r, 0f, plinth, pal);
-            g.Cylinder(shaftR, plinth, H, pal, flutes: r > 40f ? 5 : 4, seams: new[] { plinth + (H - plinth) * 0.5f },
-                       jag: Jag, fracture: rng);
-            if (cracked)
-            {
-                g.ChipSide(plinth + (H - plinth) * 0.45f, r * 0.18f, -side, rng);
-                g.Rubble(rng, r, pal, 5);
-            }
-            else g.Rubble(rng, r, pal, 2);
-            g.Outline();
-            if (cracked)
-                g.Fissures(rng, 3, (int)(-shaftR * 0.7f), (int)(shaftR * 0.6f), (int)(H - Mathf.Abs(slope)), (int)plinth, pal.Ramp[4]);
-        }
+        // ---- the old Pal palettes: the spire and the trees still draw with them ----
 
         static float Range(System.Random rng, float a, float b) => a + (float)rng.NextDouble() * (b - a);
 
@@ -303,14 +230,18 @@ namespace Convergence.Hazards
                 }
             }
 
-            /// <summary>Two texels of line round everything that faces open floor - WallArt draws two.</summary>
-            public void Outline()
+            /// <summary>Texels of line (two by default - WallArt draws two) round everything that faces
+            /// open floor, drawn inward so the silhouette keeps its size.</summary>
+            public void Outline(int width = 2)
             {
-                var first = Edge();
-                var held = new Dictionary<Vector2Int, Color>();
-                foreach (var p in first) { held[p] = Line; _px.Remove(p); }
-                foreach (var p in Edge()) _px[p] = Line;
-                foreach (var kv in held) _px[kv.Key] = kv.Value;
+                var held = new List<Vector2Int>();
+                for (int i = 0; i < width; i++)
+                {
+                    var ring = Edge();
+                    foreach (var p in ring) _px.Remove(p);
+                    held.AddRange(ring);
+                }
+                foreach (var p in held) _px[p] = Line;
             }
 
             List<Vector2Int> Edge()
@@ -323,8 +254,9 @@ namespace Convergence.Hazards
             }
 
             /// <summary>Cracks wandering down the face, a lit texel on their left lip.</summary>
-            public void Fissures(System.Random rng, int count, int xMin, int xMax, int yHigh, int yLow, Color lit)
+            public void Fissures(System.Random rng, int count, int xMin, int xMax, int yHigh, int yLow, Color lit, Color? crack = null)
             {
+                Color cr = crack ?? Crack;
                 for (int i = 0; i < count; i++)
                 {
                     int x = rng.Next(xMin, xMax + 1);
@@ -332,11 +264,11 @@ namespace Convergence.Hazards
                     {
                         if (_px.TryGetValue(new Vector2Int(x, y), out var c) && c != Line)
                         {
-                            Put(x, y, Crack);
+                            Put(x, y, cr);
                             if (_px.TryGetValue(new Vector2Int(x - 1, y), out var l) && l != Line && rng.NextDouble() < 0.5)
                                 Put(x - 1, y, lit);
                             if (rng.NextDouble() < 0.3 && _px.TryGetValue(new Vector2Int(x + 1, y), out var rr) && rr != Line)
-                                Put(x + 1, y, Crack);
+                                Put(x + 1, y, cr);
                         }
                         x += rng.Next(4) switch { 0 => -1, 3 => 1, _ => 0 };
                     }
@@ -344,7 +276,7 @@ namespace Convergence.Hazards
             }
 
             /// <summary>Pivoted on the footprint's centre - texel (0, 0)'s lower-left corner.</summary>
-            public Sprite ToSprite()
+            public Sprite ToSprite(float ppu = Ppu)
             {
                 int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
                 foreach (var p in _px.Keys)
@@ -363,7 +295,7 @@ namespace Convergence.Hazards
                 };
                 tex.SetPixels(pixels);
                 tex.Apply();
-                var s = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(-minX / (float)w, -minY / (float)h), Ppu);
+                var s = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(-minX / (float)w, -minY / (float)h), ppu);
                 s.hideFlags = HideFlags.HideAndDontSave;
                 return s;
             }

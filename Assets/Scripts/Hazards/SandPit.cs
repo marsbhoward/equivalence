@@ -45,9 +45,10 @@ namespace Convergence.Hazards
             return pit;
         }
 
-        static Color SandDeep => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) ? new(0.80f, 0.76f, 0.74f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? new(0.56f, 0.52f, 0.46f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.20f, 0.14f, 0.08f) : new(0.44f, 0.35f, 0.22f);   // the forest's own (Art.Biomes)
-        static Color SandDune => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) ? new(0.90f, 0.87f, 0.85f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? new(0.70f, 0.67f, 0.60f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.30f, 0.22f, 0.13f) : new(0.70f, 0.59f, 0.38f);   // the forest's own (Art.Biomes)
-        static Color SandLit => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) ? new(0.99f, 0.98f, 0.97f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? new(0.86f, 0.84f, 0.78f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.40f, 0.31f, 0.19f) : new(0.93f, 0.85f, 0.64f);   // the forest's own (Art.Biomes)
+        // Each place's own (tower, forest, sky, salt, caves, peaks): the caves' grey silt, the peaks' snow drift.
+        static Color SandDeep => Art.Biomes.Biome.By<Color>(new(0.44f, 0.35f, 0.22f), new(0.20f, 0.14f, 0.08f), new(0.56f, 0.52f, 0.46f), new(0.80f, 0.76f, 0.74f), new(0.17f, 0.16f, 0.19f), new(0.60f, 0.68f, 0.84f));
+        static Color SandDune => Art.Biomes.Biome.By<Color>(new(0.70f, 0.59f, 0.38f), new(0.30f, 0.22f, 0.13f), new(0.70f, 0.67f, 0.60f), new(0.90f, 0.87f, 0.85f), new(0.30f, 0.28f, 0.32f), new(0.84f, 0.89f, 0.97f));
+        static Color SandLit => Art.Biomes.Biome.By<Color>(new(0.93f, 0.85f, 0.64f), new(0.40f, 0.31f, 0.19f), new(0.86f, 0.84f, 0.78f), new(0.99f, 0.98f, 0.97f), new(0.46f, 0.44f, 0.49f), new(1f, 1f, 1f));
 
         void Build()
         {

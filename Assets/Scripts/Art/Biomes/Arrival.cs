@@ -74,6 +74,14 @@ namespace Convergence.Art.Biomes
                     postC = new[] { new Color(0.66f, 0.58f, 0.6f), new Color(0.86f, 0.8f, 0.8f), new Color(0.97f, 0.95f, 0.94f) };
                     near = new Color(0.74f, 0.66f, 0.64f); far = new Color(0.6f, 0.52f, 0.55f); beyond = new Color(0.84f, 0.8f, 0.86f);
                     break;
+                case BiomeKind.Caves:       // stalagmites of the cave's rock, a passage into the dark, crystal glints
+                    postC = new[] { new Color(0.13f, 0.12f, 0.16f), new Color(0.24f, 0.22f, 0.28f), new Color(0.38f, 0.36f, 0.42f) };
+                    near = new Color(0.22f, 0.21f, 0.25f); far = new Color(0.07f, 0.12f, 0.13f); beyond = new Color(0.02f, 0.04f, 0.05f);
+                    break;
+                case BiomeKind.SnowyPeaks:  // granite blocks under snow, a trodden path into the white
+                    postC = new[] { new Color(0.19f, 0.20f, 0.26f), new Color(0.31f, 0.33f, 0.40f), new Color(0.88f, 0.92f, 0.98f) };
+                    near = new Color(0.68f, 0.74f, 0.86f); far = new Color(0.82f, 0.87f, 0.95f); beyond = new Color(0.90f, 0.93f, 0.98f);
+                    break;
                 default:
                     postC = new[] { new Color(0.2f, 0.19f, 0.2f), new Color(0.34f, 0.32f, 0.33f), new Color(0.5f, 0.47f, 0.46f) };
                     near = new Color(0.3f, 0.28f, 0.27f); far = new Color(0.06f, 0.055f, 0.06f); beyond = new Color(0.03f, 0.03f, 0.035f);
@@ -105,6 +113,7 @@ namespace Convergence.Art.Biomes
                             }
                             break;
                         case BiomeKind.SaltFlats:   // crystals: each a column rising to a point
+                        case BiomeKind.Caves:       // (the caves' stalagmites take the same shape)
                             inside = false;
                             for (int k = 0; k < 3; k++)
                             {
@@ -135,7 +144,8 @@ namespace Convergence.Art.Biomes
                     Color c = top ? postC[2] : (x < cx ? (x - (cx - gapHalf - post)) < post / 2 : (x - (cx + gapHalf)) < post / 2) ? postC[1] : postC[0];
                     if (biome == BiomeKind.Forest) c = postC[hsh < 0.3f ? 0 : hsh < 0.75f ? 1 : 2];
                     else if (biome == BiomeKind.SaltFlats && hsh > 0.92f) c = Color.white;
-                    else if (biome != BiomeKind.Forest && biome != BiomeKind.SaltFlats && (y - baseY) % 9 == 0) c = postC[0];   // a course line
+                    else if (biome == BiomeKind.Caves && hsh > 0.94f) c = CaveArt.Crystal;
+                    else if (biome != BiomeKind.Forest && biome != BiomeKind.SaltFlats && biome != BiomeKind.Caves && (y - baseY) % 9 == 0) c = postC[0];   // a course line
                     px[i] = c;
                     continue;
                 }

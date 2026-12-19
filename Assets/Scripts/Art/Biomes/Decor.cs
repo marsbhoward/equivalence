@@ -16,7 +16,7 @@ namespace Convergence.Art.Biomes
     /// under the hazard root, so a floor's props go with it. Pictures are cached by (kind,
     /// variant), so textures never pile up across floors.
     /// </summary>
-    public static class Decor
+    public static partial class Decor
     {
         const float Ppu = FloorArt.PixelsPerUnit;
         const int Variants = 4;
@@ -29,42 +29,107 @@ namespace Convergence.Art.Biomes
             Rubble, Drum, Feathers,                        // sky
             Crystals, Skull, SaltCubes,                    // salt
             Cobweb,                                        // tower corners
+            Jar, Bowl, Tripod, Altar,                      // the Tower's kit after Hades (round dress2)
+            Glowcaps, Log, Menhir, Lantern, DeerSkull,     // the forest's kit (round kits1, Decor.Kits.cs)
+            Bust, Capital, Pennant, Nest, Beacon,          // the sky ruin's
+            Ribcage, Cairn, CrustedUrn, PrayerPoles, CrystalLamp,   // the salt's
+            Geode, Stalagmites, Minecart, OreHeap, RimPool,          // the caves' (round places1, Decor.Places.cs)
+            Campfire, Boulder, FirSapling, IceAxe, IceShards,        // the peaks'
         }
 
         static bool Standing(Kind k) => k is Kind.Candles or Kind.Mushrooms or Kind.Fern or Kind.MossRock
-                                           or Kind.Drum or Kind.Crystals or Kind.SaltCubes;
+                                           or Kind.Drum or Kind.Crystals or Kind.SaltCubes
+                                           or Kind.Jar or Kind.Bowl or Kind.Tripod or Kind.Altar
+                                           or Kind.Glowcaps or Kind.Log or Kind.Menhir or Kind.Lantern
+                                           or Kind.Bust or Kind.Capital or Kind.Pennant or Kind.Nest or Kind.Beacon
+                                           or Kind.Ribcage or Kind.Cairn or Kind.CrustedUrn or Kind.PrayerPoles or Kind.CrystalLamp
+                                           or Kind.Geode or Kind.Stalagmites or Kind.Minecart
+                                           or Kind.Campfire or Kind.Boulder or Kind.FirSapling or Kind.IceShards;
+
+        /// <summary>The long pieces, kept further from their neighbours so they never overlap.</summary>
+        static bool Wide(Kind k) => k is Kind.Log or Kind.Capital or Kind.Nest or Kind.Ribcage or Kind.PrayerPoles or Kind.Minecart;
 
         static Kind[] Flat(BiomeKind b) => b switch
         {
-            BiomeKind.Forest => new[] { Kind.Leaves, Kind.Leaves, Kind.Bones },
+            BiomeKind.Forest => new[] { Kind.Leaves, Kind.Leaves, Kind.Bones, Kind.DeerSkull },
             BiomeKind.SkyRuin => new[] { Kind.Rubble, Kind.Rubble, Kind.Feathers },
             BiomeKind.SaltFlats => new[] { Kind.Skull, Kind.Bones },
+            BiomeKind.Caves => new[] { Kind.OreHeap, Kind.RimPool, Kind.Bones },
+            BiomeKind.SnowyPeaks => new[] { Kind.IceAxe, Kind.Bones },
             _ => new[] { Kind.Bones, Kind.Bones, Kind.Sword, Kind.Banner },
         };
 
         static Kind[] Upright(BiomeKind b) => b switch
         {
-            BiomeKind.Forest => new[] { Kind.Mushrooms, Kind.Fern, Kind.Fern, Kind.MossRock },
-            BiomeKind.SkyRuin => new[] { Kind.Drum },
-            BiomeKind.SaltFlats => new[] { Kind.Crystals, Kind.Crystals, Kind.SaltCubes },
-            _ => new[] { Kind.Candles },
+            // The other places' kits (the user's picks, round kits1): every piece taken, and on the sky ruin
+            // the drums thinned from all that stands to one kind among several.
+            BiomeKind.Forest => new[] { Kind.Mushrooms, Kind.Fern, Kind.Fern, Kind.MossRock, Kind.Log, Kind.Menhir },
+            BiomeKind.SkyRuin => new[] { Kind.Drum, Kind.Bust, Kind.Capital, Kind.Pennant, Kind.Nest },
+            BiomeKind.SaltFlats => new[] { Kind.Crystals, Kind.Crystals, Kind.SaltCubes, Kind.Ribcage, Kind.Cairn, Kind.CrustedUrn, Kind.PrayerPoles },
+            // The caves and the peaks (round places1): their own kits; until then they wore the Tower's.
+            BiomeKind.Caves => new[] { Kind.Stalagmites, Kind.Stalagmites, Kind.Minecart },
+            BiomeKind.SnowyPeaks => new[] { Kind.Boulder, Kind.Boulder, Kind.FirSapling, Kind.FirSapling, Kind.IceShards },
+            // The Tower's kit (the user's pick, round dress2): jars and bowls, candles rarer; the altar
+            // and the tripod brazier stand only at a group's lit heart (Lit), so a room has a few.
+            _ => new[] { Kind.Jar, Kind.Jar, Kind.Jar, Kind.Bowl, Kind.Bowl, Kind.Candles },
         };
 
-        /// <summary>Dress the floor. <paramref name="avoid"/> is a point to keep clear (the spire).</summary>
-        public static void Dress(Transform parent, int seed, Vector2 half, Vector2? avoid)
+        /// <summary>
+        /// Dress the floor in CLUSTERS with a clear middle (the user's pick, round dress1,
+        /// 2026-12-19). Hades never sprinkles: it gathers props in groups where the room meets
+        /// its walls - the foot of the back wall, the corners, the lips, the feet of its pillars -
+        /// and leaves the fighting ground open. So: anchors along the north wall's foot, down each
+        /// side and along the south lip (each found by walking in from the edge to standing
+        /// ground, so a shaped room's lips are met where they are), a share of them taken, each
+        /// a tight group of standing and flat pieces; a share of the columns gather a few at their
+        /// foot. Nothing lands in the middle of the room unless a column stands there. In every
+        /// place a share of the groups is lit (a brazier or an altar in the Tower, glowing caps or
+        /// a lantern in the forest, a cold beacon on the sky ruin, a crystal lamp on the salt), which
+        /// is where the room's pools of light come from.
+        /// <paramref name="avoid"/> and <paramref name="circle"/> are kept clear (the spire, the
+        /// transmutation circle), and so is the north door's path.
+        /// </summary>
+        public static void Dress(Transform parent, int seed, Vector2 half, Vector2? avoid, Vector2? circle = null)
         {
             if (parent == null) return;
             var root = new GameObject("decor").transform;
             root.SetParent(parent, false);
             var rng = new System.Random(seed * 7 + 3);
             var b = Biome.Current;
-            var placed = new List<Vector2>();
-
-            int flat = Tuning.Decor.FlatMin + rng.Next(Tuning.Decor.FlatMax - Tuning.Decor.FlatMin + 1);
-            int up = Tuning.Decor.StandingMin + rng.Next(Tuning.Decor.StandingMax - Tuning.Decor.StandingMin + 1);
+            var placed = new List<(Vector2 at, float r)>();
             var flats = Flat(b); var ups = Upright(b);
-            for (int i = 0; i < flat; i++) Place(root, flats[rng.Next(flats.Length)], rng, half, avoid, placed);
-            for (int i = 0; i < up; i++) Place(root, ups[rng.Next(ups.Length)], rng, half, avoid, placed);
+            var lit = Lit(b);
+            var inner = Arena.Inner;
+
+            // Anchors at the room's edges, walked in to standing ground.
+            var anchors = new List<Vector2>();
+            float foot = Arena.NorthWallFoot - Tuning.Decor.NorthIn;
+            for (float x = -inner.x + 1.2f; x <= inner.x - 1.2f; x += Tuning.Decor.EdgeStep)
+                if (Mathf.Abs(x) > Tuning.Regions.PathWidth * 0.5f + 1f) Walk(anchors, new Vector2(x, foot), Vector2.down);
+            for (float y = -inner.y + 1.6f; y <= inner.y - 1.6f; y += Tuning.Decor.EdgeStep * 1.06f)
+            {
+                Walk(anchors, new Vector2(-inner.x + Tuning.Decor.SideIn, y), Vector2.right);
+                Walk(anchors, new Vector2(inner.x - Tuning.Decor.SideIn, y), Vector2.left);
+            }
+            for (float x = -inner.x + 2f; x <= inner.x - 2f; x += Tuning.Decor.EdgeStep * 1.35f)
+                if (Mathf.Abs(x) > 1.6f) Walk(anchors, new Vector2(x, -inner.y + Tuning.Decor.SouthIn), Vector2.up);
+
+            foreach (var an in anchors)
+            {
+                if (rng.NextDouble() > Tuning.Decor.ClusterShare) continue;
+                int n = Tuning.Decor.ClusterMin + rng.Next(Tuning.Decor.ClusterMax - Tuning.Decor.ClusterMin + 1);
+                bool light = lit != null && rng.NextDouble() < Tuning.Decor.ClusterLightChance;
+                Cluster(root, an, n, light ? lit[rng.Next(lit.Length)] : (Kind?)null, false, ups, flats, rng, avoid, circle, placed);
+            }
+
+            // A few at the feet of the columns - the one place a group may stand in the middle.
+            if (parent != null)
+                foreach (Transform c in parent)
+                {
+                    if (!c.name.StartsWith("column") || c.name.EndsWith(".edge") || rng.NextDouble() > Tuning.Decor.ColumnClusterChance) continue;
+                    int n = Tuning.Decor.ColumnClusterMin + rng.Next(Tuning.Decor.ColumnClusterMax - Tuning.Decor.ColumnClusterMin + 1);
+                    Cluster(root, (Vector2)c.position + new Vector2(0f, -0.15f), n, null, true, ups, flats, rng, avoid, circle, placed);
+                }
 
             // Cobwebs in the tower's corners - the room's own corners, where nothing walks.
             if (b == BiomeKind.Tower)
@@ -81,21 +146,72 @@ namespace Convergence.Art.Biomes
             }
         }
 
-        static void Place(Transform root, Kind kind, System.Random rng, Vector2 half, Vector2? avoid, List<Vector2> placed)
+        /// <summary>The lit hearts a group may gather round, per place.</summary>
+        static Kind[] Lit(BiomeKind b) => b switch
         {
-            for (int attempt = 0; attempt < 30; attempt++)
+            BiomeKind.Tower => new[] { Kind.Tripod, Kind.Tripod, Kind.Tripod, Kind.Altar, Kind.Candles },
+            BiomeKind.Forest => new[] { Kind.Glowcaps, Kind.Glowcaps, Kind.Lantern },
+            BiomeKind.SkyRuin => new[] { Kind.Beacon, Kind.Beacon, Kind.Candles },   // the cold beacon, not the Tower's bronze
+            BiomeKind.SaltFlats => new[] { Kind.CrystalLamp },
+            BiomeKind.Caves => new[] { Kind.Geode },
+            BiomeKind.SnowyPeaks => new[] { Kind.Campfire },
+            _ => null,
+        };
+
+        /// <summary>From <paramref name="from"/>, step along <paramref name="dir"/> to the first
+        /// standing ground (a shaped room's lip may sit well in), and take it as an anchor.</summary>
+        static void Walk(List<Vector2> anchors, Vector2 from, Vector2 dir)
+        {
+            for (int k = 0; k < 10; k++)
             {
-                var p = new Vector2((float)(rng.NextDouble() * 2 - 1) * (half.x - 0.8f), (float)(rng.NextDouble() * 2 - 1) * (half.y - 0.8f));
-                if (!Arena.OnFloor(p, 0.35f)) continue;
-                if (Hazards.FloorPits.At(p) != null) continue;
-                if (avoid.HasValue && (p - avoid.Value).sqrMagnitude < 2.4f * 2.4f) continue;
-                if (Physics2D.OverlapCircle(p, 0.55f) != null) continue;   // a column, a wall, the player
-                bool crowded = false;
-                foreach (var q in placed) if ((q - p).sqrMagnitude < 1.4f * 1.4f) { crowded = true; break; }
-                if (crowded) continue;
-                placed.Add(p);
-                Make(root, kind, rng.Next(Variants), p, rng.NextDouble() < 0.5);
+                var p = from + dir * (k * 0.5f);
+                if (!Arena.OnFloor(p, 0.6f) || Hazards.FloorPits.At(p) != null) continue;
+                anchors.Add(p);
                 return;
+            }
+        }
+
+        /// <summary>One group round <paramref name="an"/>: the lit heart first (if any), then a
+        /// standing piece, then a mix leaning flat. Spread wider than deep, as the eye reads a floor.</summary>
+        static void Cluster(Transform root, Vector2 an, int n, Kind? heart, bool atColumn, Kind[] ups, Kind[] flats,
+                            System.Random rng, Vector2? avoid, Vector2? circle, List<(Vector2 at, float r)> placed)
+        {
+            var inner = Arena.Inner;
+            float mx = inner.x * Tuning.Decor.ClearMiddle, my = inner.y * Tuning.Decor.ClearMiddle;
+            for (int i = 0; i < n + (heart.HasValue ? 1 : 0); i++)
+            {
+                Kind kind;
+                if (heart.HasValue && i == 0) kind = heart.Value;
+                else
+                {
+                    int j = heart.HasValue ? i - 1 : i;
+                    bool up = j < 1 || rng.NextDouble() < Tuning.Decor.StandingShare;
+                    var arr = up ? ups : flats;
+                    kind = arr[rng.Next(arr.Length)];
+                }
+                float r = Wide(kind) ? Tuning.Decor.WideGap : Standing(kind) ? Tuning.Decor.StandingGap : Tuning.Decor.FlatGap;
+                for (int tries = 0; tries < 16; tries++)
+                {
+                    Vector2 p;
+                    if (heart.HasValue && i == 0 && tries == 0) p = an;
+                    else
+                    {
+                        double ang = rng.NextDouble() * 6.2832, d = Tuning.Decor.ReachMin + rng.NextDouble() * (Tuning.Decor.ReachMax - Tuning.Decor.ReachMin);
+                        p = an + new Vector2((float)(System.Math.Cos(ang) * d * 1.3), (float)(System.Math.Sin(ang) * d * 0.8));
+                    }
+                    if (!Arena.OnFloor(p, 0.18f) || Hazards.FloorPits.At(p) != null) continue;
+                    if (!atColumn && Mathf.Abs(p.x) < mx && Mathf.Abs(p.y) < my) continue;   // the clear middle
+                    if (avoid.HasValue && (p - avoid.Value).sqrMagnitude < 2.4f * 2.4f) continue;
+                    if (circle.HasValue && (p - circle.Value).sqrMagnitude < Tuning.Decor.CircleClear * Tuning.Decor.CircleClear) continue;
+                    if (Mathf.Abs(p.x) < Tuning.Regions.PathWidth * 0.5f + 0.3f && p.y > Arena.NorthWallFoot - Tuning.Regions.PathLength - 0.4f) continue;   // the door's path
+                    if (Physics2D.OverlapCircle(p, 0.28f) != null) continue;   // a column, a wall, the player
+                    bool crowded = false;
+                    foreach (var q in placed) { float g = Mathf.Max(r, q.r); if ((q.at - p).sqrMagnitude < g * g) { crowded = true; break; } }
+                    if (crowded) continue;
+                    placed.Add((p, r));
+                    Make(root, kind, rng.Next(Variants), p, rng.NextDouble() < 0.5);
+                    break;
+                }
             }
         }
 
@@ -111,9 +227,31 @@ namespace Convergence.Art.Biomes
             sr.flipX = flip && kind != Kind.Cobweb;
             if (Standing(kind)) DepthSorted.Attach(go, 0f, true, sr);
             else sr.sortingOrder = SortingOrders.GroundDecal;
-            if (kind == Kind.Candles)
-                Lighting.Glow.Attach(go, Tuning.Decor.CandleRadius, Tuning.Decor.CandleColor, Tuning.Decor.CandleIntensity, 0.22f)
-                        .Offset = new Vector2(0f, 0.15f);
+            if (kind == Kind.Candles || kind == Kind.Altar)
+            {
+                var g = Lighting.Glow.Attach(go, Tuning.Decor.CandleRadius, Tuning.Decor.CandleColor, Tuning.Decor.CandleIntensity, 0.22f);
+                g.Offset = new Vector2(0f, 0.15f); g.Soft = true;
+            }
+            if (kind == Kind.Tripod)
+            {
+                var g = Lighting.Glow.Attach(go, Tuning.Decor.TripodRadius, Tuning.Hazards.ColumnFireColor, Tuning.Decor.TripodIntensity, 0.15f);
+                g.Offset = new Vector2(0f, 0.5f); g.Soft = true;
+            }
+            var heart = kind switch
+            {
+                Kind.Glowcaps => (Tuning.Decor.CapsRadius, Tuning.Decor.CapsColor, Tuning.Decor.CapsIntensity, 0.04f, 0.27f),
+                Kind.Lantern => (Tuning.Decor.LanternRadius, Tuning.Decor.CandleColor, Tuning.Decor.LanternIntensity, 0.15f, 0.67f),
+                Kind.Beacon => (Tuning.Decor.BeaconRadius, Tuning.Decor.BeaconColor, Tuning.Decor.BeaconIntensity, 0.12f, 0.55f),
+                Kind.CrystalLamp => (Tuning.Decor.LampRadius, Tuning.Decor.LampColor, Tuning.Decor.LampIntensity, 0.04f, 0.37f),
+                Kind.Geode => (Tuning.Decor.GeodeRadius, Tuning.Decor.GeodeColor, Tuning.Decor.GeodeIntensity, 0.04f, 0.32f),
+                Kind.Campfire => (Tuning.Decor.CampfireRadius, Tuning.Decor.CampfireColor, Tuning.Decor.CampfireIntensity, 0.15f, 0.25f),
+                _ => (0f, default(Color), 0f, 0f, 0f),
+            };
+            if (heart.Item1 > 0f)
+            {
+                var g = Lighting.Glow.Attach(go, heart.Item1, heart.Item2, heart.Item3, heart.Item4);
+                g.Offset = new Vector2(0f, heart.Item5); g.Soft = true;
+            }
             return sr;
         }
 
@@ -123,6 +261,8 @@ namespace Convergence.Art.Biomes
         {
             public readonly int W, H;
             public readonly Color[] Px;
+            /// <summary>Set by a kit piece (Decor.Kits.cs): its foot, which the default pivots don't know.</summary>
+            public Vector2? Pivot;
             public Canvas(int w, int h) { W = w; H = h; Px = new Color[w * h]; }
             public void Put(int x, int y, Color c) { if (x >= 0 && y >= 0 && x < W && y < H) Px[y * W + x] = c; }
             public bool Has(int x, int y) => x >= 0 && y >= 0 && x < W && y < H && Px[y * W + x].a > 0f;
@@ -181,6 +321,35 @@ namespace Convergence.Art.Biomes
                 Kind.Skull => Skull(rng),
                 Kind.SaltCubes => SaltCubes(rng),
                 Kind.Cobweb => Cobweb(variant),
+                Kind.Jar => Jar(rng, true),
+                Kind.Bowl => Jar(rng, false),
+                Kind.Tripod => Tripod(rng),
+                Kind.Altar => Altar(rng),
+                Kind.Glowcaps => Glowcaps(rng),
+                Kind.Log => Log(rng),
+                Kind.Menhir => Menhir(rng),
+                Kind.Lantern => Lantern(rng),
+                Kind.DeerSkull => DeerSkull(rng),
+                Kind.Bust => Bust(rng),
+                Kind.Capital => Capital(rng),
+                Kind.Pennant => Pennant(rng),
+                Kind.Nest => Nest(rng),
+                Kind.Beacon => Beacon(rng),
+                Kind.Ribcage => Ribcage(rng),
+                Kind.Cairn => Cairn(rng),
+                Kind.CrustedUrn => CrustedUrn(rng),
+                Kind.PrayerPoles => PrayerPoles(rng),
+                Kind.CrystalLamp => CrystalLamp(rng),
+                Kind.Geode => Geode(rng),
+                Kind.Stalagmites => Stalagmites(rng),
+                Kind.Minecart => Minecart(rng),
+                Kind.OreHeap => OreHeap(rng),
+                Kind.RimPool => RimPool(rng),
+                Kind.Campfire => Campfire(rng),
+                Kind.Boulder => Boulder(rng),
+                Kind.FirSapling => FirSapling(rng),
+                Kind.IceAxe => IceAxe(rng),
+                Kind.IceShards => IceShards(rng),
                 _ => null,
             };
             if (c == null) return null;
@@ -188,7 +357,7 @@ namespace Convergence.Art.Biomes
             { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
             tex.SetPixels(c.Px);
             tex.Apply();
-            var pivot = kind == Kind.Cobweb ? new Vector2((variant & 1) != 0 ? 1f : 0f, (variant & 2) != 0 ? 1f : 0f)
+            var pivot = c.Pivot.HasValue ? c.Pivot.Value : kind == Kind.Cobweb ? new Vector2((variant & 1) != 0 ? 1f : 0f, (variant & 2) != 0 ? 1f : 0f)
                       : Standing(kind) ? new Vector2(0.5f, 0.12f) : new Vector2(0.5f, 0.5f);
             s = Sprite.Create(tex, new Rect(0, 0, c.W, c.H), pivot, Ppu);
             s.hideFlags = HideFlags.HideAndDontSave;
@@ -437,6 +606,113 @@ namespace Convergence.Art.Biomes
 
         /// <summary>A cobweb filling a corner: threads from the corner and sagging cross threads.
         /// <paramref name="corner"/> bit 1 = east, bit 2 = north - the web hangs INTO the room.</summary>
+        // ---- the Tower's kit (round dress2): terracotta with a black band, bronze, slate and gold ----
+
+        static readonly Color[] Clay = { new(0.23f, 0.12f, 0.09f), new(0.38f, 0.20f, 0.13f), new(0.59f, 0.33f, 0.20f), new(0.77f, 0.47f, 0.28f) };
+        static readonly Color[] BronzeK = { new(0.27f, 0.17f, 0.09f), new(0.50f, 0.33f, 0.15f), new(0.73f, 0.50f, 0.22f), new(0.93f, 0.72f, 0.38f) };
+        static readonly Color Figure = new(0.12f, 0.08f, 0.07f), FigureLit = new(0.23f, 0.16f, 0.13f), FigureLine = new(0.84f, 0.55f, 0.33f);
+
+        /// <summary>Hard light: lit left, a terminator, shadowed right - the pillars' four-tone rule.</summary>
+        static int Tone4(float u)
+        {
+            float l = -0.85f * u + 0.5f * Mathf.Sqrt(Mathf.Max(0f, 1f - u * u));
+            return l > 0.66f ? 3 : l > 0.30f ? 2 : l > -0.12f ? 1 : 0;
+        }
+
+        /// <summary>A turned pot, row by row: a tall amphora (jar) or a wide krater (bowl), a black band round its belly.</summary>
+        static Canvas Jar(System.Random r, bool tall)
+        {
+            int H = tall ? 30 : 24, W = 26;
+            var c = new Canvas(W, H + 6);
+            float cx = W / 2f;
+            float Prof(float f) => tall
+                ? (f < 0.08f ? 5.5f : f < 0.16f ? 4.2f : f < 0.72f ? 4.2f + 6.4f * Mathf.Sin(Mathf.PI * (f - 0.16f) / 0.62f * 0.92f) : f < 0.86f ? 4.6f : 5.6f)
+                : (f < 0.12f ? 5f : f < 0.25f ? 4f : 4f + 7f * Mathf.Min(1f, (f - 0.25f) / 0.6f));
+            float b0 = tall ? 0.42f : 0.5f, b1 = tall ? 0.58f : 0.75f;
+            for (int y = 0; y < H; y++)
+            {
+                float f = y / (float)H, rad = Prof(f);
+                for (int x = Mathf.FloorToInt(cx - rad); x < Mathf.CeilToInt(cx + rad); x++)
+                {
+                    float u = (x + 0.5f - cx) / rad;
+                    if (Mathf.Abs(u) >= 1f) continue;
+                    int k = Tone4(u);
+                    Color col = Clay[k];
+                    if (f >= b0 && f < b1) col = Mathf.Abs(f - (b0 + b1) / 2f) < 0.025f ? (k >= 2 ? FigureLine : Dim(FigureLine, 0.7f)) : k >= 3 ? FigureLit : Figure;
+                    c.Put(x, y + 3, col);
+                }
+            }
+            float mr = Prof(0.99f);
+            c.Disc(cx - 0.5f, H + 2f, mr, mr * 0.45f, Clay[3]);
+            c.Disc(cx - 0.5f, H + 2f, mr - 1.4f, mr * 0.45f - 1f, new Color(0.16f, 0.09f, 0.06f));
+            c.Outline(Ink);
+            return c;
+        }
+
+        /// <summary>A bronze bowl of fire on three legs.</summary>
+        static Canvas Tripod(System.Random r)
+        {
+            var c = new Canvas(28, 46);
+            float cx = 14f, top = 30f;
+            foreach (var (lx, ly) in new[] { (-7f, 2f), (7f, 2f), (0f, 4f) })
+            {
+                for (int t = 0; t < 22; t++)
+                {
+                    int x = Mathf.RoundToInt(cx + lx * (1f - t / 34f)), y = Mathf.RoundToInt(ly + t);
+                    c.Put(x, y, lx <= 0f ? BronzeK[3] : BronzeK[2]); c.Put(x + 1, y, BronzeK[1]);
+                }
+            }
+            float br = 7.5f, bh = 5f;
+            for (int x = Mathf.FloorToInt(cx - br); x < Mathf.CeilToInt(cx + br); x++)
+            {
+                float u = (x + 0.5f - cx) / br;
+                if (Mathf.Abs(u) >= 1f) continue;
+                float depth = bh * (0.35f + 0.65f * Mathf.Sqrt(1f - u * u));
+                for (int y = Mathf.FloorToInt(top - depth); y < top; y++) c.Put(x, y, BronzeK[Tone4(u)]);
+            }
+            c.Disc(cx - 0.5f, top, br, 2.2f, BronzeK[3]);
+            c.Disc(cx - 0.5f, top, br - 1.2f, 1.4f, new Color(1f, 0.55f, 0.16f));
+            // the fire: three tongues, a white core
+            foreach (var (ox, hk) in new[] { (-3.5f, 8f), (3f, 9f), (0f, 13f) })
+                for (int y = 0; y < hk; y++)
+                {
+                    float fy = y / hk, half = 2.6f * Mathf.Sin(Mathf.PI * Mathf.Clamp01((fy + 0.15f) / 1.15f)) * Mathf.Pow(1f - fy, 0.4f);
+                    float lean = Mathf.Sin(fy * 2.4f + ox) * 0.8f;
+                    for (int x = Mathf.FloorToInt(cx + ox + lean - half); x <= Mathf.CeilToInt(cx + ox + lean + half); x++)
+                    {
+                        float d = Mathf.Abs(x + 0.5f - cx - ox - lean) / Mathf.Max(0.5f, half);
+                        if (d > 1f) continue;
+                        c.Put(x, Mathf.RoundToInt(top + 1 + y), d < 0.35f && fy < 0.45f ? new Color(1f, 0.97f, 0.84f)
+                                  : d < 0.7f && fy < 0.7f ? new Color(1f, 0.8f, 0.31f) : fy < 0.88f ? new Color(0.96f, 0.46f, 0.13f) : new Color(0.69f, 0.2f, 0.09f));
+                    }
+                }
+            c.Outline(Ink);
+            return c;
+        }
+
+        /// <summary>A slate block, a gold line round it, candles burning on top.</summary>
+        static Canvas Altar(System.Random r)
+        {
+            var c = new Canvas(30, 34);
+            Color m = new(0.30f, 0.27f, 0.35f), sh = new(0.18f, 0.16f, 0.23f), top = new(0.41f, 0.38f, 0.43f), topL = new(0.53f, 0.50f, 0.54f);
+            var gold = new Color(0.87f, 0.69f, 0.34f);
+            for (int x = 2; x < 28; x++)
+            {
+                for (int y = 2; y < 14; y++) c.Put(x, y, x > 21 ? sh : y == 10 && x < 26 ? gold : m);
+                for (int y = 14; y < 22; y++) c.Put(x, y, y < 16 ? topL : top);
+            }
+            c.Outline(Ink);
+            var wax = new Color(0.90f, 0.85f, 0.70f); var waxS = new Color(0.70f, 0.64f, 0.50f);
+            for (int i = 0; i < 3 + r.Next(2); i++)
+            {
+                int x = 5 + i * 6 + r.Next(2), y0 = 16 + r.Next(4), h = 4 + r.Next(6);
+                for (int y = y0; y < y0 + h; y++) { c.Put(x, y, wax); c.Put(x + 1, y, waxS); }
+                c.Put(x, y0 + h, new Color(1f, 0.86f, 0.47f)); c.Put(x, y0 + h + 1, new Color(1f, 0.67f, 0.24f));
+                c.Put(x - 1, y0, Ink); c.Put(x + 2, y0, Ink);
+            }
+            return c;
+        }
+
         static Canvas Cobweb(int corner)
         {
             const int S = 46;

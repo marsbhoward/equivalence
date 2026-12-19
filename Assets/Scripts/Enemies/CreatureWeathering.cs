@@ -15,6 +15,10 @@ namespace Convergence.Enemies
     ///                    a little paler and drier - kept a step under the floor's white
     ///   Sky Ruin         colour drawn out and mid-tones lifted, the darks kept so it still stands
     ///                    off pale stone; a scoured pale rim on the top edges
+    ///   Caves            cooler and dimmer, a mineral crust of the cave's violet rock on the upward
+    ///                    edges, a fleck of the crystals' teal under it
+    ///   Snowy Peaks      a little cooler, SNOW on every upward edge (the salt's rule, blue-white),
+    ///                    frost flecks under it
     ///
     /// Never touched: the outline, anything translucent (smears, glows), each kind's RESERVED
     /// colours (its tells - <c>XArt.Reserved</c>), the biome ACCENTS a rig draws (they are already
@@ -33,6 +37,10 @@ namespace Convergence.Enemies
         public static readonly Color[] Fungus = Hex("#2a1c12", "#785c3c", "#d6be8c", "#f0e0ba");
         /// <summary>A shelf of salt cubes: shadow, pink face, cube top, lit top.</summary>
         public static readonly Color[] SaltCubes = Hex("#5a3c44", "#ceb0b6", "#e8e0de", "#f6f0ec");
+        /// <summary>The caves' crystals, grown on a creature: shadow, face, lit face, the glint.</summary>
+        public static readonly Color[] CaveCrystals = Hex("#123a3c", "#2a8a84", "#62e4d4", "#c8fff4");
+        /// <summary>The peaks' snow, lying on a creature: shadow, side, top, the lit crust.</summary>
+        public static readonly Color[] SnowClump = Hex("#7e8ca8", "#b8c6de", "#e2eaf6", "#f8fbff");
         /// <summary>Torn cloth streaming in the wind.</summary>
         public static readonly Color[] Streamer = Hex("#4e463a", "#787062", "#a89e88", "#c4baa0");
 
@@ -41,6 +49,10 @@ namespace Convergence.Enemies
         static readonly Color[] Salt = Hex("#b0a0a0", "#ccbebc", "#e6dcd8");
         static readonly Color SaltFleck = Hex("#e2ced0")[0];
         static readonly Color SkyPale = new(0.78f, 0.81f, 0.84f), SkyRim = new(0.886f, 0.902f, 0.925f);
+        static readonly Color[] Crust = Hex("#2c2834", "#423c4c", "#5c5468");
+        static readonly Color CrystalFleck = Hex("#56d2c4")[0];
+        static readonly Color[] SnowCap = Hex("#9eacc8", "#c4d0e6", "#e4ecf8");
+        static readonly Color Frost = Hex("#cfe0f4")[0];
 
         /// <summary><paramref name="frames"/> as they look in <paramref name="biome"/>. The array
         /// is new; the sprites are shared through the cache.</summary>
@@ -105,6 +117,16 @@ namespace Convergence.Enemies
                             o = Color.Lerp(c, new Color(L, L, L * 1.04f), 0.45f);
                             o = Color.Lerp(o, SkyPale, 0.12f * Mathf.Min(1f, L * 2.2f));
                             if (depth == 0 && h < 0.5f) o = Color.Lerp(o, SkyRim, 0.55f);
+                            break;
+                        case BiomeKind.Caves:
+                            o = Color.Lerp(c, new Color(c.r * 0.84f, c.g * 0.86f, c.b * 0.96f), 0.8f);
+                            if (depth <= thick) o = Crust[L > 0.35f ? 2 : L > 0.2f ? 1 : 0];
+                            else if (fleck) o = CrystalFleck;
+                            break;
+                        case BiomeKind.SnowyPeaks:
+                            o = Color.Lerp(c, new Color(c.r * 0.94f, c.g * 0.97f, c.b * 1.04f + 0.02f), 0.7f);
+                            if (depth <= thick) o = SnowCap[L > 0.35f ? 2 : L > 0.2f ? 1 : 0];
+                            else if (fleck) o = Frost;
                             break;
                         default:
                             o = c;

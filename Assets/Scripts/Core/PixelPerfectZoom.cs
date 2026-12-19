@@ -103,14 +103,27 @@ namespace Convergence.Core
             //
             // So each rung is taken only if it lands close enough, and an unsnapped target is a
             // better answer than a snapped view nobody can play in.
-            float best = Snapped(screenHeight, targetSize, PixelSprite.FinestUnit);
-            if (WithinTolerance(best, targetSize)) return best;
-
-            best = Snapped(screenHeight, targetSize, PixelSprite.LayoutUnit);
-            if (WithinTolerance(best, targetSize)) return best;
-
-            return targetSize;
+            // THE ARENA FIGURES' rung first (round dress1, 2026-12-19): the character, enemies and
+            // weapons are drawn at the finest density scaled by Tuning.Player.ArenaVisualScale -
+            // 112.5 a unit - and a whole number there is whole at 56.25, 28.125 and the floors'
+            // 37.5 too. It is the only rung that holds 4.8 at 1080p and 4K. Of the rungs within
+            // tolerance the NEAREST to the tuned size wins; a tie keeps the earlier rung.
+            float best = targetSize, err = float.MaxValue;
+            foreach (float ppu in Rungs)
+            {
+                float s = Snapped(screenHeight, targetSize, ppu);
+                float e = Mathf.Abs(s - targetSize);
+                if (WithinTolerance(s, targetSize) && e < err - 1e-4f) { best = s; err = e; }
+            }
+            return best;
         }
+
+        static readonly float[] Rungs =
+        {
+            PixelSprite.FinestUnit / Tuning.Player.ArenaVisualScale,
+            PixelSprite.FinestUnit,
+            PixelSprite.LayoutUnit,
+        };
 
         /// <summary>
         /// How far the snap may pull the view off the tuned size before it is not worth having,

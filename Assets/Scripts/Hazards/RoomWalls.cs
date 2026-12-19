@@ -302,7 +302,8 @@ namespace Convergence.Hazards
                 go.transform.localScale = new Vector3(_cell.x, _cell.y, 1f);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? Art.Biomes.SkyArt.ChasmCell(Neighbours(x, y, Void), x, y)
-                                                 : ChasmArt.Cell(Neighbours(x, y, Void), (x * 5 + y * 3) & 3);
+                          : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SnowyPeaks) ? Art.Biomes.PeakArt.ChasmCell(Neighbours(x, y, Void), x, y)
+                          : ChasmArt.Cell(Neighbours(x, y, Void), (x * 5 + y * 3) & 3);
                 // The pit band: a chasm REPLACES the floor like a pit does, and everything that
                 // stands draws over it.
                 sr.sortingOrder = SortingOrders.PitBase;
@@ -796,25 +797,28 @@ namespace Convergence.Hazards
         // at the brick floor's own mid value read as a raised rug, not a wall.
         static bool SkyRuin => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin);
         static bool SaltFlats => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats);
-        // The Sky Ruin builds in pale stone (Art.Biomes.SkyArt); the cracked rule holds there too.
-        static Color Top => SaltFlats ? new(0.86f, 0.82f, 0.81f) : SkyRuin ? new(0.70f, 0.67f, 0.61f) : new(0.27f, 0.22f, 0.17f);
-        static Color TopLight => SaltFlats ? new(0.93f, 0.90f, 0.89f) : SkyRuin ? new(0.78f, 0.75f, 0.69f) : new(0.31f, 0.26f, 0.20f);
-        static Color Seam => SaltFlats ? new(0.66f, 0.58f, 0.61f) : SkyRuin ? new(0.50f, 0.47f, 0.42f) : new(0.20f, 0.16f, 0.12f);
-        static Color Rim => SaltFlats ? new(0.99f, 0.98f, 0.97f) : SkyRuin ? new(0.86f, 0.84f, 0.78f) : new(0.44f, 0.37f, 0.29f);
-        static Color Face => SaltFlats ? new(0.68f, 0.60f, 0.63f) : SkyRuin ? new(0.50f, 0.48f, 0.43f) : new(0.15f, 0.12f, 0.09f);
-        static Color FaceSeam => SaltFlats ? new(0.52f, 0.45f, 0.49f) : SkyRuin ? new(0.36f, 0.34f, 0.30f) : new(0.09f, 0.07f, 0.05f);
-        static Color Line => SaltFlats ? new(0.32f, 0.26f, 0.30f) : SkyRuin ? new(0.22f, 0.21f, 0.19f) : new(0.06f, 0.05f, 0.04f);
+        // Each place's own (tower, forest, sky, salt, caves, peaks). The Sky Ruin builds in pale stone
+        // (Art.Biomes.SkyArt); the caves in their dark violet rock, the peaks in dark granite under snow
+        // (the top is the snow, the face the rock). The cracked rule holds in all of them.
+        static Color Top => Art.Biomes.Biome.By<Color>(new(0.27f, 0.22f, 0.17f), default, new(0.70f, 0.67f, 0.61f), new(0.86f, 0.82f, 0.81f), new(0.29f, 0.27f, 0.32f), new(0.80f, 0.85f, 0.94f));
+        static Color TopLight => Art.Biomes.Biome.By<Color>(new(0.31f, 0.26f, 0.20f), default, new(0.78f, 0.75f, 0.69f), new(0.93f, 0.90f, 0.89f), new(0.35f, 0.33f, 0.39f), new(0.90f, 0.93f, 0.98f));
+        static Color Seam => Art.Biomes.Biome.By<Color>(new(0.20f, 0.16f, 0.12f), default, new(0.50f, 0.47f, 0.42f), new(0.66f, 0.58f, 0.61f), new(0.19f, 0.18f, 0.22f), new(0.62f, 0.69f, 0.82f));
+        static Color Rim => Art.Biomes.Biome.By<Color>(new(0.44f, 0.37f, 0.29f), default, new(0.86f, 0.84f, 0.78f), new(0.99f, 0.98f, 0.97f), new(0.45f, 0.86f, 0.80f), new(0.98f, 0.99f, 1f));
+        static Color Face => Art.Biomes.Biome.By<Color>(new(0.15f, 0.12f, 0.09f), default, new(0.50f, 0.48f, 0.43f), new(0.68f, 0.60f, 0.63f), new(0.16f, 0.15f, 0.19f), new(0.24f, 0.25f, 0.30f));
+        static Color FaceSeam => Art.Biomes.Biome.By<Color>(new(0.09f, 0.07f, 0.05f), default, new(0.36f, 0.34f, 0.30f), new(0.52f, 0.45f, 0.49f), new(0.10f, 0.09f, 0.12f), new(0.16f, 0.17f, 0.21f));
+        static Color Line => Art.Biomes.Biome.By<Color>(new(0.06f, 0.05f, 0.04f), default, new(0.22f, 0.21f, 0.19f), new(0.32f, 0.26f, 0.30f), new(0.05f, 0.05f, 0.07f), new(0.10f, 0.11f, 0.14f));
         // Cracked stone is LIGHTER and warmer - a breakable segment must read as different from
         // across the room, and lighter is also "weaker" at a glance.
-        static Color CrackTop => SaltFlats ? new(0.95f, 0.85f, 0.76f) : SkyRuin ? new(0.86f, 0.76f, 0.60f) : new(0.46f, 0.37f, 0.28f);
-        static Color CrackTopLight => SaltFlats ? new(0.99f, 0.92f, 0.84f) : SkyRuin ? new(0.92f, 0.83f, 0.68f) : new(0.53f, 0.43f, 0.32f);
-        static Color CrackFace => SaltFlats ? new(0.80f, 0.66f, 0.58f) : SkyRuin ? new(0.66f, 0.56f, 0.42f) : new(0.28f, 0.22f, 0.16f);
-        static Color Crack => SaltFlats ? new(0.48f, 0.34f, 0.32f) : SkyRuin ? new(0.30f, 0.24f, 0.18f) : new(0.08f, 0.06f, 0.05f);
+        static Color CrackTop => Art.Biomes.Biome.By<Color>(new(0.46f, 0.37f, 0.28f), default, new(0.86f, 0.76f, 0.60f), new(0.95f, 0.85f, 0.76f), new(0.48f, 0.42f, 0.40f), new(0.96f, 0.90f, 0.82f));
+        static Color CrackTopLight => Art.Biomes.Biome.By<Color>(new(0.53f, 0.43f, 0.32f), default, new(0.92f, 0.83f, 0.68f), new(0.99f, 0.92f, 0.84f), new(0.56f, 0.49f, 0.46f), new(1f, 0.95f, 0.88f));
+        static Color CrackFace => Art.Biomes.Biome.By<Color>(new(0.28f, 0.22f, 0.16f), default, new(0.66f, 0.56f, 0.42f), new(0.80f, 0.66f, 0.58f), new(0.32f, 0.27f, 0.26f), new(0.44f, 0.38f, 0.34f));
+        static Color Crack => Art.Biomes.Biome.By<Color>(new(0.08f, 0.06f, 0.05f), default, new(0.30f, 0.24f, 0.18f), new(0.48f, 0.34f, 0.32f), new(0.10f, 0.08f, 0.08f), new(0.22f, 0.18f, 0.16f));
 
         public static Sprite Block(int open, bool cracked, int variant, int cellX = 0, int cellY = 0)
         {
             if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest)) return Thicket(open, cracked, variant, cellX, cellY);
-            int key = open | (cracked ? 16 : 0) | (variant << 5) | (SkyRuin ? 1 << 8 : 0) | (SaltFlats ? 1 << 10 : 0);
+            if (RockHere) return RockBlock(open, cracked, variant, cellX, cellY);
+            int key = open | (cracked ? 16 : 0) | (variant << 5) | ((int)Art.Biomes.Biome.Current << 12);
             if (_cache.TryGetValue(key, out var s) && s != null) return s;
 
             bool north = (open & 1) != 0, south = (open & 2) != 0, west = (open & 4) != 0, east = (open & 8) != 0;
@@ -906,43 +910,50 @@ namespace Convergence.Hazards
         const int N = 75;
         static readonly System.Collections.Generic.Dictionary<int, Sprite> _cache = new();
 
-        static readonly Color Deep = new(0.025f, 0.022f, 0.03f), Speck = new(0.06f, 0.05f, 0.065f),
-                              RockTop = new(0.34f, 0.28f, 0.22f), RockLow = new(0.07f, 0.06f, 0.06f),
-                              Strata = new(0.18f, 0.14f, 0.11f), Lip = new(0.52f, 0.44f, 0.35f),
-                              LipShade = new(0.20f, 0.16f, 0.13f);
+        // The Tower's shaft; the caves' in their violet rock, a teal fleck in the deep (the peaks
+        // drop to the valley - PeakArt.ChasmCell - and the sky to the sky - SkyArt.ChasmCell).
+        static bool Caves => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Caves);
+        static Color Deep => Caves ? new(0.018f, 0.018f, 0.028f) : new(0.025f, 0.022f, 0.03f);
+        static Color Speck => Caves ? new(0.05f, 0.11f, 0.12f) : new(0.06f, 0.05f, 0.065f);
+        static Color RockTop => Caves ? new(0.30f, 0.28f, 0.37f) : new(0.34f, 0.28f, 0.22f);
+        static Color RockLow => Caves ? new(0.05f, 0.05f, 0.07f) : new(0.07f, 0.06f, 0.06f);
+        static Color Strata => Caves ? new(0.15f, 0.14f, 0.20f) : new(0.18f, 0.14f, 0.11f);
+        static Color Lip => Caves ? new(0.42f, 0.40f, 0.50f) : new(0.52f, 0.44f, 0.35f);
+        static Color LipShade => Caves ? new(0.16f, 0.15f, 0.21f) : new(0.20f, 0.16f, 0.13f);
 
         /// <param name="open">Neighbours' bits as RoomWalls.Neighbours gives them for "is void":
         /// a SET bit is a side that meets standing ground.</param>
         public static Sprite Cell(int open, int variant)
         {
-            int key = open | (variant << 4);
+            int key = open | (variant << 4) | (Caves ? 1 << 8 : 0);
             if (_cache.TryGetValue(key, out var s) && s != null) return s;
 
             bool north = (open & 1) != 0, south = (open & 2) != 0, west = (open & 4) != 0, east = (open & 8) != 0;
             int face = north ? Mathf.RoundToInt(N * 0.42f) : 0;
+            Color deep = Deep, speck = Speck, rockTop = RockTop, rockLow = RockLow, strata = Strata, lip = Lip, lipShade = LipShade;
             var rng = new System.Random(key * 104729 + 3);
             var px = new Color[N * N];
             for (int y = 0; y < N; y++)
             for (int x = 0; x < N; x++)
             {
-                Color c = rng.Next(23) == 0 ? Speck : Deep;
+                Color c = rng.Next(23) == 0 ? speck : deep;
                 int fromTop = N - 1 - y;
                 if (fromTop < face)
                 {
                     // The far wall of the drop: lit where it leaves the floor, gone by the bottom.
                     float k = fromTop / (float)face;
-                    c = Color.Lerp(RockTop, RockLow, Mathf.Pow(k, 0.7f));
-                    if ((fromTop + (x / 9 + variant) % 3) % 7 == 0) c = Color.Lerp(c, Strata, 0.6f);
-                    if (k > 0.85f) c = Color.Lerp(c, Deep, (k - 0.85f) / 0.15f);
+                    c = Color.Lerp(rockTop, rockLow, Mathf.Pow(k, 0.7f));
+                    if ((fromTop + (x / 9 + variant) % 3) % 7 == 0) c = Color.Lerp(c, strata, 0.6f);
+                    if (k > 0.85f) c = Color.Lerp(c, deep, (k - 0.85f) / 0.15f);
                 }
                 px[y * N + x] = c;
             }
             for (int i = 0; i < N; i++)
             {
-                if (north) { px[(N - 1) * N + i] = Lip; px[(N - 2) * N + i] = Lip; }
-                if (south) { px[i] = Lip; px[N + i] = LipShade; }
-                if (west) { px[i * N] = Lip; px[i * N + 1] = LipShade; }
-                if (east) { px[i * N + N - 1] = Lip; px[i * N + N - 2] = LipShade; }
+                if (north) { px[(N - 1) * N + i] = lip; px[(N - 2) * N + i] = lip; }
+                if (south) { px[i] = lip; px[N + i] = lipShade; }
+                if (west) { px[i * N] = lip; px[i * N + 1] = lipShade; }
+                if (east) { px[i * N + N - 1] = lip; px[i * N + N - 2] = lipShade; }
             }
 
             var tex = new Texture2D(N, N, TextureFormat.RGBA32, false)

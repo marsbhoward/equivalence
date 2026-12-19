@@ -34,6 +34,10 @@ namespace Convergence.Art.Lighting
         /// <summary>Offset from the transform, world units (the player's light sits on the body, not the feet).</summary>
         public Vector2 Offset;
 
+        /// <summary>A scenery POOL (round dress1): its falloff cut in Tuning.Lighting.SoftBands steps,
+        /// not the hard Bands - no ring at each step. Never on a light that means something.</summary>
+        public bool Soft;
+
         float _phase;
 
         static List<Glow> _all = new();

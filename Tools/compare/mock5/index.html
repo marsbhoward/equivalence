@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Natural pillars, rock walls, far sights</title>
+<meta name="claude:search" content="A pick mock for a pixel-art arena roguelite: natural pillars, rough rock walls and far sights for two places (crystal caves, snowy peaks), shown as sheets and in real rooms, with a submit dock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:#0e0c12;--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 10px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+/* compare */
+.cmp{position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp .after{clip-path:inset(0 0 0 var(--cut,50%))}
+.cmp .line{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:#fff;box-shadow:0 0 6px #000}
+.cmp .tag{position:absolute;top:10px;font:600 13px Inter;color:#fff;background:#000a;padding:3px 8px;border-radius:4px}
+.cmp .tag.l{left:10px}.cmp .tag.r{right:10px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+.ctl input[type=range]{flex:1 1 240px;accent-color:#e8b640;min-height:44px}
+.seg{display:inline-flex;border:1px solid #4a4255;border-radius:6px;overflow:hidden}
+.seg button{font:600 14px Inter;background:transparent;color:inherit;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8b640;color:#14110a}
+main .seg{border-color:var(--line)}
+/* steps */
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.steps button{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.stage figure{margin:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stage figure img{display:block;width:100%;height:auto}
+.note h3{font:600 18px Inter;margin:0 0 6px}
+.note p{margin:0 0 8px;font-size:15px}
+.note .from{font-size:14px;color:var(--mute);border-left:3px solid var(--gold);padding-left:10px}
+/* refs */
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.refs figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.refs img{display:block;width:100%;height:auto}
+.refs figcaption{padding:8px 10px;font-size:14px}
+.finds{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.finds li{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:10px 12px;background:var(--cell)}
+.finds b{display:block}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible,.steps button:focus-visible,.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:8px 0 12px}
+.card{font:inherit;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--cell);color:var(--ink);padding:10px 12px;cursor:pointer;min-height:44px}
+.card b{display:block;font-size:15px}.card span{font-size:13px;color:var(--mute)}
+.card[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sheet{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#30221e}
+.sheet img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.sheet figcaption{padding:6px 10px;font-size:13px;color:#e6dccf;background:#1c1412}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+
+.place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0}
+@media(max-width:760px){.place{grid-template-columns:minmax(0,1fr)}}
+.place figure,.wide{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.place img,.wide img{display:block;width:100%;height:auto}
+.place figcaption,.wide figcaption{padding:6px 10px;font-size:13px;color:var(--mute)}
+.wide{margin:8px 0}
+.q .pic{border-radius:6px;overflow:hidden;background:#222;display:flex;justify-content:center;align-items:end;min-height:140px}
+.q .pic img{display:block;max-width:100%;max-height:220px;height:auto;image-rendering:pixelated}
+.tag2{display:inline-block;font:600 12px Inter;color:var(--gold);margin-left:6px}
+.snd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin:8px 0}.snd figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--cell)}.snd figcaption{font-size:14px;margin-bottom:6px}.snd audio{width:100%}</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Natural pillars, rock walls, far sights</h1>
+<p>Round places2, from your places1 picks: natural pillars, rough rock walls, and five far sights each for the caves and the peaks.</p>
+<p>Everything is drawn in the game's own code behind a dev switch and shown in real rooms. The pillars and walls stand on the same footprints and cells, so only the picture changes. The caves and the peaks stay out of the rotation until you say.</p>
+</div></header>
+<main><div class="wrap">
+<section>
+<h2>The caves' pillars</h2>
+<p class="lede">Each row has three sizes standing, then a cracked (breakable) one, then three sizes short, then a cracked short one. A cracked pillar is lighter, and its cracks glow teal. Natural pillars carry no fire bowl and no paving ring.</p>
+<figure class="sheet"><img src="img/pilsheet_Caves.png" alt="The caves' pillars: today's column, then the three candidates" width="1860" height="1140"><figcaption>Today's column · Flowstone (waisted; the short one is a stalagmite) · Crystal crag (violet rock, teal crystal) · Stalagmite cluster</figcaption></figure>
+<div class="place"><figure><img src="img/cv_1.jpg" alt="A cave room with flowstone pillars and terraced rock walls" loading="lazy" width="1920" height="1080"><figcaption>Flowstone, with terraced rock walls</figcaption></figure><figure><img src="img/cv_1_z.jpg" alt="Close: a flowstone pillar" loading="lazy" width="1920" height="1080"><figcaption>Flowstone, close</figcaption></figure></div>
+<div class="place"><figure><img src="img/cv_2.jpg" alt="A cave room with crystal crags and boulder walls" loading="lazy" width="1920" height="1080"><figcaption>Crystal crag, with boulder walls</figcaption></figure><figure><img src="img/cv_2_z.jpg" alt="Close: three crystal crags" loading="lazy" width="1920" height="1080"><figcaption>Crystal crag, close</figcaption></figure></div>
+<div class="place"><figure><img src="img/cv_3.jpg" alt="A cave room with stalagmite clusters" loading="lazy" width="1920" height="1080"><figcaption>Stalagmite cluster, with terraced rock walls</figcaption></figure><figure><img src="img/cv_3_z.jpg" alt="Close: stalagmite clusters" loading="lazy" width="1920" height="1080"><figcaption>Stalagmite cluster, close</figcaption></figure></div>
+</section>
+<section>
+<h2>The peaks' pillars</h2>
+<p class="lede">The same layout. On the peaks, cracks are dark with a snow-white lip.</p>
+<figure class="sheet"><img src="img/pilsheet_SnowyPeaks.png" alt="The peaks' pillars: today's column, then the three candidates" width="1860" height="1140"><figcaption>Today's column · Granite tor (stepped slabs, snow on the treads) · Ice pillar (a prism of blue ice, frost at its foot) · Stacked stones</figcaption></figure>
+<div class="place"><figure><img src="img/pk_1.jpg" alt="A peaks room with granite tors and terraced rock walls" loading="lazy" width="1920" height="1080"><figcaption>Granite tor, with terraced rock walls</figcaption></figure><figure><img src="img/pk_1_z.jpg" alt="Close: granite tors" loading="lazy" width="1920" height="1080"><figcaption>Granite tor, close</figcaption></figure></div>
+<div class="place"><figure><img src="img/pk_2.jpg" alt="A peaks room with ice pillars and boulder walls" loading="lazy" width="1920" height="1080"><figcaption>Ice pillar, with boulder walls</figcaption></figure><figure><img src="img/pk_2_z.jpg" alt="Close: ice pillars" loading="lazy" width="1920" height="1080"><figcaption>Ice pillar, close</figcaption></figure></div>
+<div class="place"><figure><img src="img/pk_3.jpg" alt="A peaks room with stacked stones" loading="lazy" width="1920" height="1080"><figcaption>Stacked stones, with terraced rock walls</figcaption></figure><figure><img src="img/pk_3_z.jpg" alt="Close: stacked stones" loading="lazy" width="1920" height="1080"><figcaption>Stacked stones, close</figcaption></figure></div>
+</section>
+<section>
+<h2>Rough rock walls</h2>
+<p class="lede">The same cells, drawn in world position so the rock runs on from one cell to the next, with a lumpy edge where it meets open floor. The middle cells of each sample are cracked (breakable), so they're lighter. Top to bottom: today's masonry, terraced rock, boulders.</p>
+<div class="two">
+<figure class="sheet"><img src="img/walls_Caves_0.png" alt="Caves walls today: masonry" width="640" height="415"><figcaption>Caves today: masonry</figcaption></figure>
+<figure class="sheet"><img src="img/walls_SnowyPeaks_0.png" alt="Peaks walls today: masonry" width="640" height="415"><figcaption>Peaks today: masonry</figcaption></figure>
+<figure class="sheet"><img src="img/walls_Caves_1.png" alt="Caves walls: terraced rock" width="640" height="415"><figcaption>Caves: terraced rock</figcaption></figure>
+<figure class="sheet"><img src="img/walls_SnowyPeaks_1.png" alt="Peaks walls: terraced rock under snow" width="640" height="415"><figcaption>Peaks: terraced rock under snow</figcaption></figure>
+<figure class="sheet"><img src="img/walls_Caves_2.png" alt="Caves walls: boulders" width="640" height="415"><figcaption>Caves: boulders</figcaption></figure>
+<figure class="sheet"><img src="img/walls_SnowyPeaks_2.png" alt="Peaks walls: boulders with snow" width="640" height="415"><figcaption>Peaks: boulders, snow on their crowns</figcaption></figure>
+</div>
+</section>
+<section>
+<h2>Far sights</h2>
+<p class="lede">Like the other places' far sights: up to two a floor, drawn from five, standing out in the void to the west, east or south. Shown here at full contrast; in the rooms below, all five are forced on at once.</p>
+<figure class="sheet"><img src="img/fssheet_Caves.png" alt="The caves' five far sights" width="2060" height="420"><figcaption>Underground falls · Giant geode · Rope bridge · Buried face · Lantern boat</figcaption></figure>
+<div class="place"><figure><img src="img/cv_far_w.jpg" alt="Caves, west edge: far sights in the dark" loading="lazy" width="1920" height="1080"><figcaption>Caves, west</figcaption></figure><figure><img src="img/cv_far_e.jpg" alt="Caves, east edge: the geode and the lantern boat" loading="lazy" width="1920" height="1080"><figcaption>Caves, east: the geode, the lantern boat</figcaption></figure></div>
+<figure class="sheet"><img src="img/fssheet_SnowyPeaks.png" alt="The peaks' five far sights" width="2060" height="420"><figcaption>Monastery on a crag · Frozen falls · Bridge between peaks · Skull in the ice · Giant's frozen hand</figcaption></figure>
+<div class="place"><figure><img src="img/pk_far_w.jpg" alt="Peaks, west edge: far sights faint in the valley haze" loading="lazy" width="1920" height="1080"><figcaption>Peaks, west: faint under the valley haze</figcaption></figure><figure><img src="img/pk_far_e.jpg" alt="Peaks, east edge: far sights faint in the valley haze" loading="lazy" width="1920" height="1080"><figcaption>Peaks, east</figcaption></figure></div>
+</section>
+<section>
+<h2>Picks</h2>
+<p class="lede">One card per choice. My picks are marked.</p>
+<div class="qs" id="qs"></div>
+</section>
+</div></main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+const QS=[{"id": "p2-cave-pillars", "t": "The caves' pillars", "place": "Caves", "img": "pilsheet_Caves.png", "m": "mix", "d": "Rows top to bottom: today's column, flowstone, crystal crag, stalagmite cluster. A column now rolls one of two looks, dark or pale. Rolling the crag (dark) with the cluster (pale) keeps that.", "o": [["flow", "Flowstone"], ["crag", "Crystal crag"], ["cluster", "Stalagmite cluster"], ["mix", "Crag and cluster, rolled"], ["keep", "Keep the columns"]]}, {"id": "p2-peak-pillars", "t": "The peaks' pillars", "place": "Peaks", "img": "pilsheet_SnowyPeaks.png", "m": "mix", "d": "Rows top to bottom: today's column, granite tor, ice pillar, stacked stones. Rolling the tor (dark) with the ice (pale) keeps the two looks.", "o": [["tor", "Granite tor"], ["ice", "Ice pillar"], ["stack", "Stacked stones"], ["mix", "Tor and ice, rolled"], ["keep", "Keep the columns"]]}, {"id": "p2-cave-walls", "t": "The caves' walls", "place": "Caves", "img": "walls_Caves_1.png", "m": "terrace", "d": "Shown: terraced rock, shelves of rock with lit lips and a few teal glints. The other is boulders packed together (see the walls section).", "o": [["terrace", "Terraced rock"], ["boulders", "Boulders"], ["keep", "Keep the masonry"]]}, {"id": "p2-peak-walls", "t": "The peaks' walls", "place": "Peaks", "img": "walls_SnowyPeaks_1.png", "m": "terrace", "d": "Shown: terraced rock under snow, the snow on the shelves and rock on the steps. The other is boulders with snow on their crowns.", "o": [["terrace", "Terraced rock"], ["boulders", "Boulders"], ["keep", "Keep the masonry"]]}, {"id": "p2-fs-caves-0", "t": "Underground falls", "place": "Caves far sight, common", "img": "fs_Caves_0.png", "m": "take", "d": "A falls pouring off a ledge into spray, the water flickering as it falls.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-fs-caves-1", "t": "Giant geode", "place": "Caves far sight, common", "img": "fs_Caves_1.png", "m": "take", "d": "A huge geode split open, crystal points round its hollow, pulsing teal.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-fs-caves-2", "t": "Rope bridge", "place": "Caves far sight, rare", "img": "fs_Caves_2.png", "m": "take", "d": "A rope bridge sagging between two rock stacks, a lantern swaying on it.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-fs-caves-3", "t": "Buried face", "place": "Caves far sight, rare", "img": "fs_Caves_3.png", "m": "take", "d": "A stone face pressed out of the rock, cracked down one cheek, its eyes glowing.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-fs-caves-4", "t": "Lantern boat", "place": "Caves far sight, very rare", "img": "fs_Caves_4.png", "m": "take", "d": "A boat with a lantern drifting across the black water.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-fs-snowypeaks-0", "t": "Monastery on a crag", "place": "Peaks far sight, common", "img": "fs_SnowyPeaks_0.png", "m": "take", "d": "Walls and a tower on a crag's shoulder, its windows lit.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-fs-snowypeaks-1", "t": "Frozen falls", "place": "Peaks far sight, common", "img": "fs_SnowyPeaks_1.png", "m": "take", "d": "A falls frozen in icicles between two peaks.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-fs-snowypeaks-2", "t": "Bridge between peaks", "place": "Peaks far sight, rare", "img": "fs_SnowyPeaks_2.png", "m": "take", "d": "A stone arch between two peaks, a red flag on it.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-fs-snowypeaks-3", "t": "Skull in the ice", "place": "Peaks far sight, rare", "img": "fs_SnowyPeaks_3.png", "m": "take", "d": "A great skull seen through a glacier's front.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-fs-snowypeaks-4", "t": "Giant's frozen hand", "place": "Peaks far sight, very rare", "img": "fs_SnowyPeaks_4.png", "m": "take", "d": "An open hand reaching out of a drift.", "o": [["take", "Take"], ["redraw", "Redraw, see note"], ["no", "No"]]}, {"id": "p2-haze", "t": "The peaks' far sights in the haze", "place": "Peaks", "img": null, "m": "stronger", "d": "The peaks' edge lies under a pale haze, like the sky ruin's, so their far sights read faint (the skull and the bridge most of all). Keep them faint, or make them read stronger?", "o": [["faint", "Faint is right"], ["stronger", "Make them read stronger"]]}, {"id": "p2-rotation", "t": "Into the rotation", "place": "Both", "img": null, "m": "now", "d": "When do the caves and the peaks join the run's places?", "o": [["now", "Once these picks are built"], ["later", "After another look"]]}];
+</script>
+<script>
+{
+const QUESTIONS=QS.map(q=>({id:q.id,title:q.place+": "+q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("qs").innerHTML=QS.map(q=>`<article class="q"><h4>${esc(q.t)}<span class="tag2">${esc(q.place)}</span></h4>${q.img?`<div class="pic"><img src="img/${q.img}" alt="${esc(q.t)}" loading="lazy"></div>`:""}<p>${esc(q.d)}</p><div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`).join("");
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="places2",ROUND_NAME="Natural pillars, rock walls, far sights (places2)";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+prog();
+addEventListener("claude:export",e=>e.detail.setRows("#qs",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

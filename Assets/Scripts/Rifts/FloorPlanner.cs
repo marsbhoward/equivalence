@@ -345,7 +345,16 @@ namespace Convergence.Rifts
         /// null for the open rectangle. Pure: it moves no counter and spends no dev switch unless
         /// one is set.</summary>
         public Hazards.RoomShape ShapeFor(int floor)
-            => Hazards.RoomShape.For(floor, ShapeSeed(floor), ShapeSeed(floor - 1));
+            => Hazards.RoomShape.Grown(Hazards.RoomShape.For(floor, ShapeSeed(floor), ShapeSeed(floor - 1)), GrowthTrim(floor));
+
+        /// <summary>How many cell columns each side of <paramref name="floor"/>'s room gives up to the
+        /// void (Tuning.Rooms.GrowTrimMax on a place's first floor, none on its last).</summary>
+        public int GrowthTrim(int floor)
+        {
+            var (i, len) = Art.Biomes.Biome.StretchOf(Seed, floor);
+            float share = len > 1 ? i / (float)(len - 1) : 1f;
+            return UnityEngine.Mathf.RoundToInt(UnityEngine.Mathf.Lerp(Core.Tuning.Rooms.GrowTrimMax, 0f, share));
+        }
 
         /// <summary>
         /// PLAY-TESTING ONLY. The next boss floor holds this boss, once - pair it with a jump to a

@@ -210,6 +210,7 @@ namespace Convergence.Art
                            : FloorTile(theme.Floor, theme.Stone, theme.Accent, theme.Mix);
                 fsr.size = size;
             }
+            if (floor != null && floor.TryGetComponent<SpriteRenderer>(out var tint)) tint.color = Biomes.Biome.GroundTint;   // round dress1
 
             var old = arenaRoot.Find("Scenery");
             if (old != null) { old.name = "Scenery (old)"; Object.Destroy(old.gameObject); }
@@ -660,7 +661,7 @@ namespace Convergence.Art
                     go.transform.SetParent(_root, false);
                     go.transform.localPosition = at;
                     float r = Mathf.Lerp(Tuning.Biomes.ForestShaftRadiusMin, Tuning.Biomes.ForestShaftRadiusMax, (float)rng.NextDouble());
-                    Convergence.Art.Lighting.Glow.Attach(go, r, Tuning.Biomes.ForestShaftColor, Tuning.Biomes.ForestShaftIntensity, 0.06f);
+                    Convergence.Art.Lighting.Glow.Attach(go, r, Tuning.Biomes.ForestShaftColor, Tuning.Biomes.ForestShaftIntensity, 0.06f).Soft = true;
                 }
                 Biomes.Fireflies.Spawn(_root, new Vector2(_w, _h), Tuning.Biomes.FireflyCount, _t.Seed * 13 + 5);
             }
@@ -758,7 +759,7 @@ namespace Convergence.Art
                     flame.gameObject.AddComponent<SconceArt.Flicker>();
                     Convergence.Art.Lighting.Glow.Attach(flame.gameObject,
                         Convergence.Core.Tuning.Lighting.SconceRadius, Convergence.Core.Tuning.Lighting.SconceColor,
-                        Convergence.Core.Tuning.Lighting.SconceIntensity, Convergence.Core.Tuning.Lighting.SconceFlicker);
+                        Convergence.Core.Tuning.Lighting.SconceIntensity, Convergence.Core.Tuning.Lighting.SconceFlicker).Soft = true;
                 }
             }
 

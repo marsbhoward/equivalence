@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Equivalence against five games</title>
+<meta name="claude:search" content="A pick sheet comparing a whole arena roguelite, system by system, with 33 Immortals, Path of Exile, Hades, Diablo III and Moonlighter: run shape, difficulty, combat, builds, loot, risk, progression, goals, trade, the hub, social play, story and money. Each system shows what the five games do, where the game stands, and proposals to take, leave for later or refuse, with notes and a submit button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:light-dark(#1b1722,#0b090d);--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+html{scroll-padding-top:16px}
+header{background:var(--band);color:var(--bandink);padding:26px 16px 20px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 Cinzel,serif;margin:0 0 10px}
+header p{margin:0 0 8px;max-width:78ch;color:#cfc7da}
+main{padding:16px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px;font-size:15px}
+/* the overview strip */
+.strip{display:grid;gap:4px;margin:6px 0 10px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,8em) minmax(0,1fr);gap:10px;align-items:center;padding:8px 10px;border-radius:6px;background:var(--cell);border:1px solid var(--line);text-decoration:none;color:inherit}
+.row:hover{border-color:var(--gold)}
+.row b{font-weight:600}
+.row .near{font-size:14px;color:var(--mute)}
+.v{font:600 12px Inter;border-radius:4px;padding:2px 8px;color:#fff;justify-self:start;white-space:nowrap}
+.v.ahead{background:#2b7a4b}.v.even{background:#5f5869}.v.gap{background:#c9271c}.v.risk{background:#a86400}.v.chosen{background:#4b4f9a}
+.key{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:0 0 18px}
+.key span{display:inline-flex;gap:6px;align-items:center}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row .near{grid-column:1/-1}}
+/* sections */
+.sys{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}
+.sh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px}
+.gm{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--cell);font-size:14px}
+.gm h3{font:600 12px Inter;margin:0 0 4px;color:var(--mute)}
+.gm.ours{border-color:var(--gold);border-width:2px}
+.gm.ours h3{color:var(--gold)}
+.read{border-left:3px solid var(--gold);padding:4px 12px;margin:12px 0 10px;max-width:86ch}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px}
+.prop{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.prop h4{font:600 16px Inter;margin:0}
+.prop p{margin:0;font-size:14px}
+.prop .from{font-size:13px;color:var(--mute)}
+.none{font-size:14px;color:var(--mute);margin:0}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible,.row:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.src{font-size:13px;color:var(--mute);margin-top:30px}
+.src a{color:inherit}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:var(--red);color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Equivalence against five games</h1>
+<p>The whole game, system by system, against 33 Immortals, Path of Exile, Hades, Diablo III and Moonlighter. Each system shows what the five do, where we stand, and what I'd take. Every proposal has a pick and a note; Submit sends them.</p>
+<p>The short read: we lead on combat depth, risk and the hub. The gaps are a difficulty the player chooses, goals the player can see, and anything social. One rule needs writing down before the stats-on-cosmetics brainstorm: Diablo III's auction house.</p>
+</div></header>
+<main class="wrap">
+<h2>Where we stand</h2>
+<p class="lede">One row per system: how we compare, and the game nearest to what we do. A row jumps to its section.</p>
+<div class="strip" id="strip"></div>
+<div class="key">
+ <span><span class="v ahead">Ahead</span> ours goes further</span>
+ <span><span class="v even">Even</span> on par</span>
+ <span><span class="v gap">Gap</span> they all have it, we don't</span>
+ <span><span class="v risk">Risk</span> a lesson we haven't applied</span>
+ <span><span class="v chosen">Chosen</span> different on purpose</span>
+</div>
+<p class="lede">Path of Exile is read as the first game's 3.x line, with Path of Exile 2's 0.3 where it adds something. Moonlighter covers both games. 33 Immortals and Moonlighter 2 are described from coverage of their early access, not from play.</p>
+<div id="systems"></div>
+<p class="src">Sources for the less settled games: <a href="https://store.epicgames.com/news/how-33-immortals-nails-a-33-player-roguelike">Epic: how 33 Immortals nails a 33-player roguelike</a> · <a href="https://store.epicgames.com/news/33-immortals-captures-the-joy-of-raiding-in-a-33-player-roguelike">Epic: 33 Immortals and raiding</a> · <a href="https://www.pathofexile.com/forum/view-thread/3826682">Path of Exile 2: 0.3.0 patch notes</a> · <a href="https://www.pcgamer.com/games/rpg/path-of-exile-2-is-making-a-surprise-atlas-overhaul-next-week-to-liberate-its-players-from-tower-tyranny">PC Gamer: the 0.3 Atlas overhaul</a> · <a href="https://www.pcgamer.com/games/roguelike/moonlighter-2-made-me-reckon-with-how-cozy-a-shopkeeping-roguelite-with-a-heavy-helping-of-hades-can-get">PC Gamer: Moonlighter 2</a> · <a href="https://www.gematsu.com/games/moonlighter-2-the-endless-vault">Gematsu: Moonlighter 2</a></p>
+</main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+const G=["33 Immortals","Path of Exile","Hades","Diablo III","Moonlighter"];
+const TL=[["take","Take"],["later","Later"],["no","No"]];
+const SYS=[
+ {id:"run",name:"Run shape",v:"even",near:"Hades; Diablo III's Greater Rifts",
+  g:["One realm shared with up to 33 players: clear Torture Chambers to open the Ascension raid while walls of Holy Fire close in.",
+     "No run. A campaign of acts, then the endgame: short maps of a few minutes each on the Atlas, repeated without end.",
+     "30 to 45 minutes over four regions, a boss closing each. Every room is one reward, shown on its door.",
+     "Greater Rifts: a 15-minute timer, kill to fill the bar, a Rift Guardian, then push the next level.",
+     "A night in a dungeon: three floors and a boss behind each gate, then back to town to sell by day."],
+  ours:"50 floors in about 60 minutes on the run clock. Mini-bosses at 10, 20, 30 and 40, avatars at 25 and 50. A deal every floor, rings every second floor.",
+  read:"Ours is the longest run of the five, about twice a Hades run. Diablo III shows that a short timed mode keeps the player who has 15 minutes.",
+  p:[{id:"trial",t:"A weekly Trial",d:"One seed for everyone each week: floors 1 to 10 and the mini-boss, timed. It pays a rank and a title, never loot. It's a cut of the run we already have.",from:"Diablo III's Greater Rifts; Hades' seeded runs",mine:"later"}]},
+ {id:"diff",name:"Difficulty",v:"gap",near:"Hades' Pact of Punishment",
+  g:["Holy Fire walls force everyone toward the centre: a pressure clock on the realm.",
+     "Map tiers and rolled map mods: more danger buys more and rarer loot. Uber versions of the top bosses.",
+     "The Pact of Punishment: the player picks conditions (heat). Bounties pay once per weapon per heat; Extreme Measures rebuild the bosses.",
+     "Torment levels picked before a game; higher pays more. Greater Rift levels are the ladder.",
+     "Fixed dungeons; New Game+ raises them."],
+  ours:"Depth and the clock set it; the player never chooses. The Gate Collapse past 60 minutes. A Red Rift is the one fight a player opts into.",
+  read:"Each of the four ARPGs lets a player buy more danger. Ours doesn't, so once a floor-50 clear inside the hour is routine, a strong player has nothing harder to reach for.",
+  p:[{id:"degrees",t:"Degrees of fire",d:"Conditions chosen at the sigil door, named for the alchemists' degrees of fire. Each is a rule, not a number: one phial drink fewer, elites from floor 1, a third pack turn. Each class pays a first-clear bounty per degree (calx, a title, hub items). Box odds never change, so the economy per hour holds.",from:"Hades' Pact and bounties; Path of Exile's map mods",mine:"take"},
+     {id:"bossforms",t:"Boss forms at the top degree",d:"Each mini-boss gets a rebuilt form at the highest degree: a new phase or a twist, not more health.",from:"Hades' Extreme Measures; Path of Exile's ubers",mine:"later"}]},
+ {id:"combat",name:"Combat",v:"ahead",near:"Path of Exile 2",
+  g:["A dodge and weapon skills (the sword blocks), team-up abilities between weapons, 30 seconds to revive a fallen ally.",
+     "Path of Exile 1 is speed and clearing the screen. Path of Exile 2 has a dodge roll, heavy stuns and slower fights; 0.3 added sprinting.",
+     "Dash-led: attack, special, cast, dash, no parry. Death Defiance brings you back up to three times.",
+     "Builds over reflexes: positioning and cooldowns, little active defence.",
+     "A roll, light and heavy attacks, two weapons to swap between."],
+  ours:"Two basics and a weapon art a chain, the timing bar, parry counters per weapon, clashes, pack turns, the unparryable mark, lock-on.",
+  read:"The deepest skill layer of the six. Hades teaches its fighting in the House; we teach ours only on floor 1, with the clock running.",
+  p:[{id:"target",t:"A practice target in the hub",d:"A figure in the hub that takes swings and shows Perfect, Good or Early on each, and loops a parryable shot and a marked one, so the bar and the parry can be learned off the clock.",from:"Hades' Skelly",mine:"take"},
+     {id:"lives",t:"No extra lives",d:"Hades' Death Defiance isn't taken. The phial stays the only mercy.",from:"Hades",opts:[["keep","Keep out"],["take","Take it"]],mine:"keep"}]},
+ {id:"build",name:"In-run build",v:"risk",near:"Hades; 33 Immortals' relics",
+  g:["Relics in six Paths, duos when two Paths meet, Bones to upgrade or reroll. Discovered relics join the pool; a Wish raises one's odds.",
+     "Skill gems with linked supports (0.3 reworked the rules). The build is mostly made before the map.",
+     "Boons on five slots, Poms to level them, the Hammer reshapes the weapon, Chaos trades a curse for a blessing. At most four gods a run.",
+     "Skills and runes chosen freely at any time; the build lives in legendaries and sets.",
+     "Nothing in the dungeon beyond potions; the build is gear made in town."],
+  ours:"The exchange every floor (benefit and burden), rings for weapon arts, releases per element, and the Alchemy (metal, runes, syntheses) on top.",
+  read:"As rich as Hades, with more layers. Hades opened its systems over the first runs: the Hammer, then Chaos, then the Pact. We offer all of ours on run one, and the first ten playtests died on floors 2 to 4.",
+  p:[{id:"staged",t:"Open the layers over the first runs",d:"Run one: weapon arts and rings only. The exchange from floor 4 of run one. The Alchemy after the first mini-boss kill. The hints already exist; this gates what's offered. Each character goes through it once.",from:"Hades; 33 Immortals' Beatrice",mine:"take"}]},
+ {id:"loot",name:"Gear and loot",v:"even",near:"Diablo III",
+  g:["Weapons and abilities unlocked with currencies between runs; loot is per player.",
+     "Rares with rolled affixes, uniques, crafting with currency orbs. The depth is in crafting.",
+     "No gear: weapon aspects, keepsakes and companions, unlocked and ranked up.",
+     "Loot 2.0 (2014): fewer, better drops, mostly for your class. Sets, Kanai's Cube, the Mystic rerolls one affix, the Armory saves whole loadouts.",
+     "Gear crafted from dungeon materials at the blacksmith, enchanted at the witch."],
+  ours:"12 slots, tiers Bronze to Black Diamond, stars and sub-stats. The Forge combines, rerolls and salvages. The stake.",
+  read:"Nearest to Diablo III. We lack two of its fixes: drops that know your build, and saved loadouts.",
+  p:[{id:"smartloot",t:"Drops that know your build",d:"Most floor drops (say 60%) roll for the class you carry or the slot you fill weakest; the rest stay random.",from:"Diablo III's Loot 2.0",mine:"take"},
+     {id:"loadouts",t:"Loadouts",d:"Save a named set of gear and board choices for each element, and swap between them at the armoury.",from:"Diablo III's Armory",mine:"take"}]},
+ {id:"risk",name:"Risk and extraction",v:"ahead",near:"Moonlighter",
+  g:["Death sends you back to the hub; meta currencies are kept.",
+     "Six portals into a map, a death spends one. Hardcore loses the character.",
+     "Death keeps meta currencies and loses the run's gold and boons.",
+     "Death costs a little time; Hardcore loses the hero.",
+     "Death loses most of the bag. A bought Merchant Pendant takes you home with everything."],
+  ours:"Carried against secured, Rifts with capacity, Rift Boxes found and never sold, the stake. XP is never lost.",
+  read:"Our clearest difference. Moonlighter is nearest, and its pendant is the safety we refuse to sell.",
+  p:[]},
+ {id:"meta",name:"Progression",v:"even",near:"Path of Exile's passive tree",
+  g:["Perks bought and upgraded between runs; relics discovered into the pool.",
+     "A passive tree of over a thousand nodes, ascendancies, an Atlas tree for the endgame. Respecs cost.",
+     "The Mirror of Night: talents swapped free between runs. Renovations through the House contractor.",
+     "Paragon levels without a cap, small and steady.",
+     "Town buildings bought with gold."],
+  ours:"A mastery board per element (181 nodes, cap 50, one lane per fork), reincarnation once a day a board, the Alchemy's distillations.",
+  read:"The board is Path of Exile's tree at a readable size. The daily reincarnation sits between Hades' free swap and Path of Exile's cost. Saving board choices is in the loadouts proposal.",
+  p:[]},
+ {id:"goals",name:"Goals and seasons",v:"gap",near:"Diablo III's Season Journey",
+  g:["Quests that pay currencies for unlocks.",
+     "Leagues every few months: a new mechanic, a fresh economy, challenges that pay cosmetics. Standard after.",
+     "The Fated List of Minor Prophecies: goals that pay once.",
+     "Seasons: fresh heroes, a theme, the Season Journey's chapters paying a free class set and cosmetics.",
+     "The story's gates and the town growing."],
+  ours:"The weekly guarantee, milestones (the first floor 25, dyes at 30, 40 and 50), titles planned, six-month seasons that change what drops.",
+  read:"We have rewards but no list of goals the player can read, and a season changes only the drops.",
+  p:[{id:"rosarium",t:"A list of goals",d:"Per character, read in the hub: clear floor 25 with discs, beat a Red Rift's guard, a Perfect streak of 10. Each pays once: calx, a title or a hub item. Name open; the Rosarium, after the alchemical text, is free in the code.",from:"Hades' prophecies; Diablo III's Season Journey; Path of Exile's challenges",mine:"take"},
+     {id:"seasonrule",t:"A rule each season",d:"Each six-month season brings one run mechanic for its length, then it joins the base game or leaves.",from:"Path of Exile's leagues; Diablo III's season themes",mine:"later"}]},
+ {id:"trade",name:"Trade",v:"risk",near:"Path of Exile; Diablo III's warning",
+  g:["No trade.",
+     "Trade has friction by design, with no auction house for items. Only cosmetics are sold, never power.",
+     "No trade.",
+     "The auction house and its real-money twin closed in 2014: drops had been tuned around the market, and finding gear was worse than buying it.",
+     "You sell to townsfolk and read the price from their faces."],
+  ours:"Cosmetics on chain and tradeable; statted gear never trades. Since 2026-11-16, Diamond and Black Diamond looks may carry stats; how is still to brainstorm.",
+  read:"Diablo III's closure is the warning for that reversal. Once a traded piece holds power, drop rates end up tuned for the market.",
+  p:[{id:"tradepower",t:"Power is never only in the market",d:"Any stat a tradeable piece carries can also be earned in play, on an untradeable piece, at the same number. Trading gets a look sooner, never a number that only money reaches.",from:"Diablo III's auction house; Path of Exile",mine:"take"},
+     {id:"stall",t:"A stall in the hub",d:"Sell surplus Bronze to Gold to passing buyers for calx, reading the price from them.",from:"Moonlighter",mine:"later"}]},
+ {id:"hub",name:"The hub",v:"ahead",near:"Path of Exile's hideouts",
+  g:["A shared hub with other players about, cosmetics, Dante's upgrades.",
+     "Hideouts, decorated with bought pieces, crafting stations placed where you like, and open to visitors.",
+     "The House: renovations through the contractor, characters to talk to.",
+     "A fixed town.",
+     "The shop you sell from and decorate, and the town you build up."],
+  ours:"A room with 14 themes, the armoury, the booth, frames that hold the wallet's NFTs, the room editor.",
+  read:"Nearest to the hideout, and built like it to be shown. Unlike it, nobody can come and see.",
+  p:[{id:"visit",t:"Visit a hub",d:"Open another character's hub by name, read-only: its frames, theme, booth shots and the armour on the stand.",from:"Path of Exile's hideouts; 33 Immortals' shared hub",mine:"take"}]},
+ {id:"social",name:"Playing with others",v:"gap",near:"Diablo III's leaderboards",
+  g:["The whole game: up to 33 players, raids, revives, team-up abilities.",
+     "Parties, guilds, trade.",
+     "Solo.",
+     "Co-op for four, clans, leaderboards per class.",
+     "Solo."],
+  ours:"Solo, PvE only.",
+  read:"Co-op is another game's net code. Asynchronous play is within reach: the service already times every floor.",
+  p:[{id:"boards",t:"Leaderboards",d:"The week's fastest floor-50 clears, per element and class. The plausibility check that guards the economy guards these too.",from:"Diablo III's Greater Rift boards",mine:"take"},
+     {id:"coop",t:"Co-op",d:"Two players in one run.",from:"33 Immortals; Diablo III",opts:[["no","Not in the base game"],["later","Later"],["take","Take"]],mine:"no"}]},
+ {id:"story",name:"Story",v:"chosen",near:"Hades, as the opposite",
+  g:["The Divine Comedy, told lightly.",
+     "Acts with voiced characters.",
+     "The run is the story: dialogue at every death, relationships, an ending reached over many runs.",
+     "A campaign, then Adventure mode.",
+     "A shopkeeper's dream of the fifth door."],
+  ours:"Sparse. The avatars are you, past and future, with one line each. Nothing explains the loop.",
+  read:"A deliberate choice against Hades, and it suits a run this long.",
+  p:[{id:"story",t:"Keep the story sparse",d:"No change.",from:"",opts:[["keep","Keep"],["more","Add a little"]],mine:"keep"}]},
+ {id:"money",name:"Money",v:"chosen",near:"Path of Exile",
+  g:["Paid early access.",
+     "Free. Sells cosmetics, stash tabs and supporter packs; the stash tab is where the pressure falls.",
+     "Paid once.",
+     "Paid, with expansions.",
+     "Paid once."],
+  ours:"Free. The PFP is 300 ADA for year one and 200 a year after. Nothing random is sold. Royalties.",
+  read:"Path of Exile's line, no power for money, is ours. Its stash tabs show how convenience turns into the pressure.",
+  p:[{id:"convenience",t:"No convenience a free player needs",d:"The bag, Rift capacity, the Forge and saves stay earned, never sold. Written down as a rule.",from:"Path of Exile's stash tabs",mine:"take"}]}
+];
+const QUESTIONS=[];for(const s of SYS)for(const p of s.p)QUESTIONS.push({id:"cmp-"+p.id,title:s.name+": "+p.t,opts:p.opts||TL});
+const VN={ahead:"Ahead",even:"Even",gap:"Gap",risk:"Risk",chosen:"Chosen"};
+const picks={};let db=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("strip").innerHTML=SYS.map(s=>`<a class="row" href="#${s.id}"><b>${esc(s.name)}</b><span class="v ${s.v}">${VN[s.v]}</span><span class="near">${esc(s.near)}</span></a>`).join("");
+$("systems").innerHTML=SYS.map(s=>`<section class="sys" id="${s.id}">
+ <div class="sh"><h2>${esc(s.name)}</h2><span class="v ${s.v}">${VN[s.v]}</span></div>
+ <div class="games">${s.g.map((t,i)=>`<div class="gm"><h3>${G[i]}</h3>${esc(t)}</div>`).join("")}<div class="gm ours"><h3>Equivalence</h3>${esc(s.ours)}</div></div>
+ <p class="read">${esc(s.read)}</p>
+ ${s.p.length?`<div class="props">${s.p.map(p=>{const q="cmp-"+p.id,o=p.opts||TL;return `<article class="prop">
+   <h4>${esc(p.t)}</h4><p>${esc(p.d)}</p>${p.from?`<p class="from">From ${esc(p.from)}</p>`:""}
+   <div class="opts">${o.map(x=>`<button class="opt" data-q="${q}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===p.mine?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div>
+   <textarea id="note-${q}" data-q="${q}" placeholder="Note" aria-label="Note on ${esc(p.t)}"></textarea></article>`}).join("")}</div>`:`<p class="none">No change proposed.</p>`}
+</section>`).join("");
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="compare1",ROUND_NAME="Whole-game comparison sheet 1";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+prog();
+addEventListener("claude:export",e=>e.detail.setRows("#systems",QUESTIONS.map(q=>({Proposal:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

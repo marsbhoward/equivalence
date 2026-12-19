@@ -1,0 +1,184 @@
+{
+ "forest_glowcaps": {
+  "px": 12,
+  "py": 5,
+  "w": 24,
+  "h": 22,
+  "place": "forest",
+  "flat": false,
+  "light": [
+   2.6,
+   [
+    0.42,
+    0.95,
+    0.78
+   ],
+   0.8
+  ],
+  "label": "Glowing caps (lit heart)"
+ },
+ "forest_log": {
+  "px": 25,
+  "py": 12,
+  "w": 51,
+  "h": 34,
+  "place": "forest",
+  "flat": false,
+  "light": null,
+  "label": "Fallen mossy log"
+ },
+ "forest_menhir": {
+  "px": 12,
+  "py": 6,
+  "w": 25,
+  "h": 40,
+  "place": "forest",
+  "flat": false,
+  "light": null,
+  "label": "Standing stone with a spiral"
+ },
+ "forest_lantern": {
+  "px": 8,
+  "py": 4,
+  "w": 22,
+  "h": 45,
+  "place": "forest",
+  "flat": false,
+  "light": [
+   2.4,
+   [
+    1.0,
+    0.72,
+    0.4
+   ],
+   0.8
+  ],
+  "label": "Lantern on a post (lit heart)"
+ },
+ "forest_deerskull": {
+  "px": 17,
+  "py": 6,
+  "w": 31,
+  "h": 23,
+  "place": "forest",
+  "flat": true,
+  "light": null,
+  "label": "Antlered skull"
+ },
+ "sky_bust": {
+  "px": 15,
+  "py": 7,
+  "w": 31,
+  "h": 33,
+  "place": "sky",
+  "flat": false,
+  "light": null,
+  "label": "Toppled marble head"
+ },
+ "sky_capital": {
+  "px": 17,
+  "py": 8,
+  "w": 35,
+  "h": 18,
+  "place": "sky",
+  "flat": false,
+  "light": null,
+  "label": "Fallen column capital"
+ },
+ "sky_pennant": {
+  "px": 8,
+  "py": 4,
+  "w": 34,
+  "h": 51,
+  "place": "sky",
+  "flat": false,
+  "light": null,
+  "label": "Pennant pole"
+ },
+ "sky_nest": {
+  "px": 16,
+  "py": 8,
+  "w": 33,
+  "h": 23,
+  "place": "sky",
+  "flat": false,
+  "light": null,
+  "label": "Great nest with an egg"
+ },
+ "sky_beacon": {
+  "px": 12,
+  "py": 6,
+  "w": 25,
+  "h": 35,
+  "place": "sky",
+  "flat": false,
+  "light": [
+   2.8,
+   [
+    0.62,
+    0.82,
+    1.0
+   ],
+   0.85
+  ],
+  "label": "Cold beacon (lit heart)"
+ },
+ "salt_ribcage": {
+  "px": 20,
+  "py": 10,
+  "w": 41,
+  "h": 29,
+  "place": "salt",
+  "flat": false,
+  "light": null,
+  "label": "Bleached ribcage"
+ },
+ "salt_cairn": {
+  "px": 14,
+  "py": 7,
+  "w": 29,
+  "h": 31,
+  "place": "salt",
+  "flat": false,
+  "light": null,
+  "label": "Salt-block cairn"
+ },
+ "salt_urn": {
+  "px": 12,
+  "py": 6,
+  "w": 25,
+  "h": 37,
+  "place": "salt",
+  "flat": false,
+  "light": null,
+  "label": "Salt-crusted urn"
+ },
+ "salt_poles": {
+  "px": 17,
+  "py": 8,
+  "w": 36,
+  "h": 46,
+  "place": "salt",
+  "flat": false,
+  "light": null,
+  "label": "Prayer poles"
+ },
+ "salt_lamp": {
+  "px": 13,
+  "py": 6,
+  "w": 27,
+  "h": 34,
+  "place": "salt",
+  "flat": false,
+  "light": [
+   2.6,
+   [
+    1.0,
+    0.72,
+    0.82
+   ],
+   0.8
+  ],
+  "label": "Crystal lamp (lit heart)"
+ }
+}

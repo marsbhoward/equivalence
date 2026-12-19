@@ -292,6 +292,15 @@ namespace Convergence.Art.Biomes
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = spr;
             sr.sortingOrder = Tuning.Ground.Order;
+            sr.color = Biome.GroundTint;   // a step down in value (round dress1)
+            // The peaks' far sights stand over the edge's haze (FarSights), so nothing else would
+            // keep them off the room: the ground's own picture masks them - floor, lip and cliff.
+            if (Biome.Is(BiomeKind.SnowyPeaks))
+            {
+                var mask = new GameObject("farsights.mask");
+                mask.transform.SetParent(go.transform, false);
+                mask.AddComponent<SpriteMask>().sprite = spr;
+            }
         }
 
         /// <summary>

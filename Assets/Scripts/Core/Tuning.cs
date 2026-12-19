@@ -2137,8 +2137,8 @@ namespace Convergence.Core
             /// <summary>
             /// THE CADENCE HOLDS THE CAMERA (the user's call): from the prelude to the last beat the
             /// view eases onto the room's centre and out to the whole room - the shift in focus says
-            /// this matters - and back to the player for the rest. 7.2 is the arena's 3.6 doubled:
-            /// the next whole step on the pixel ladder at 1080p, so it is as crisp as the usual view.
+            /// this matters - and back to the player for the rest. 7.2 puts 75 screen pixels on a unit
+            /// at 1080p - a whole number per texel for the floors and walls (1.5x the arena's 4.8).
             /// </summary>
             public const float HoldViewHalfHeight = 7.2f;
             public const float HoldEaseSeconds = 0.8f;
@@ -5238,6 +5238,8 @@ namespace Convergence.Core
                 Convergence.Audio.Sound.DistantForest => 0.2f,
                 Convergence.Audio.Sound.DistantSky => 0.2f,
                 Convergence.Audio.Sound.DistantSalt => 0.18f,
+                Convergence.Audio.Sound.DistantCaves => 0.2f,
+                Convergence.Audio.Sound.DistantPeaks => 0.2f,
                 Convergence.Audio.Sound.Alert => 0.34f,
                 Convergence.Audio.Sound.Arrive => 0.42f,
                 Convergence.Audio.Sound.ArriveNigredo => 0.5f,
@@ -5383,6 +5385,8 @@ namespace Convergence.Core
                 Convergence.Audio.Bed.Forest => 0.32f,
                 Convergence.Audio.Bed.Sky => 0.30f,
                 Convergence.Audio.Bed.Salt => 0.26f,
+                Convergence.Audio.Bed.Caves => 0.25f,
+                Convergence.Audio.Bed.Peaks => 0.30f,
                 _ => 0f,
             };
             public const float BossPulseLoudness = 0.30f;
@@ -5425,6 +5429,31 @@ namespace Convergence.Core
             public static float DarknessFor(int depth, bool boss)
                 => (depth <= 25 ? 0.40f : depth <= 50 ? 0.48f : depth <= 75 ? 0.55f : 0.60f) + (boss ? 0.05f : 0f);
             public const float WindowFloorDarkness = 0.7f;
+
+            /// <summary>
+            /// POOLS OF LIGHT (the user's pick, round dress1, 2026-12-19): the room a good step darker
+            /// than it was, so the lights it holds read as pools - Hades' rooms are dark between
+            /// them. Added to the depth's darkness before a place's own multiply (the sky and the
+            /// salt stay open), and capped. The mock's numbers.
+            /// </summary>
+            public const float PoolDarker = 0.22f, PoolDarkMax = 0.82f;
+
+            /// <summary>
+            /// A SOFT light's falloff (Glow.Soft - scenery pools only: braziers, candles, pillar fire,
+            /// sconces, the player's light) is cut in this many steps instead of <see cref="Bands"/>,
+            /// so its pool has no hard ring at each step (the mock's finding). Never dithered. A
+            /// light that MEANS something (a fire pit's heat, the spire, a Rift, a release) keeps
+            /// the hard steps.
+            /// </summary>
+            public const int SoftBands = 12;
+
+            /// <summary>
+            /// THE PLAYER'S LIGHT (the user's pick, round dress1 - reversing the 2026-10-22 call that
+            /// the player carries none): a small soft pool round the character in the arena, so
+            /// they are never lost in the darker room. Not in the hub.
+            /// </summary>
+            public const float PlayerRadius = 2.4f, PlayerIntensity = 0.6f;
+            public static readonly UnityEngine.Color PlayerColor = new(1f, 0.95f, 0.86f);
             public static readonly UnityEngine.Color ShadeColor = new(0.02f, 0.03f, 0.07f);
 
             public const float FirePitReach = 1.8f, FireEmberIntensity = 0.35f;
@@ -5471,10 +5500,9 @@ namespace Convergence.Core
             public static readonly UnityEngine.Color SaltShade = new(0.16f, 0.09f, 0.14f);
 
             /// <summary>How many places the run's stretches draw from - the first ones in
-            /// BiomeKind. The CAVES and the SNOWY PEAKS (appended 2026-11-01) are a first pass,
-            /// reached only by Biome.DevForceNext until the user signs them off; raise this to 6
-            /// then.</summary>
-            public const int InRotation = 4;
+            /// BiomeKind. The CAVES and the SNOWY PEAKS (appended 2026-11-01) joined on the user's
+            /// sign-off, round places2 (2026-12-19).</summary>
+            public const int InRotation = 6;
 
             /// <summary>The caves: the darkest place, lit by its crystals.</summary>
             public const float CavesDarker = 0.14f;
@@ -5492,10 +5520,98 @@ namespace Convergence.Core
         /// <summary>Set dressing (Art.Biomes.Decor): a picture only, per floor.</summary>
         public static class Decor
         {
-            public const int FlatMin = 8, FlatMax = 13, StandingMin = 3, StandingMax = 6;
+            /// <summary>
+            /// CLUSTERS with a clear middle (the user's pick, round dress1, 2026-12-19; Art.Biomes.Decor.Dress).
+            /// Anchors every <see cref="EdgeStep"/> along the north wall's foot (<see cref="NorthIn"/> below
+            /// it), down the sides (<see cref="SideIn"/> in from the lip) and along the south lip; a
+            /// <see cref="ClusterShare"/> of them take a group of ClusterMin..Max pieces (the first
+            /// standing, then <see cref="StandingShare"/> standing), spread ReachMin..Max from the anchor
+            /// (x1.3 across, x0.8 deep). Pieces keep StandingGap / FlatGap apart. Nothing in the middle
+            /// <see cref="ClearMiddle"/> of each half-extent but at a column's foot, where a
+            /// <see cref="ColumnClusterChance"/> of the field's columns (not the edge pillars, which
+            /// the side anchors already gather round) gather ColumnClusterMin..Max. A
+            /// <see cref="ClusterLightChance"/> of the groups gather round a lit heart.
+            /// </summary>
+            public const float EdgeStep = 3.4f, NorthIn = 0.7f, SideIn = 0.7f, SouthIn = 0.6f;
+            public const float ClusterShare = 0.55f, StandingShare = 0.3f, ReachMin = 0.35f, ReachMax = 1.3f;
+            public const int ClusterMin = 3, ClusterMax = 5, ColumnClusterMin = 1, ColumnClusterMax = 3;
+            public const float StandingGap = 0.55f, FlatGap = 0.38f, ClearMiddle = 0.42f;
+            public const float ColumnClusterChance = 0.35f, ClusterLightChance = 0.35f;
+            /// <summary>Kept this far from the transmutation circle's centre.</summary>
+            public const float CircleClear = 2.2f;
             public const float CobwebChance = 0.6f, CobwebInset = 0.02f;
             public const float CandleRadius = 1.7f, CandleIntensity = 0.8f;
+            /// <summary>The Tower kit's tripod brazier (round dress2): a fire's light, smaller than a pillar's.</summary>
+            public const float TripodRadius = 3f, TripodIntensity = 0.9f;   // the mock's pools (round dress1)
             public static readonly UnityEngine.Color CandleColor = new(1f, 0.72f, 0.38f);
+            /// <summary>The long pieces (a log, a capital, a nest, a ribcage, the prayer poles) keep this far apart.</summary>
+            public const float WideGap = 1.15f;
+            /// <summary>The other places' lit hearts (round kits1, the mock's pools): the forest's glowing caps
+            /// (teal) and lantern (the candles' warm), the sky ruin's cold beacon, the salt's crystal lamp.</summary>
+            public const float CapsRadius = 2.6f, CapsIntensity = 0.8f, LanternRadius = 2.4f, LanternIntensity = 0.8f;
+            public const float BeaconRadius = 2.8f, BeaconIntensity = 0.85f, LampRadius = 2.6f, LampIntensity = 0.8f;
+            public static readonly UnityEngine.Color CapsColor = new(0.42f, 0.95f, 0.78f);
+            public static readonly UnityEngine.Color BeaconColor = new(0.62f, 0.82f, 1f);
+            public static readonly UnityEngine.Color LampColor = new(1f, 0.72f, 0.82f);
+            /// <summary>The caves' split geode (teal) and the peaks' campfire (round places1).</summary>
+            public const float GeodeRadius = 2.8f, GeodeIntensity = 0.85f, CampfireRadius = 2.8f, CampfireIntensity = 0.9f;
+            public static readonly UnityEngine.Color GeodeColor = new(0.45f, 0.95f, 0.86f);
+            public static readonly UnityEngine.Color CampfireColor = new(1f, 0.66f, 0.32f);
+        }
+
+        /// <summary>
+        /// FLOOR REGIONS (Hazards.FloorRegions, the user's picks round dress2 2026-12-19): Hades lays
+        /// a room in regions, ours was one tile wall to wall. Laid over the floor in the stone
+        /// places (not the forest): a round INLAY (at the Large column, else the widest open spot),
+        /// a key-pattern BORDER along the foot of the north wall, a slab PATH from the north door.
+        /// Pictures only, at the floor's density.
+        /// </summary>
+        /// <summary>
+        /// TALL PIECES AT THE EDGES (Hazards.EdgePieces; the user's pick, round dress1, 2026-12-19):
+        /// permanent whole pillars flush against the side lips, a row every <see cref="SideStep"/>
+        /// from <see cref="SideFrom"/> above the south lip to <see cref="SideTo"/> below the north
+        /// wall, each side rolling <see cref="SideChance"/>; and the north wall's corners
+        /// (<see cref="CornerIn"/> from the side) rolling <see cref="CornerChance"/>. Medium
+        /// <see cref="MediumShare"/> of the time, else Small. <see cref="Gap"/> clear between any two
+        /// columns (a body passes), <see cref="Keep"/> from the spire, the circle and the arrival.
+        /// </summary>
+        /// <summary>
+        /// HAZARDS THAT WAKE WITH THE WAVE (Hazards.Waking; the user's pick, round dress1,
+        /// 2026-12-19). A floor with a wave starts calm: its fire and spike pits asleep, its weather
+        /// waiting. <see cref="FirstShare"/> of the pits wake once <see cref="FirstAt"/> of the wave's
+        /// cost is killed, the rest at <see cref="SecondAt"/>, and the weather with the first. A
+        /// woken pit comes up over <see cref="RiseSeconds"/>; a fire flares (<see cref="FlareReach"/>
+        /// past its edge, <see cref="FlareSeconds"/>).
+        /// </summary>
+        public static class Waking
+        {
+            public const bool Enabled = true;
+            public const float FirstAt = 0.2f, SecondAt = 0.5f, FirstShare = 0.5f;
+            public const float RiseSeconds = 0.6f, FlareReach = 2.2f, FlareSeconds = 0.8f, WakeVolume = 0.9f;
+        }
+
+        public static class EdgePieces
+        {
+            public const bool Enabled = true;
+            public const float SideFrom = 1.4f, SideTo = 1.2f, SideStep = 3.1f, SideChance = 0.6f, Jitter = 0.8f;
+            public const float CornerIn = 1.3f, CornerChance = 0.7f, MediumShare = 0.45f;
+            public const float Flush = 0.06f, Gap = 1.1f, Keep = 3f;
+        }
+
+        public static class Regions
+        {
+            public const bool Enabled = true;
+            /// <summary>The inlay's radius (world units), and the clear ground it wants round it.</summary>
+            public const float InlayRadius = 2.5f, InlayClear = 0.15f;
+            /// <summary>Chance a room without a Large column still gets an inlay in open floor.</summary>
+            public const float InlayOpenChance = 0.6f;
+            /// <summary>Keep this far from the spire and the transmutation circle.</summary>
+            public const float InlayAvoid = 3.2f;
+            /// <summary>The border's offset below the north wall's foot, and its chunk (a whole number of key repeats).</summary>
+            public const float BorderInset = 0.2f;
+            public const int BorderChunkTexels = 72, BorderTexels = 14;
+            /// <summary>The slab path: width, how far it runs south from the door.</summary>
+            public const float PathWidth = 1.8f, PathLength = 4f;
         }
 
         /// <summary>
@@ -5520,6 +5636,9 @@ namespace Convergence.Core
             public const float FishJumpHeight = 0.45f, FishJumpLength = 0.7f, FishJumpSeconds = 0.55f;
 
             public const int DustMotes = 18, Leaves = 9, Moths = 6, Birds = 4, Feathers = 4, SaltStreaks = 7, Glints = 8;
+            /// <summary>The caves: bats and spores glowing the crystals' teal; the peaks: snow falling and birds.</summary>
+            public const int CaveBats = 2, Spores = 14, Snowflakes = 26, PeakBirds = 3;
+            public static readonly UnityEngine.Color SporeColor = new(0.55f, 1f, 0.92f, 0.85f);
             /// <summary>A moth only circles a light at least this wide (a fire pit, the spire - not a firefly).</summary>
             public const float MothLampRadius = 1.5f;
             public const float SaltStreakAlpha = 0.4f;
@@ -5623,18 +5742,14 @@ namespace Convergence.Core
             /// <summary>
             /// Half the visible height in world units - the orthographic size.
             ///
-            /// 3.6, NOT the 4.8 this was declared at for a long time. 4.8 was never reachable at
-            /// 1080p: the pixel-perfect snap needs a whole number of screen pixels on a texel, 4.8
-            /// asks for 1.5, and the snap rounded to 2 and handed back 3.6 anyway - so the game
-            /// has been running a 25% tighter view than this constant claimed, at the commonest
-            /// desktop resolution, with nothing saying so.
-            ///
-            /// Declaring the value that is actually rendered is the whole fix. A tuned size the
-            /// snap cannot honour is not a target, it is a number that disagrees with the screen,
-            /// and every framing decision measured against it (camera clamp, floor margin, the
-            /// range rings) was measuring against a view nobody was looking at.
+            /// 4.8 (the user's pick, round dress1, 2026-12-19). The scene (Arena.unity's
+            /// GameBootstrap.CameraSize) had held 4.8 all along and overrides this default, and the
+            /// snap had no rung that lands 4.8 at 1080p, so it fell back to the raw size: the game
+            /// already showed 4.8 at the commonest heights while this constant said 3.6. The two
+            /// now agree, and the snap has a rung for the arena figures' density (112.5 a unit,
+            /// PixelPerfectZoom.SizeFor), on which 4.8 is exact at 1080p and 4K.
             /// </summary>
-            public const float Size = 3.6f;
+            public const float Size = 4.8f;
 
             /// <summary>How tightly the camera holds the player. Higher is more locked; it eases as 1 - e^(-Follow*dt).</summary>
             public const float Follow = 12f;
@@ -7818,6 +7933,16 @@ namespace Convergence.Core
             /// how far apart along them.</summary>
             public const float SouthOut = 2.6f, SideOut = 2.8f, Spacing = 4.2f;
 
+            /// <summary>
+            /// BIGGER FOREGROUND (the user's pick, round dress1, 2026-12-19): each shape drawn at this
+            /// scale - near the camera, so bigger and coarser than the room, as Hades frames its
+            /// rooms - the side rows moved <see cref="Out"/> further IN, so they crop the frame's
+            /// sides (the mock's x2 and 0.6), the south row <see cref="SouthDrop"/> further down: at
+            /// the mock's 0.6 the doubled shapes reached up to the arrival point's feet and filled
+            /// half the frame there. The thinning over a body (Behind) still holds it off the fight.
+            /// </summary>
+            public const float Scale = 2f, Out = 0.6f, SouthDrop = 1.6f;
+
             /// <summary>A shape with a body behind it thins to this, over this long.</summary>
             public const float Behind = 0.3f, FadeSeconds = 0.25f;
         }
@@ -7828,6 +7953,17 @@ namespace Convergence.Core
         {
             /// <summary>The ground takes the tiled floor's order; the void lies under everything.</summary>
             public const int Order = -10, VoidOrder = -16;
+
+            /// <summary>
+            /// THE GROUND A STEP DOWN IN VALUE (the user's pick, round dress1, 2026-12-19): Hades keeps
+            /// its floors dark and calm so the figures, the props and the light separate from them.
+            /// A multiply on the ground's picture (the whole painted room, lip, faces and tiers) and
+            /// on the floor regions laid over it - never on pits, platforms or any tell. Per place:
+            /// the open, bright places (sky, salt, peaks) come down less. The mock's values for the
+            /// Tower and the forest (0.58, 0.62), a touch lighter after the tells were checked on them.
+            /// </summary>
+            public const float ValueTower = 0.62f, ValueForest = 0.66f, ValueSky = 0.74f,
+                               ValueSalt = 0.72f, ValueCaves = 0.66f, ValuePeaks = 0.76f;
 
             /// <summary>Texture reach past the floor's sides and south edge (units): room for the
             /// cliff face and for water to deepen before the void plane takes over.</summary>
@@ -7880,6 +8016,18 @@ namespace Convergence.Core
             /// <summary>Chance a floor from <see cref="FromFloor"/> is shaped. Open stays the single
             /// most common shape (40% against ~8.6% for each of seven), but most floors have one.</summary>
             public const float ShapedChance = 0.6f;
+
+            /// <summary>
+            /// ROOMS THAT GROW WITHIN A PLACE (the user's pick, round dress1, 2026-12-19; from the Hades
+            /// thread: small rooms early in a biome, larger later, matching the fights). The first
+            /// floor of a place's stretch loses <see cref="GrowTrimMax"/> cell columns on the west and
+            /// on the east (they become lip over the void), the last loses none, the floors between
+            /// in step. West and east only: the arrival point is on the south lip and the door in the
+            /// north wall. Never a platform, tiered or dais room (their layouts span the width), nor
+            /// one whose landmark would be cut; a trim that breaks the room's own rules is dropped.
+            /// </summary>
+            public const bool Grow = true;
+            public const int GrowTrimMax = 3;
 
             /// <summary>A cracked segment's health PER CELL - a four-cell run is about a Large
             /// column's 50, so breaking a shortcut costs what breaking the biggest pillar does.</summary>
@@ -8115,6 +8263,21 @@ namespace Convergence.Core
             /// <summary>Drawn height of a broken column at each size; a cracked one is this much of it.</summary>
             public const float ColumnBrokenSmall = 0.95f, ColumnBrokenMedium = 1.15f, ColumnBrokenLarge = 1.35f;
             public const float ColumnBrokenCrackedHeight = 0.68f;
+
+            /// <summary>
+            /// The pillars after Hades (ColumnArt.Hades, the user's picks 2026-12-19): each stone column
+            /// rolls ELYSIUM (the place's pale stone, fluted) at this chance, else RESTYLE (its dark
+            /// stone, a gold key band). A tall one rolls FIRE in a bowl on its cap - not every column,
+            /// the user's call - lighting a pool round its foot; any column may roll a RING of paving.
+            /// Pictures only; all hashed from Column.LookSeed, never UnityEngine.Random.
+            /// </summary>
+            public const float ColumnElysiumChance = 0.5f;
+            public const float ColumnFireChance = 0.35f;
+            public const float ColumnRingChance = 0.5f;
+            public const float ColumnFireLight = 3.2f, ColumnFireIntensity = 0.9f, ColumnFireFlicker = 0.15f;
+            public static readonly UnityEngine.Color ColumnFireColor = new(1f, 0.62f, 0.3f);
+            /// <summary>Frames a second the bowl's flame cycles through.</summary>
+            public const float ColumnFlameFps = 8f;
 
             /// <summary>
             /// A standing column covers what is behind it: while the player's body is behind its

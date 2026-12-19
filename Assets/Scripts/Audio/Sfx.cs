@@ -34,9 +34,11 @@ namespace Convergence.Audio
         AlkahestSlam, AlkahestFlourish, AlkahestSplinter, AlkahestGulp,
         // The Manticore (2026-12-04): a step of its eyes brightening, one variant a step, each higher (the charge's tell).
         ManticoreEye,
+        // The caves and the peaks (2026-12-19): their far-off sounds.
+        DistantCaves, DistantPeaks,
     }
 
-    public enum Bed { None, Hub, Crypt, Deep, Abyss, Throne, Boss, Forest, Sky, Salt, Nigredo }
+    public enum Bed { None, Hub, Crypt, Deep, Abyss, Throne, Boss, Forest, Sky, Salt, Nigredo, Caves, Peaks }
 
     /// <summary>
     /// The player's three volume dials, kept in PlayerPrefs. Master goes straight onto the
@@ -204,7 +206,8 @@ namespace Convergence.Audio
                 Sound.Enrage or Sound.Vulnerable or Sound.Seal or Sound.BossDeath or Sound.GazeLook
                     or Sound.Petrify or Sound.Push or Sound.Pull => 1,
                 Sound.Rubble or Sound.Erupt or Sound.Blink => 3,
-                Sound.Arrive => 4,   // one per place: Tower, Forest, Sky, Salt
+                Sound.Arrive => 6,   // one per place: Tower, Forest, Sky, Salt, Caves, Peaks
+                Sound.DistantCaves or Sound.DistantPeaks => 6,
                 Sound.ArriveNigredo => 1,
                 Sound.Distant => 8,
                 Sound.DistantForest => 6,
@@ -248,6 +251,8 @@ namespace Convergence.Audio
                     Sound.DistantForest => Synth.DistantForest(i % 3, seed),
                     Sound.DistantSky => Synth.DistantSky(i % 3, seed),
                     Sound.DistantSalt => Synth.DistantSalt(i % 3, seed),
+                    Sound.DistantCaves => Synth.DistantCaves(i % 3, seed),
+                    Sound.DistantPeaks => Synth.DistantPeaks(i % 3, seed),
                     Sound.Alert => Synth.Alert(seed),
                     Sound.Swing => Synth.Swing(false, seed),
                     Sound.SwingHeavy => Synth.Swing(true, seed),
@@ -289,7 +294,7 @@ namespace Convergence.Audio
                     Sound.Chip => Synth.Chip(seed),
                     Sound.Rubble => Synth.Rubble(seed),
                     Sound.Arrive => Synth.Arrive(i, seed),
-                    Sound.ArriveNigredo => Synth.Arrive(4, seed),
+                    Sound.ArriveNigredo => Synth.Arrive(Synth.ArriveNigredoIndex, seed),
                     Sound.Clash => Synth.Clash(seed),
                     Sound.Hiss => Synth.SerpentHiss(seed),
                     Sound.Spit => Synth.Spit(seed),

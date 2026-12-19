@@ -40,8 +40,9 @@ namespace Convergence.Hazards
         public float Radius => RadiusFor(Size);
 
         /// <summary><paramref name="hp"/> overrides a cracked column's size-based health - Medusa's
-        /// ring (Tuning.Medusa.PillarHp) is cover she breaks, and should not crumble to a stray swing.</summary>
-        public static Column Spawn(Vector2 pos, ColumnSize size, bool cracked, Transform parent, float hp = 0f)
+        /// ring (Tuning.Medusa.PillarHp) is cover she breaks, and should not crumble to a stray swing.
+        /// <paramref name="tall"/> stands it whole whatever the look roll (an edge piece, EdgePieces).</summary>
+        public static Column Spawn(Vector2 pos, ColumnSize size, bool cracked, Transform parent, float hp = 0f, bool tall = false)
         {
             var go = new GameObject(cracked ? $"column.{size}.cracked" : $"column.{size}");
             go.transform.SetParent(parent, false);
@@ -66,7 +67,7 @@ namespace Convergence.Hazards
             }
             else
             {
-                column.BuildStanding(pos, size, cracked);
+                column.BuildStanding(pos, size, cracked, tall);
             }
 
             var col = go.AddComponent<CircleCollider2D>();
@@ -194,19 +195,29 @@ namespace Convergence.Hazards
         /// nothing about its height) - a force field's curtain stands no taller than its anchors.</summary>
         public float DrawnHeight => _height;
 
-        void BuildStanding(Vector2 pos, ColumnSize size, bool cracked)
+        void BuildStanding(Vector2 pos, ColumnSize size, bool cracked, bool tall = false)
         {
-            uint h = Hash(LookSeed, Mathf.RoundToInt(pos.x * 100f), Mathf.RoundToInt(pos.y * 100f), (int)size);
-            _style = (h & 0xffff) / 65536f < Tuning.Hazards.ColumnTallChance ? ColumnStyle.Tall : ColumnStyle.Broken;
+            int px = Mathf.RoundToInt(pos.x * 100f), py = Mathf.RoundToInt(pos.y * 100f);
+            uint h = Hash(LookSeed, px, py, (int)size);
+            // A second hash for the Hades rolls (look, fire, ring), so the style and damage rolls
+            // above are exactly what they were.
+            uint h2 = Hash(LookSeed ^ 0x2545F491, px, py, (int)size + 11);
+            _style = tall || (h & 0xffff) / 65536f < Tuning.Hazards.ColumnTallChance ? ColumnStyle.Tall : ColumnStyle.Broken;
             _height = ColumnArt.HeightOf(_style, size, cracked);
             _shaftHalf = ColumnArt.ShaftHalfWidth(_style, RadiusFor(size));
+            bool forest = Convergence.Art.Biomes.Biome.Is(Convergence.Art.Biomes.BiomeKind.Forest);
+            var look = (h2 & 0xffff) / 65536f < Tuning.Hazards.ColumnElysiumChance ? ColumnLook.Elysium : ColumnLook.Restyle;
+            bool natural = ColumnArt.IsNatural;   // the caves' and peaks' natural pillars: no bowl, no paving
+            bool fire = !forest && !natural && _style == ColumnStyle.Tall && ((h2 >> 16) & 0xff) / 256f < Tuning.Hazards.ColumnFireChance;
+            // The Large column stands in the room's inlay instead (FloorRegions).
+            bool ring = !forest && !natural && size != ColumnSize.Large && ((h2 >> 24) & 0xff) / 256f < Tuning.Hazards.ColumnRingChance;
 
             // "visual" FIRST: Health flashes body sprites under a child of that name and tints the
             // first renderer it finds - which must be the column, not its shadow.
             var visual = new GameObject("visual");
             visual.transform.SetParent(transform, false);
             _art = visual.AddComponent<SpriteRenderer>();
-            _art.sprite = ColumnArt.For(_style, size, cracked, (int)(h >> 16));
+            _art.sprite = ColumnArt.For(_style, size, cracked, (int)(h >> 16), look, fire);
             _art.sortingOrder = 5;
 
             // The contact shadow, as under a wall block: what sets it ON the ground.
@@ -218,6 +229,48 @@ namespace Convergence.Hazards
             ss.sprite = Spr.Circle;
             ss.color = new Color(0f, 0f, 0f, 0.32f);
             ss.sortingOrder = SortingOrders.GroundDecal;
+
+            // A ring of paving round the foot, at the floor's density, under the shadow.
+            if (ring)
+            {
+                var rg = new GameObject("ring");
+                rg.transform.SetParent(transform, false);
+                var rs = rg.AddComponent<SpriteRenderer>();
+                rs.sprite = ColumnArt.Ring(size, (int)(h2 >> 8));
+                rs.sortingOrder = SortingOrders.FloorDetail;
+                rs.color = Convergence.Art.Biomes.Biome.GroundTint;   // paving, as dark as the ground (round dress1)
+            }
+
+            // Fire in the bowl: its own frames over the column, and a light round its foot.
+            if (fire)
+            {
+                var fl = new GameObject("flame");
+                fl.transform.SetParent(visual.transform, false);
+                fl.transform.localPosition = new Vector3(0f, ColumnArt.FlameBase(size, cracked), 0f);
+                _flame = fl.AddComponent<SpriteRenderer>();
+                _flameSize = size;
+                _flamePhase = (h2 >> 4) % ColumnArt.FlameFrames;
+                _flame.sprite = ColumnArt.Flame(size)[0];
+                Convergence.Art.Lighting.Glow.Attach(gameObject, Tuning.Hazards.ColumnFireLight, Tuning.Hazards.ColumnFireColor,
+                                         Tuning.Hazards.ColumnFireIntensity, Tuning.Hazards.ColumnFireFlicker).Soft = true;
+            }
+        }
+
+        [SerializeField] SpriteRenderer _flame;
+        [SerializeField] ColumnSize _flameSize;
+        [SerializeField] uint _flamePhase;
+
+        /// <summary>The bowl's flame follows the column: its frame by the clock, one order over the
+        /// column, faded with it.</summary>
+        void FlameFollow()
+        {
+            if (_flame == null) return;
+            var frames = ColumnArt.Flame(_flameSize);
+            int f = (int)((Mathf.FloorToInt(Time.time * Tuning.Hazards.ColumnFlameFps) + _flamePhase) % frames.Length);
+            _flame.sprite = frames[f];
+            _flame.sortingOrder = _art.sortingOrder + 1;
+            var c = _flame.color;
+            if (c.a != _alpha) { c.a = _alpha; _flame.color = c; }
         }
 
         static uint Hash(int a, int b, int c, int d)
@@ -304,6 +357,7 @@ namespace Convergence.Hazards
             bool tint = _glass > 0f || _glassShown;
             if (tint) { var g = Color.Lerp(Color.white, GlassTint, _glass); c.r = g.r; c.g = g.g; c.b = g.b; _glassShown = _glass > 0f; }
             if (c.a != _alpha || tint) { c.a = _alpha; _art.color = c; }
+            FlameFollow();
         }
     }
 }

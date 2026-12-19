@@ -159,7 +159,7 @@ namespace Convergence.Enemies
 
         // ---------------------------------------------------------------- the rig
 
-        enum Decor { None, Hump, Chest, Belly, Cloth, Head, Jaw, Bevor, Limb, Blade, Fungus, SaltShelf, Streamer }
+        enum Decor { None, Hump, Chest, Belly, Cloth, Head, Jaw, Bevor, Limb, Blade, Fungus, SaltShelf, Streamer, CaveCrystal, Snow }
 
         static Vector2 Pt(Vector2 p, float a, float l) => TexelRig.Pt(p, a, l);
         static float Rad(float d) => TexelRig.Rad(d);
@@ -236,9 +236,13 @@ namespace Convergence.Enemies
 
             // THE PLACE'S ACCENT, on the hump's back flank (below the spines, which stand at
             // 105-160 degrees) or trailing off its top - placed off the hump, so it rides the pose.
-            if (biome == Art.Biomes.BiomeKind.Forest || biome == Art.Biomes.BiomeKind.SaltFlats)
+            if (biome is Art.Biomes.BiomeKind.Forest or Art.Biomes.BiomeKind.SaltFlats or Art.Biomes.BiomeKind.Caves or Art.Biomes.BiomeKind.SnowyPeaks)
             {
-                var d = biome == Art.Biomes.BiomeKind.Forest ? Decor.Fungus : Decor.SaltShelf;
+                var d = biome switch
+                {
+                    Art.Biomes.BiomeKind.Forest => Decor.Fungus, Art.Biomes.BiomeKind.SaltFlats => Decor.SaltShelf,
+                    Art.Biomes.BiomeKind.Caves => Decor.CaveCrystal, _ => Decor.Snow,
+                };
                 Add(7.5f, Slot.Biome, Ellipse(humpX - humpRx - 1.1f, humpY + 1.2f, 3.1f, 1.45f), decor: d);
                 Add(7.5f, Slot.Biome, Ellipse(humpX - humpRx - 0.4f, humpY - 2.3f, 2.3f, 1.15f), decor: d);
             }
@@ -367,6 +371,12 @@ namespace Convergence.Enemies
                     case Decor.SaltShelf:   // cubes: tops alternating, a pink face, shadow under
                         return hit.Ny > 0.2f ? CreatureWeathering.SaltCubes[(x >> 1) % 2 == 0 ? 3 : 2]
                              : hit.Ny > -0.5f ? CreatureWeathering.SaltCubes[1] : CreatureWeathering.SaltCubes[0];
+                    case Decor.CaveCrystal:   // the caves' crystals: faceted tops glinting, teal faces
+                        return hit.Ny > 0.2f ? CreatureWeathering.CaveCrystals[(x >> 1) % 2 == 0 ? 3 : 2]
+                             : hit.Ny > -0.5f ? CreatureWeathering.CaveCrystals[1] : CreatureWeathering.CaveCrystals[0];
+                    case Decor.Snow:          // the peaks' snow: a bright crust, blue shadow under
+                        return hit.Ny > 0.1f ? CreatureWeathering.SnowClump[3] : hit.Ny > -0.3f ? CreatureWeathering.SnowClump[2]
+                             : hit.Ny > -0.6f ? CreatureWeathering.SnowClump[1] : CreatureWeathering.SnowClump[0];
                     default:                // torn cloth, shaded with the light
                         return CreatureWeathering.Streamer[s];
                 }

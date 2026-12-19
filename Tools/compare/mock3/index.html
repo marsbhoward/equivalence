@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prop kits for the other places</title>
+<meta name="claude:search" content="A pick mock for a pixel-art arena roguelite: candidate set-dressing props for three places (a dark forest, a sky ruin, salt flats), each drawn at the floor's density and shown enlarged and in real game rooms, with a take/later/no card per piece and a submit dock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:#0e0c12;--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 10px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+/* compare */
+.cmp{position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp .after{clip-path:inset(0 0 0 var(--cut,50%))}
+.cmp .line{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:#fff;box-shadow:0 0 6px #000}
+.cmp .tag{position:absolute;top:10px;font:600 13px Inter;color:#fff;background:#000a;padding:3px 8px;border-radius:4px}
+.cmp .tag.l{left:10px}.cmp .tag.r{right:10px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+.ctl input[type=range]{flex:1 1 240px;accent-color:#e8b640;min-height:44px}
+.seg{display:inline-flex;border:1px solid #4a4255;border-radius:6px;overflow:hidden}
+.seg button{font:600 14px Inter;background:transparent;color:inherit;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8b640;color:#14110a}
+main .seg{border-color:var(--line)}
+/* steps */
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.steps button{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.stage figure{margin:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stage figure img{display:block;width:100%;height:auto}
+.note h3{font:600 18px Inter;margin:0 0 6px}
+.note p{margin:0 0 8px;font-size:15px}
+.note .from{font-size:14px;color:var(--mute);border-left:3px solid var(--gold);padding-left:10px}
+/* refs */
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.refs figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.refs img{display:block;width:100%;height:auto}
+.refs figcaption{padding:8px 10px;font-size:14px}
+.finds{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.finds li{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:10px 12px;background:var(--cell)}
+.finds b{display:block}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible,.steps button:focus-visible,.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:8px 0 12px}
+.card{font:inherit;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--cell);color:var(--ink);padding:10px 12px;cursor:pointer;min-height:44px}
+.card b{display:block;font-size:15px}.card span{font-size:13px;color:var(--mute)}
+.card[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sheet{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#30221e}
+.sheet img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.sheet figcaption{padding:6px 10px;font-size:13px;color:#e6dccf;background:#1c1412}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+
+.place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0}
+@media(max-width:760px){.place{grid-template-columns:minmax(0,1fr)}}
+.place figure,.wide{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.place img,.wide img{display:block;width:100%;height:auto}
+.place figcaption,.wide figcaption{padding:6px 10px;font-size:13px;color:var(--mute)}
+.wide{margin:8px 0}
+.q .pic{border-radius:6px;overflow:hidden;background:#222;display:flex;justify-content:center;align-items:end;min-height:140px}
+.q .pic img{display:block;max-width:100%;max-height:220px;height:auto;image-rendering:pixelated}
+.tag2{display:inline-block;font:600 12px Inter;color:var(--gold);margin-left:6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Prop kits for the other places</h1>
+<p>Round one said: a bigger kit, the Tower first, then the same check for each place. The Tower's kit is in the game. These are five candidates each for the forest, the sky ruin and the salt flats, drawn at the floor's density in the Tower kit's style, with a lit centrepiece among them so every place has its own pools of light.</p>
+<p>The room pictures are real floors in the Editor with about half the standing props swapped for candidates. Nothing here is built yet.</p>
+</div></header>
+<main><div class="wrap">
+<section>
+<h2>Since round one was built</h2>
+<ul class="finds">
+<li><b>Fewer pillars in narrow rooms</b>A place's early, narrower floors now stand pillars in proportion to their width; a full room is unchanged.</li>
+<li><b>The south foreground sits lower</b>At the arrival point the doubled shapes filled half the frame; the south row now starts below the lip, so the drop shows. The side rows are as in the mock.</li>
+<li><b>Frame cost</b>Measured in a Tower fight in the Editor: about 1.4 ms of game code a frame; the light field 0.3 ms on average (2.2 ms on its update frames), in line with November. The phone is not measured.</li>
+</ul>
+</section>
+<section>
+<h2>The forest</h2>
+<p class="lede">Today the forest has mushrooms, ferns, moss rocks, leaves and bones, and no lit heart at all: its pools come only from the canopy gaps. Two candidates carry a light: glowing caps (teal, its own light) and a lantern hung on a post.</p>
+<figure class="sheet"><img src="img/sheet_forest.png" alt="The forest: the five candidates side by side, enlarged" width="1040" height="300"><figcaption>Glowing caps · Fallen mossy log · Standing stone · Lantern on a post · Antlered skull</figcaption></figure>
+<figure class="wide"><img src="img/k_forest_all.jpg" alt="The forest: the whole room with the candidates in its groups" loading="lazy" width="1920" height="1080"><figcaption>The whole room, zoomed out. About half the standing props swapped for candidates, in the groups where today's stood.</figcaption></figure>
+<div class="place"><figure><img src="img/k_forest_r.jpg" alt="The forest at the game's camera, one side" loading="lazy" width="1920" height="1080"><figcaption>At the game's camera (4.8)</figcaption></figure>
+<figure><img src="img/k_forest_l.jpg" alt="The forest at the game's camera, the other side" loading="lazy" width="1920" height="1080"><figcaption>At the game's camera, the other side</figcaption></figure></div>
+</section><section>
+<h2>The sky ruin</h2>
+<p class="lede">Today the sky ruin has drums, rubble and feathers, and the Tower's tripod brazier at a lit heart. The drums are most of what stands. Candidates: ruin pieces in its marble, a pennant, a nest, and a cold beacon as its own lit heart.</p>
+<figure class="sheet"><img src="img/sheet_sky.png" alt="The sky ruin: the five candidates side by side, enlarged" width="1040" height="300"><figcaption>Toppled marble head · Fallen capital · Pennant pole · Great nest · Cold beacon</figcaption></figure>
+<figure class="wide"><img src="img/k_sky_all.jpg" alt="The sky ruin: the whole room with the candidates in its groups" loading="lazy" width="1920" height="1080"><figcaption>The whole room, zoomed out. About half the standing props swapped for candidates, in the groups where today's stood.</figcaption></figure>
+<div class="place"><figure><img src="img/k_sky_r.jpg" alt="The sky ruin at the game's camera, one side" loading="lazy" width="1920" height="1080"><figcaption>At the game's camera (4.8)</figcaption></figure>
+<figure><img src="img/k_sky_l.jpg" alt="The sky ruin at the game's camera, the other side" loading="lazy" width="1920" height="1080"><figcaption>At the game's camera, the other side</figcaption></figure></div>
+</section><section>
+<h2>The salt flats</h2>
+<p class="lede">Today the salt flats have crystals, salt cubes, skulls and bones, and no lit heart. Candidates: bone and salt pieces, a crusted urn, prayer poles, and a crystal lamp as its lit heart.</p>
+<figure class="sheet"><img src="img/sheet_salt.png" alt="The salt flats: the five candidates side by side, enlarged" width="1040" height="300"><figcaption>Bleached ribcage · Salt-block cairn · Salt-crusted urn · Prayer poles · Crystal lamp</figcaption></figure>
+<figure class="wide"><img src="img/k_salt_all.jpg" alt="The salt flats: the whole room with the candidates in its groups" loading="lazy" width="1920" height="1080"><figcaption>The whole room, zoomed out. About half the standing props swapped for candidates, in the groups where today's stood.</figcaption></figure>
+<div class="place"><figure><img src="img/k_salt_r.jpg" alt="The salt flats at the game's camera, one side" loading="lazy" width="1920" height="1080"><figcaption>At the game's camera (4.8)</figcaption></figure>
+<figure><img src="img/k_salt_l.jpg" alt="The salt flats at the game's camera, the other side" loading="lazy" width="1920" height="1080"><figcaption>At the game's camera, the other side</figcaption></figure></div>
+</section>
+<section>
+<h2>Picks</h2>
+<p class="lede">One card per piece, then two for the whole.</p>
+<div class="qs" id="qs"></div>
+</section>
+</div></main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+const QS=[{"id": "kit-forest_glowcaps", "t": "Glowing caps (lit)", "place": "The forest", "d": "A cluster of teal mushrooms with bright spots; casts a teal pool. The forest's lit heart.", "img": "forest_glowcaps", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-forest_log", "t": "Fallen mossy log", "place": "The forest", "d": "A log on its side, moss along the top, a cut end showing its rings.", "img": "forest_log", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-forest_menhir", "t": "Standing stone", "place": "The forest", "d": "A mossy standing stone with a carved spiral that glows faintly.", "img": "forest_menhir", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-forest_lantern", "t": "Lantern on a post (lit)", "place": "The forest", "d": "A crooked post with a lit lantern hanging from its arm; a warm pool. Someone's been here.", "img": "forest_lantern", "m": "later", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-forest_deerskull", "t": "Antlered skull", "place": "The forest", "d": "Lies flat on the ground among the leaves and bones.", "img": "forest_deerskull", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-sky_bust", "t": "Toppled marble head", "place": "The sky ruin", "d": "A statue's head on the floor, broken at the neck, eyes closed.", "img": "sky_bust", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-sky_capital", "t": "Fallen capital", "place": "The sky ruin", "d": "A column's top lying on the ground, scrolls at each end and a gold line.", "img": "sky_capital", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-sky_pennant", "t": "Pennant pole", "place": "The sky ruin", "d": "A blue pennant with a gold edge, streaming off a pole on a stone foot.", "img": "sky_pennant", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-sky_nest", "t": "Great nest", "place": "The sky ruin", "d": "A ring of twigs with a pale egg and loose feathers.", "img": "sky_nest", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-sky_beacon", "t": "Cold beacon (lit)", "place": "The sky ruin", "d": "A marble bowl on a stem burning blue-white; a cold pool. Would replace the bronze tripod here.", "img": "sky_beacon", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-salt_ribcage", "t": "Bleached ribcage", "place": "The salt flats", "d": "A great ribcage arching over the floor along its spine.", "img": "salt_ribcage", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-salt_cairn", "t": "Salt-block cairn", "place": "The salt flats", "d": "Pink and white salt blocks stacked, a crystal on top.", "img": "salt_cairn", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-salt_urn", "t": "Salt-crusted urn", "place": "The salt flats", "d": "A clay urn with white salt grown over its shoulders and in drips.", "img": "salt_urn", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-salt_poles", "t": "Prayer poles", "place": "The salt flats", "d": "Two poles with a sagging cord of tattered red and ochre flags.", "img": "salt_poles", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-salt_lamp", "t": "Crystal lamp (lit)", "place": "The salt flats", "d": "A cluster of pink crystals glowing from inside; a pink-white pool.", "img": "salt_lamp", "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "No"]]}, {"id": "kit-skydrums", "t": "Sky ruin: fewer drums", "place": "The sky ruin", "d": "Once its own pieces are in, the drums drop from most of what stands to one kind among several.", "img": null, "m": "take", "o": [["take", "Take"], ["later", "Later"], ["no", "Keep as is"]]}, {"id": "kit-overall", "t": "The kits overall", "place": "All", "d": "Right direction for each place before they are built?", "img": null, "m": "yes", "o": [["yes", "On track"], ["close", "Close, see note"], ["no", "Not yet"]]}];
+const QUESTIONS=QS.map(q=>({id:q.id,title:q.place+": "+q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("qs").innerHTML=QS.map(q=>`<article class="q"><h4>${esc(q.t)}<span class="tag2">${esc(q.place)}</span></h4>${q.img?`<div class="pic"><img src="img/close_${q.img}.png" alt="${esc(q.t)}, enlarged" loading="lazy"></div>`:""}<p>${esc(q.d)}</p><div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`).join("");
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="kits1",ROUND_NAME="Prop kits for the other places (kits1)";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+prog();
+addEventListener("claude:export",e=>e.detail.setRows("#qs",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

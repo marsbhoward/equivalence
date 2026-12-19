@@ -15,7 +15,7 @@ namespace Convergence.Art.Biomes
     /// arena flashes with somebody else's fight.
     ///
     /// A picture only, built with the far layers (Ground.Build) and seeded from the floor's
-    /// scenery - never UnityEngine.Random. Caves and Peaks have no pool yet (out of the rotation).
+    /// scenery - never UnityEngine.Random. Caves and Peaks: the user's picks, round places2 (2026-12-19).
     /// </summary>
     public static class FarSights
     {
@@ -66,6 +66,22 @@ namespace Convergence.Art.Biomes
                 new Sight("buried crown", Rarity.Rare, Crown),
                 new Sight("brine geyser", Rarity.Rare, Geyser),
                 new Sight("pilgrim caravan", Rarity.VeryRare, Caravan),
+            },
+            BiomeKind.Caves => new[]
+            {
+                new Sight("underground falls", Rarity.Common, Falls),
+                new Sight("giant geode", Rarity.Common, GiantGeode),
+                new Sight("rope bridge", Rarity.Rare, RopeBridge),
+                new Sight("buried face", Rarity.Rare, BuriedFace),
+                new Sight("lantern boat", Rarity.VeryRare, LanternBoat),
+            },
+            BiomeKind.SnowyPeaks => new[]
+            {
+                new Sight("monastery", Rarity.Common, Monastery),
+                new Sight("frozen falls", Rarity.Common, FrozenFalls),
+                new Sight("bridge between peaks", Rarity.Rare, PeakBridge),
+                new Sight("skull in the ice", Rarity.Rare, IceSkull),
+                new Sight("frozen hand", Rarity.VeryRare, FrozenHand),
             },
             _ => System.Array.Empty<Sight>(),
         };
@@ -122,6 +138,7 @@ namespace Convergence.Art.Biomes
             // The water places' pieces stand in the water, on its plane; the others far off.
             bool onWater = place is BiomeKind.Forest or BiomeKind.SaltFlats;
             float depth = onWater ? 1f : Tuning.FarSights.Depth;
+            bool aboveHaze = place == BiomeKind.SnowyPeaks;
             var root = new GameObject("farsights").transform;
             root.SetParent(parent, false);
             foreach (var (sight, side, u, v) in roll)
@@ -143,7 +160,14 @@ namespace Convergence.Art.Biomes
                 go.transform.position = at;
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = pic.Make(owned, new Vector2(0.5f, 0f));
-                sr.sortingOrder = onWater ? Tuning.Ground.Order + 2 : Tuning.Ground.VoidOrder + 4;
+                // The peaks' edge lies under a pale haze (Biome.EdgeShade, drawn by the LightField over
+                // everything past the lip) that washed their pieces out: they stand just over it,
+                // under the foreground's firs, in a far blue-grey of their own (the user's pick,
+                // round places2).
+                sr.sortingOrder = aboveHaze ? SortingOrders.StatusOverlay - 9 : onWater ? Tuning.Ground.Order + 2 : Tuning.Ground.VoidOrder + 4;
+                // Over the haze, so kept off the room by the ground's own picture (Ground's mask):
+                // nothing lies over a body.
+                if (aboveHaze) sr.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
                 var p = go.AddComponent<Parallax>();
                 p.Depth = depth;
                 p.Anchor = at;
@@ -151,7 +175,12 @@ namespace Convergence.Art.Biomes
                 if (parts.Count > 0)
                 {
                     var motion = go.AddComponent<FarSightMotion>();
-                    foreach (var part in parts) motion.Add(part.Build(go.transform, owned, sr.sortingOrder + 1));
+                    foreach (var part in parts)
+                    {
+                        var anim = part.Build(go.transform, owned, aboveHaze ? sr.sortingOrder : sr.sortingOrder + 1);
+                        if (aboveHaze && anim.Sr != null) anim.Sr.maskInteraction = SpriteMaskInteraction.VisibleOutsideMask;
+                        motion.Add(anim);
+                    }
                 }
                 Debug.Log($"[FarSights] {sight.Name} ({sight.Rarity}) {(side == 0 ? "west" : side == 1 ? "east" : "south")}");
             }
@@ -172,6 +201,12 @@ namespace Convergence.Art.Biomes
             {
                 BiomeKind.SkyRuin => new Pal(new Color(0.48f, 0.56f, 0.68f), new Color(0.60f, 0.67f, 0.78f), new Color(1f, 0.95f, 0.78f), new Color(0.62f, 0.74f, 0.86f)),
                 BiomeKind.Forest => new Pal(new Color(0.26f, 0.29f, 0.24f), new Color(0.38f, 0.42f, 0.34f), new Color(0.88f, 0.96f, 0.56f), new Color(0.05f, 0.09f, 0.08f)),
+                // The caves' pieces stand in the dark below, lifted well above the abyss's rock to
+                // read through the edge's dark, as the Tower's are; their light the crystals' teal.
+                BiomeKind.Caves => new Pal(new Color(0.22f, 0.21f, 0.28f), new Color(0.33f, 0.31f, 0.42f), new Color(0.45f, 0.95f, 0.86f), new Color(0.04f, 0.04f, 0.05f)),
+                // The peaks' stand among the far ranges over the snowy valley: blue-grey rock, snow -
+                // drawn over the haze, so hazed here by hand, lighter than the room's rock.
+                BiomeKind.SnowyPeaks => new Pal(new Color(0.33f, 0.39f, 0.52f), new Color(0.86f, 0.89f, 0.95f), new Color(1f, 0.82f, 0.5f), new Color(0.78f, 0.82f, 0.90f)),
                 BiomeKind.SaltFlats => new Pal(new Color(0.70f, 0.62f, 0.66f), new Color(0.88f, 0.84f, 0.84f), new Color(1f, 0.86f, 0.64f), new Color(0.32f, 0.47f, 0.52f)),
                 // The edge's dark lies over the void (Biome.EdgeDark), so the tower's pieces are
                 // drawn well above the shaft's own stone to read through it, as its windows are.
@@ -270,7 +305,7 @@ namespace Convergence.Art.Biomes
                 {
                     var go = new GameObject("part");
                     go.transform.SetParent(owner, false);
-                    go.transform.localPosition = At * Tuning.FarSights.Scale / Ppu;
+                    go.transform.localPosition = (Vector3)(At * Tuning.FarSights.Scale / Ppu) + new Vector3(0f, 0f, -0.01f);
                     sr = go.AddComponent<SpriteRenderer>();
                     sr.sprite = Pic.Make(owned, new Vector2(0.5f, 0f));
                     sr.sortingOrder = order;
@@ -510,6 +545,161 @@ namespace Convergence.Art.Biomes
                 }, new Vector2(-40, 14), Move.March, 80f, 0f, 2.5f, k * 9f));
             }
             Reflect(p, c, 60, 6);
+        }
+
+        // ------------------------------------------------------------------ the caves (round places2 candidates)
+
+        /// <summary>A rough rock mass rising from the bottom: a column of rows, its edge wandering.</summary>
+        static void Mass(Pic p, Color c, float x, float w, float h, int seed, float taper = 0.4f)
+        {
+            for (int i = 0; i < h; i++)
+            {
+                float f = i / h, ww = w * (1f - f * taper) + Mathf.Sin(i * 0.7f + seed) * 1.2f + Mathf.Sin(i * 0.23f + seed * 2) * 1.6f;
+                p.Rect(x - ww / 2f + Mathf.Sin(i * 0.11f + seed) * 1.5f, i, ww, 1, c);
+            }
+        }
+
+        static void Falls(Pic p, Pal c, List<Part> parts)
+        {
+            Mass(p, c.Sil, -14, 16, 78, 1, 0.2f);
+            p.Rect(-8, 74, 10, 3, c.Sil);                                        // the lip it pours from
+            Mass(p, c.Sil, 16, 14, 40, 3, 0.3f);
+            p.Ell(4, 6, 14, 4, c.Sil2);                                          // the pool's spray
+            // The water: pale streaks falling, flickering as they fall.
+            parts.Add(PartOf(10, 72, q =>
+            {
+                for (int k = 0; k < 4; k++) for (int y = (k * 5) % 7; y < 70; y += 7) q.Rect(-3 + k * 2, y, 1, 4, new Color(c.Lit.r, c.Lit.g, c.Lit.b, 0.55f));
+            }, new Vector2(2f, 4f), Move.Pulse, 0.45f, 0.9f, 3f, 0f));
+        }
+
+        static void GiantGeode(Pic p, Pal c, List<Part> parts)
+        {
+            Mass(p, c.Sil, 0, 46, 30, 5, 0.5f);
+            p.Ell(0, 34, 19, 15, c.Sil);
+            p.Ell(0, 34, 13, 10, c.Void);                                        // the hollow
+            parts.Add(PartOf(30, 24, q =>
+            {
+                // Crystal points round the hollow's rim, pointing in.
+                for (int k = 0; k < 12; k++)
+                {
+                    float a = k / 12f * Mathf.PI * 2f, x0 = Mathf.Cos(a) * 12f, y0 = 11 + Mathf.Sin(a) * 9f;
+                    q.Line(x0, y0, x0 * 0.55f, 11 + (y0 - 11) * 0.55f, c.Lit);
+                }
+                q.Ell(0, 11, 2, 2, Color.white);
+            }, new Vector2(0f, 23f), Move.Pulse, 0.5f, 1f, 0.9f, 0f));
+        }
+
+        static void RopeBridge(Pic p, Pal c, List<Part> parts)
+        {
+            Mass(p, c.Sil, -26, 12, 62, 7, 0.25f);
+            Mass(p, c.Sil, 26, 12, 56, 9, 0.25f);
+            for (int i = -21; i <= 21; i++)
+            {
+                float y = 60 - (1f - (i / 21f) * (i / 21f)) * 9f - (i + 21) * 0.12f;
+                p.Rect(i, y, 1, 1, c.Sil2);                                     // the deck
+                p.Rect(i, y + 4, 1, 1, c.Sil);                                  // the hand rope
+                if ((i + 21) % 4 == 0) p.Rect(i, y, 1, 4, c.Sil);               // the hangers
+            }
+            parts.Add(PartOf(6, 8, q => { q.Rect(0, 0, 1, 3, c.Sil); q.Rect(-1, 3, 3, 3, new Color(c.Lit.r, c.Lit.g, c.Lit.b, 0.3f)); q.Rect(0, 4, 1, 1, c.Lit); },
+                             new Vector2(4f, 52f), Move.Sway, 1f, 0f, 0.9f, 0f));
+        }
+
+        static void BuriedFace(Pic p, Pal c, List<Part> parts)
+        {
+            Mass(p, c.Sil, 0, 56, 70, 11, 0.3f);
+            // The face pressed out of the wall: brow, nose, closed lips, a crack down one cheek.
+            p.Ell(0, 40, 15, 19, c.Sil2);
+            p.Rect(-12, 47, 24, 2, c.Sil); p.Rect(-2, 32, 4, 13, c.Sil); p.Rect(-5, 27, 10, 1, c.Sil);
+            p.Line(9, 52, 6, 30, c.Void);
+            parts.Add(PartOf(24, 4, q => { q.Rect(-8, 0, 4, 2, c.Lit); q.Rect(4, 0, 4, 2, c.Lit); }, new Vector2(0f, 42f), Move.Pulse, 0.15f, 0.85f, 0.6f, 0f));
+        }
+
+        static void LanternBoat(Pic p, Pal c, List<Part> parts)
+        {
+            // Black water, the far shore a line; a boat with a lantern drifting across.
+            p.Rect(-46, 10, 92, 1, c.Sil2);
+            Mass(p, c.Sil, -38, 14, 24, 13, 0.6f);
+            Mass(p, c.Sil, 40, 12, 30, 15, 0.6f);
+            parts.Add(PartOf(16, 16, q =>
+            {
+                q.Rect(-6, 0, 12, 2, c.Sil); q.Rect(-5, -1, 10, 1, c.Sil); q.Rect(-2, 2, 2, 4, c.Sil);   // hull, rower
+                q.Rect(5, 2, 1, 8, c.Sil); q.Rect(4, 7, 4, 4, new Color(c.Lit.r, c.Lit.g, c.Lit.b, 0.3f)); q.Rect(5, 8, 2, 2, c.Lit);
+            }, new Vector2(-40f, 10f), Move.March, 80f, 0f, 1.2f, 0f));
+        }
+
+        // ------------------------------------------------------------------ the peaks (round places2 candidates)
+
+        /// <summary>A peak rising from the bottom, snow from its shoulder up.</summary>
+        static void Peak(Pic p, Pal c, float x, float w, float h, float snowFrom, int seed)
+        {
+            for (int i = 0; i < h; i++)
+            {
+                float f = i / h, ww = w * (1f - f) + Mathf.Sin(i * 0.5f + seed) * 0.8f;
+                float lean = Mathf.Sin(i * 0.07f + seed) * 2f;
+                p.Rect(x - ww / 2f + lean, i, ww, 1, f > snowFrom ? c.Sil2 : c.Sil);
+                if (f > snowFrom - 0.12f && f <= snowFrom && (i + seed) % 3 == 0) p.Rect(x - ww / 2f + lean, i, ww * 0.45f, 1, c.Sil2);   // snow in the gullies
+            }
+        }
+
+        static void Monastery(Pic p, Pal c, List<Part> parts)
+        {
+            Peak(p, c, 0, 34, 70, 0.7f, 2);
+            // On the crag's shoulder: walls, a tower with a pointed roof, snow on every roof.
+            p.Rect(-12, 54, 18, 9, c.Sil); p.Rect(-13, 63, 20, 2, c.Sil2);
+            p.Rect(2, 54, 7, 20, c.Sil);
+            for (int i = 0; i < 6; i++) p.Rect(5.5f - (6 - i) * 0.8f, 74 + i, (6 - i) * 1.6f, 1, i < 2 ? c.Sil : c.Sil2);
+            parts.Add(PartOf(20, 6, q => { q.Rect(-6, 0, 2, 2, c.Lit); q.Rect(-1, 0, 2, 2, c.Lit); q.Rect(5, 9, 1, 2, c.Lit); }, new Vector2(-3f, 57f), Move.Pulse, 0.5f, 1f, 0.7f, 0f));
+        }
+
+        static void FrozenFalls(Pic p, Pal c, List<Part> parts)
+        {
+            Peak(p, c, -18, 30, 74, 0.6f, 4);
+            Peak(p, c, 18, 30, 66, 0.6f, 6);
+            // The falls between, frozen: hanging icicles in pale columns, longer in the middle.
+            for (int k = -6; k <= 6; k++)
+            {
+                float len = 46 - Mathf.Abs(k) * 4 + Mathf.Sin(k * 1.7f) * 4;
+                p.Rect(k * 1.5f - 0.5f, 60 - len, 1.4f, len, k % 2 == 0 ? c.Sil2 : Color.Lerp(c.Sil2, c.Sil, 0.35f));
+            }
+            p.Ell(0, 12, 12, 3, c.Sil2);
+        }
+
+        static void PeakBridge(Pic p, Pal c, List<Part> parts)
+        {
+            Peak(p, c, -26, 26, 80, 0.58f, 8);
+            Peak(p, c, 26, 24, 72, 0.58f, 9);
+            // A stone arch between them, snow along its back.
+            for (float a = 0f; a <= Mathf.PI; a += 0.04f) p.Rect(Mathf.Cos(a) * 18f - 1, 54 + Mathf.Sin(a) * 8f - 3, 3, 3, c.Sil);
+            for (int i = -18; i <= 18; i++) p.Rect(i, 62 + (1f - (i / 18f) * (i / 18f)) * 0f, 1, 1, c.Sil2);
+            parts.Add(PartOf(8, 10, q => { q.Rect(0, 0, 1, 7, c.Sil); q.Rect(1, 4, 4, 3, new Color(0.75f, 0.2f, 0.2f)); }, new Vector2(-18f, 63f), Move.Sway, 0.6f, 0f, 2.2f, 0f));
+        }
+
+        static void IceSkull(Pic p, Pal c, List<Part> parts)
+        {
+            // A glacier's front, a great skull seen through the ice.
+            for (int i = 0; i < 46; i++) { float ww = 64 - i * 0.4f + Mathf.Sin(i * 0.6f) * 1.5f; p.Rect(-ww / 2f, i, ww, 1, Color.Lerp(c.Sil2, c.Sil, 0.28f)); }
+            p.Rect(-26, 46, 52, 2, c.Sil2);
+            var bone = Color.Lerp(c.Sil, c.Sil2, 0.15f);
+            p.Ell(0, 26, 12, 11, bone); p.Rect(-7, 12, 14, 7, bone);
+            p.Rect(-7, 24, 5, 5, Color.Lerp(c.Sil2, c.Sil, 0.28f)); p.Rect(2, 24, 5, 5, Color.Lerp(c.Sil2, c.Sil, 0.28f));
+            for (int k = 0; k < 5; k++) p.Rect(-6 + k * 3, 12, 1, 3, Color.Lerp(c.Sil2, c.Sil, 0.28f));
+            for (int k = 0; k < 9; k++) p.Rect(-24 + k * 6, 44 - (k % 3) * 2, 1, 5 + (k % 3) * 2, c.Sil2);   // streaks in the ice
+        }
+
+        static void FrozenHand(Pic p, Pal c, List<Part> parts)
+        {
+            p.Ell(0, 6, 30, 6, c.Sil2);                                           // the drift it reaches out of
+            // A forearm and an open hand, four fingers and a thumb, snow on the knuckles.
+            for (int i = 0; i < 30; i++) p.Rect(-5 + i * 0.12f, 6 + i, 10 - i * 0.05f, 1, c.Sil);
+            p.Rect(-6, 36, 13, 9, c.Sil);
+            int[] len = { 12, 15, 14, 10 };
+            for (int k = 0; k < 4; k++)
+            {
+                p.Rect(-6 + k * 3.4f, 45, 2.6f, len[k], c.Sil);
+                p.Rect(-6 + k * 3.4f, 45 + len[k] - 1, 2.6f, 1, c.Sil2);
+            }
+            for (int i = 0; i < 9; i++) p.Rect(-6 - i * 0.9f, 40 + i * 0.6f, 3, 1, c.Sil);   // the thumb
+            p.Rect(-6, 44, 13, 1, c.Sil2);
         }
     }
 

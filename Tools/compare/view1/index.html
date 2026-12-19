@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The opening, the camera and the scenery</title>
+<meta name="claude:search" content="A pick sheet for an arena roguelite after playing Hades II: a ladder that opens the game's systems over the first runs, the arena camera captured at four distances side by side, and the scenery of four places with levers to make rooms denser. Each choice has buttons, a note and a submit button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:light-dark(#1b1722,#0b090d);--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:26px 16px 20px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4.4vw,46px)/1.05 Cinzel,serif;margin:0 0 10px}
+header p{margin:0 0 8px;max-width:78ch;color:#cfc7da}
+.scroll{display:flex;gap:18px;overflow-x:auto;margin-top:12px}
+.scroll a{color:#e8d9a8;font-weight:600;text-decoration:none;white-space:nowrap}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:26px}
+section:first-child{border-top:0;margin-top:0}
+h2{font:700 26px/1.15 Cinzel,serif;margin:0 0 8px}
+h3{font:600 17px Inter;margin:18px 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+/* ladder */
+.ladder{display:grid;gap:8px;margin:10px 0 6px}
+.step{display:grid;grid-template-columns:minmax(0,12em) minmax(0,1fr);gap:12px;border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:10px 12px;background:var(--cell)}
+.step b{display:block}
+.step .when{font-size:13px;color:var(--mute)}
+.step ul{margin:0;padding-left:18px;font-size:15px}
+.step .off{color:var(--mute)}
+@media(max-width:640px){.step{grid-template-columns:minmax(0,1fr)}}
+.hades{border-left:3px solid var(--gold);padding:4px 12px;max-width:86ch;margin:8px 0 12px}
+.hades li{margin:3px 0}
+/* pictures */
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:12px}
+figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+figure img{display:block;width:100%;height:auto}
+figcaption{padding:8px 12px;font-size:14px}
+figcaption b{font-size:15px}
+.px{font-size:13px;color:var(--mute)}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer;text-align:left}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+table{border-collapse:collapse;font-size:14px;margin:8px 0}
+th,td{border-bottom:1px solid var(--line);padding:6px 10px;text-align:left}
+th{font-weight:600}
+.ok{color:#2b7a4b;font-weight:600}.no{color:var(--red);font-weight:600}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:var(--red);color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>The opening, the camera and the scenery</h1>
+<p>Three things after Hades II: open the game's systems over the first runs, pull the camera back, and fill the rooms. The pictures are captured from the game (floors 12 to 15, frozen mid-fight, touch buttons hidden).</p>
+<p>My recommendation in one line: the ladder below, the camera at 4.8, and a first in-engine pass on clustered props, ground shapes, tall edges and calmer floors.</p>
+<nav class="scroll"><a href="#opening">The opening</a><a href="#camera">The camera</a><a href="#scenery">The scenery</a></nav>
+</div></header>
+<main class="wrap">
+
+<section id="opening">
+<h2>The opening: systems over the first runs</h2>
+<p class="lede">Today a first run meets everything at once: the deal every floor with its stacks, circle and combinations; three kinds of Rift; puzzle floors; spires; platform rounds; and, with the Alchemy on, a metal before the door. The first ten playtests all died on floors 2 to 4.</p>
+<div class="hades"><b>What Hades and Hades II do</b>
+<ul>
+<li>The first run is short and meant to end. Boons come from the first room, but little else.</li>
+<li>Each return home opens something, introduced in the house: the Mirror (or the Arcana) after a first death, then other weapons, keepsakes and the rest as the runs go on.</li>
+<li>Hades II pays for much of it with what the runs gather (the Cauldron's incantations), so the player picks some of the order.</li>
+<li>The hardest dial, the Pact or the Oath, opens only after the first full clear.</li>
+</ul></div>
+<p class="lede">What we take: the deal stays from early on (it's our boon), but in a plain form; everything else opens step by step, mostly on runs ended, so a struggling player still moves forward. A step is announced on the run-end screen and by the hub fixture that holds it lighting up, never by a new character.</p>
+<div class="ladder" id="ladder"></div>
+<p class="lede">Characters and accounts that have already played past the ladder start fully open. Before building: the Assay checks a first run's survival with plain deals only (Assay.ShowcaseClimb), since the opening ramp was tuned with the full deal.</p>
+<div class="qs" id="q-opening"></div>
+</section>
+
+<section id="camera">
+<h2>The camera: four distances</h2>
+<p class="lede">The same frozen moment at four view heights (the camera's half-height in world units). 3.6 is today; Tuning explains that the 4.8 the game was once tuned at never reached a 1080p screen. Farther out shows more of the room and the pack, and makes the character smaller.</p>
+<div class="shots" id="shots-cam"></div>
+<h3>What lands on whole screen pixels at 1080p</h3>
+<p class="lede">Pixel art stays crisp only where a texel covers a whole number of screen pixels. Since the 4/3 rig scale, the player, creatures and effects are drawn at 28.125 texels a unit, weapons at 56.25 and fine detail at 112.5; floors at 37.5, interior walls at 75. Worked out by arithmetic, not yet checked by eye.</p>
+<div style="overflow-x:auto"><table>
+<thead><tr><th>Half-height</th><th>Floors</th><th>Figures and effects</th><th>Weapons</th><th>Fine detail</th><th>Interior walls</th></tr></thead>
+<tbody>
+<tr><td>3.6 (today)</td><td class="ok">4</td><td class="no">5.33</td><td class="no">2.67</td><td class="no">1.33</td><td class="ok">2</td></tr>
+<tr><td>4.2</td><td class="no">3.43</td><td class="no">4.57</td><td class="no">2.29</td><td class="no">1.14</td><td class="no">1.71</td></tr>
+<tr><td>4.8</td><td class="ok">3</td><td class="ok">4</td><td class="ok">2</td><td class="ok">1</td><td class="no">1.5</td></tr>
+<tr><td>6.0</td><td class="no">2.4</td><td class="no">3.2</td><td class="no">1.6</td><td class="no">0.8</td><td class="no">1.2</td></tr>
+</tbody></table></div>
+<p class="lede">So 4.8 is the one distance where everything that moves lands on whole pixels at 1080p (and at 4K). At 1440p today's view is already snapped to 3.2, and 4.8 there keeps floors and walls whole. The interior walls would be redrawn at 37.5 to join them. The snap rule in PixelPerfectZoom would be re-keyed to the figures' density.</p>
+<div class="qs" id="q-camera"></div>
+</section>
+
+<section id="scenery">
+<h2>The scenery: thin rooms</h2>
+<p class="lede">The four places today, at 4.8. Set against Hades II, the rooms are a wide, even field of tiles with props sprinkled evenly (8 to 13 flat pieces and 3 to 6 standing ones a floor), little height at the edges, and light that is mostly one level. Hades II builds a room in clusters: dense corners and edges, big shapes on the ground, tall pieces framing the field, pools of coloured light, and a clear middle to fight in.</p>
+<div class="shots" id="shots-scene"></div>
+<p class="lede">The rules stay: nothing lies over the player; floors stay mid-value and low-contrast so tells read; a creature's tell colours stay reserved; props have no colliders unless a room says so. Every lever below asks Biome.Current.</p>
+<div class="qs" id="q-scenery"></div>
+<p class="lede">Next round: the levers you take, prototyped in the engine on the Tower and the Forest at the distance you pick, captured the same way.</p>
+</section>
+</main>
+
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+const LADDER=[
+ {n:"Run 1",w:"the first descent",on:["All the fighting: basics, weapon arts, the timing bar, guard, parry, lock-on, the Blast release, the phial","Reward rings every second floor","The deal from floor 3, plain: a benefit and a burden, no circle, Rubedo or combinations","Waves, the floor-10 mini-boss, its Blue Rift"],off:"Not yet: puzzles, spires, platform rounds, Collapsing and Red Rifts, the Alchemy, the stake"},
+ {n:"After run 1",w:"any ending",on:["The mastery table lights: the board opens with the run's XP","The Forge's box tab, the stake at the door"],off:""},
+ {n:"Run 2",w:"",on:["The full deal: stacks, the circle and Albedos, combinations","Puzzle floors and Collapsing Rifts"],off:""},
+ {n:"First mini-boss kill",w:"floor 10, any run",on:["The Alchemy: the metal offer at the door from the next run"],off:""},
+ {n:"Run 3",w:"",on:["Red Rifts, spires, platform rounds, Concords and socket curses: the game as it is today"],off:""},
+ {n:"First floor-50 clear",w:"",on:["Degrees of fire, if taken on the comparison sheet (Hades' Pact after the first escape)"],off:""}];
+const CAM=[["3_6","3.6, today","The character is about 17% of the screen's height."],["4_2","4.2","About 14.5%."],["4_8","4.8","About 12.5%. My pick."],["6_0","6.0","About 10%; nearly the whole room's height."]];
+const SCENE=[["tower_4_8","Tower"],["forest_4_8","Drowned Forest"],["sky_4_8","Sky Ruin"],["salt_4_8","Salt Flats"]];
+const Q={
+ opening:[
+  {id:"op-ladder",t:"The ladder as drawn",d:"Six steps; everything open by run 3 except the Alchemy (a mini-boss kill) and the degrees (a floor-50 clear).",o:[["take","Take"],["change","Change (say how)"]],m:"take"},
+  {id:"op-deal",t:"The deal on run 1",d:"The exchange is our boon, so it stays early.",o:[["plain3","Plain, from floor 3"],["full1","Full, from floor 1, as today"],["none","None until run 2"]],m:"plain3"},
+  {id:"op-gate",t:"What opens a step",d:"Hades opens most things on a return home, whatever happened.",o:[["runs","Runs ended, with the Alchemy and the degrees on milestones"],["miles","Milestones only (floors reached, bosses killed)"]],m:"runs"},
+  {id:"op-who",t:"Per account or per character",d:"Characters are NFTs; a second character on an account has already learned the game. A bought one arriving on a new account brings its own board and gear either way.",o:[["account","Per account"],["character","Per character"]],m:"account"},
+  {id:"op-alchemy",t:"When the Alchemy opens",d:"",o:[["boss","After the first mini-boss kill"],["run3","At run 3"],["f25","After the first floor-25 clear"]],m:"boss"},
+  {id:"op-tell",t:"How a step is announced",d:"No new character, to keep the story sparse.",o:[["both","A line on the run-end screen, and the fixture lights in the hub"],["callout","A callout in the hub only"]],m:"both"}],
+ camera:[
+  {id:"cam-size",t:"The arena's distance",d:"Each choice matches a picture above.",o:[["3.6","3.6, today"],["4.2","4.2"],["4.8","4.8"],["6.0","6.0"]],m:"4.8"},
+  {id:"cam-phone",t:"On a phone",d:"Phones are framed 1.2 times closer than the desktop.",o:[["ratio","Keep the ratio: 4.0 on a phone"],["keep","Keep phones at today's 3.0"]],m:"ratio"},
+  {id:"cam-hud",t:"The HUD with it",d:"The wheel and the seal fill the bottom third at 1080p; Hades II keeps its HUD small and in the corners.",o:[["take","Shrink the HUD with the pull-back"],["later","Later"],["no","No"]],m:"later"}],
+ scenery:[
+  {id:"sc-clusters",t:"Props in clusters",d:"About three times as many, gathered into small scenes along the walls, round columns and in corners, with the middle of the floor kept clear.",o:[["take","Take"],["later","Later"],["no","No"]],m:"take"},
+  {id:"sc-ground",t:"The ground in big shapes",d:"Paths, worn patches, rugs and mosaics, moss and rubble fields that break up the tiling.",o:[["take","Take"],["later","Later"],["no","No"]],m:"take"},
+  {id:"sc-edges",t:"Height at the edges",d:"Tall pieces along the north wall and the lips: statues, trees, banners, shelving, broken arches.",o:[["take","Take"],["later","Later"],["no","No"]],m:"take"},
+  {id:"sc-floor",t:"Calmer floor patterns",d:"The herringbone and brick read as one loud field; lower their contrast so the props carry the detail.",o:[["take","Take"],["later","Later"],["no","No"]],m:"take"},
+  {id:"sc-light",t:"Pools of light",d:"Braziers, candles, windows and glowing plants throwing coloured pools, darker between them. Built on Glow.",o:[["take","Take"],["later","Later"],["no","No"]],m:"later"},
+  {id:"sc-air",t:"Air",d:"More motes, leaves, embers and spray drifting in each place, beyond today's background life.",o:[["take","Take"],["later","Later"],["no","No"]],m:"later"}]};
+const QUESTIONS=Object.values(Q).flat().map(q=>({id:q.id,title:q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("ladder").innerHTML=LADDER.map(s=>`<div class="step"><div><b>${esc(s.n)}</b>${s.w?`<span class="when">${esc(s.w)}</span>`:""}</div><ul>${s.on.map(x=>`<li>${esc(x)}</li>`).join("")}${s.off?`<li class="off">${esc(s.off)}</li>`:""}</ul></div>`).join("");
+$("shots-cam").innerHTML=CAM.map(c=>`<figure><img src="img/forest_${c[0]}.jpg" alt="The forest floor at camera half-height ${esc(c[1])}" loading="lazy" width="1280" height="720"><figcaption><b>${esc(c[1])}</b> <span class="px">${esc(c[2])}</span></figcaption></figure>`).join("");
+$("shots-scene").innerHTML=SCENE.map(c=>`<figure><img src="img/${c[0]}.jpg" alt="The ${esc(c[1])} today at half-height 4.8" loading="lazy" width="1280" height="720"><figcaption><b>${esc(c[1])}</b></figcaption></figure>`).join("");
+const card=q=>`<article class="q"><h4>${esc(q.t)}</h4>${q.d?`<p>${esc(q.d)}</p>`:""}<div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`;
+for(const k of Object.keys(Q))$("q-"+k).innerHTML=Q[k].map(card).join("");
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="opening1",ROUND_NAME="Opening, camera and scenery sheet 1";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+prog();
+addEventListener("claude:export",e=>e.detail.setRows("#opening",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

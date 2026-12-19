@@ -24,7 +24,7 @@ namespace Convergence.Hazards
         public const int SpireGrooveTexels = 6;
         public static float SpireGrooveWidth => SpireGrooveTexels / Ppu;
 
-        static readonly Sprite[] _spires = new Sprite[4];
+        static readonly Sprite[] _spires = new Sprite[8];   // by BiomeKind (six places, room to append)
         static Sprite _spireCore;
 
         static readonly Color Gilt = new(0.78f, 0.62f, 0.26f), GiltLit = new(0.95f, 0.82f, 0.42f), GiltDark = new(0.50f, 0.37f, 0.14f);
@@ -34,6 +34,25 @@ namespace Convergence.Hazards
                            new Color(0.29f, 0.30f, 0.25f), new Color(0.35f, 0.36f, 0.30f) },
             Top = new(0.33f, 0.34f, 0.28f), TopLight = new(0.40f, 0.41f, 0.34f),
             Seam = new(0.16f, 0.17f, 0.14f), Rim = new(0.45f, 0.46f, 0.38f),
+        };
+
+        /// <summary>The caves' great crystal: teal faces, violet strata.</summary>
+        static readonly Pal CaveCrystalPal = new()
+        {
+            Ramp = new[] { new Color(0.10f, 0.22f, 0.26f), new Color(0.16f, 0.38f, 0.42f), new Color(0.26f, 0.58f, 0.60f),
+                           new Color(0.40f, 0.80f, 0.78f), new Color(0.62f, 0.96f, 0.90f) },
+            Top = new(0.70f, 0.98f, 0.94f), TopLight = new(0.86f, 1f, 0.98f),
+            Seam = new(0.12f, 0.30f, 0.34f), Rim = new(0.92f, 1f, 1f),
+        };
+        static readonly Color CaveStrata = new(0.56f, 0.42f, 0.80f);
+
+        /// <summary>The peaks' obelisk: dark granite, snow on every step and on its point.</summary>
+        static readonly Pal GranitePal = new()
+        {
+            Ramp = new[] { new Color(0.16f, 0.17f, 0.22f), new Color(0.22f, 0.24f, 0.30f), new Color(0.30f, 0.32f, 0.39f),
+                           new Color(0.39f, 0.41f, 0.49f), new Color(0.48f, 0.50f, 0.58f) },
+            Top = new(0.86f, 0.90f, 0.97f), TopLight = new(0.96f, 0.98f, 1f),
+            Seam = new(0.13f, 0.14f, 0.18f), Rim = new(0.75f, 0.88f, 1f),
         };
 
         public static Sprite SpireStone(BiomeKind place)
@@ -91,7 +110,9 @@ namespace Convergence.Hazards
                 switch (place)
                 {
                     case BiomeKind.Forest: Menhir(hb, H, rng); break;
-                    case BiomeKind.SaltFlats: SaltCrystal(hb, H, rng); break;
+                    case BiomeKind.SaltFlats: SaltCrystal(hb, H, rng, Salt, new Color(0.86f, 0.74f, 0.74f)); break;
+                    case BiomeKind.Caves: SaltCrystal(hb, H, rng, CaveCrystalPal, CaveStrata); break;
+                    case BiomeKind.SnowyPeaks: Obelisk(hb, H, false, rng, GranitePal); break;
                     default: Obelisk(hb, H, place == BiomeKind.SkyRuin, rng); break;
                 }
 
@@ -106,9 +127,9 @@ namespace Convergence.Hazards
 
             // ---- the four stones ----
 
-            void Obelisk(float hb, int H, bool sky, System.Random rng)
+            void Obelisk(float hb, int H, bool sky, System.Random rng, Pal? own = null)
             {
-                var pal = sky ? Marble : Stone;
+                var pal = own ?? (sky ? Marble : Stone);
                 // Plinth: two steps, each a block with its top seen.
                 Block(-hb - 9, hb + 9, 0, 7, pal, 3);
                 Block(-hb - 4, hb + 4, 7, 13, pal, 3);
@@ -197,10 +218,8 @@ namespace Convergence.Hazards
                 }
             }
 
-            void SaltCrystal(float hb, int H, System.Random rng)
+            void SaltCrystal(float hb, int H, System.Random rng, in Pal pal, Color blush)
             {
-                var pal = Salt;
-                var blush = new Color(0.86f, 0.74f, 0.74f);
                 int tipH = Mathf.RoundToInt(hb * 1.5f);
                 for (int y = 0; y < H + tipH; y++)
                 {
@@ -283,6 +302,8 @@ namespace Convergence.Hazards
                 BiomeKind.SkyRuin => Gilt,
                 BiomeKind.SaltFlats => new Color(0.75f, 0.68f, 0.70f),
                 BiomeKind.Forest => new Color(0.38f, 0.39f, 0.32f),
+                BiomeKind.Caves => new Color(0.30f, 0.66f, 0.66f),
+                BiomeKind.SnowyPeaks => new Color(0.52f, 0.56f, 0.66f),
                 _ => new Color(0.36f, 0.30f, 0.22f),
             };
         }

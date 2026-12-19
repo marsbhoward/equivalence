@@ -84,6 +84,32 @@ namespace Convergence.Hazards
 
         public FloorPit ScaleDamage(float scale) { DamageScale = Mathf.Max(0f, scale); return this; }
 
+        // ---- waking with the wave (Hazards.Waking; the user's pick, round dress1) ----
+
+        [SerializeField] bool _asleep;
+        [SerializeField] float _wokeAt = -1f;
+
+        /// <summary>Asleep: laid but harmless (a cold fire, sunk spikes) until the wave wakes it.</summary>
+        public bool Asleep => _asleep;
+
+        /// <summary>Only a pit that is a DANGER sleeps - fire and spikes. Sand and water are ground.</summary>
+        public virtual bool CanSleep => false;
+
+        public void Sleep() { if (CanSleep) _asleep = true; }
+
+        public void Wake()
+        {
+            if (!_asleep) return;
+            _asleep = false;
+            _wokeAt = Time.time;
+            OnWake();
+        }
+
+        protected virtual void OnWake() { }
+
+        /// <summary>0 asleep, rising to 1 over Tuning.Waking.RiseSeconds once woken (1 for a pit that never slept).</summary>
+        protected float Awake01 => _asleep ? 0f : _wokeAt < 0f ? 1f : Mathf.Clamp01((Time.time - _wokeAt) / Tuning.Waking.RiseSeconds);
+
         protected void Init(PitShape shape, Transform player)
         {
             _shape = shape;

@@ -1346,7 +1346,7 @@ namespace Convergence.Enemies
             {
                 perSecond = Tuning.Steering.FireEnemyHpPerSecond * fire.Burn;
             }
-            else if (pit is SpikePit)
+            else if (pit is SpikePit spike && !spike.Asleep)
             {
                 element = ElementType.Earth;
                 float moved = _pitTracking && dt > 0f ? Vector2.Distance(pos, _pitLastPos) / dt : 0f;

@@ -98,14 +98,17 @@ namespace Convergence.Hazards
                 // that's how the list was left.
                 Shuffle(grid);
 
-                int mediumCount = Mathf.Min(Tuning.Hazards.MaxMediumColumns, 1 + floor / 3);
+                // A narrower room (a place's early floors - RoomShape.Grown) stands fewer: the counts
+                // scale with the share of the room's width that is standing ground.
+                float width = OpenWidthShare();
+                int mediumCount = Scaled(Mathf.Min(Tuning.Hazards.MaxMediumColumns, 1 + floor / 3), width);
                 for (int i = 0; i < mediumCount && grid.Count > 0; i++)
                 {
                     var pos = PopLast(grid);
                     columns.Add(Column.Spawn(pos, ColumnSize.Medium, RollCracked(), parent));
                 }
 
-                int smallCount = Mathf.Min(Tuning.Hazards.MaxSmallColumns, 2 + floor / 2);
+                int smallCount = Scaled(Mathf.Min(Tuning.Hazards.MaxSmallColumns, 2 + floor / 2), width);
                 for (int i = 0; i < smallCount && grid.Count > 0; i++)
                 {
                     var pos = PopLast(grid);
@@ -330,6 +333,23 @@ namespace Convergence.Hazards
         }
 
         static bool RollCracked() => Random.value < Tuning.Hazards.ColumnCrackedChance;
+
+        /// <summary>The share of the room's width with standing ground across it (any of three rows) -
+        /// 1 for the full room, ~0.75 for a place's first, narrowest floor.</summary>
+        static float OpenWidthShare()
+        {
+            var inner = Arena.Inner;
+            int all = 0, open = 0;
+            for (float x = -inner.x + 0.25f; x < inner.x; x += 0.5f)
+            {
+                all++;
+                if (Arena.OnFloor(new Vector2(x, -3f), 0.3f) || Arena.OnFloor(new Vector2(x, 0f), 0.3f) || Arena.OnFloor(new Vector2(x, 3f), 0.3f)) open++;
+            }
+            return all > 0 ? open / (float)all : 1f;
+        }
+
+        static int Scaled(int count, float share)
+            => share >= 0.97f ? count : Mathf.Max(1, Mathf.RoundToInt(count * share));
 
         /// <summary>
         /// Every lattice point a column is allowed to occupy this floor, centered on the arena's

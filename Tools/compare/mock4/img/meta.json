@@ -1,0 +1,118 @@
+{
+ "caves_geode": {
+  "px": 16,
+  "py": 8,
+  "w": 33,
+  "h": 28,
+  "place": "caves",
+  "flat": false,
+  "light": [
+   2.8,
+   [
+    0.45,
+    0.95,
+    0.86
+   ],
+   0.85
+  ],
+  "label": "Split geode (lit)"
+ },
+ "caves_stalagmites": {
+  "px": 14,
+  "py": 6,
+  "w": 28,
+  "h": 41,
+  "place": "caves",
+  "flat": false,
+  "light": null,
+  "label": "Stalagmites"
+ },
+ "caves_minecart": {
+  "px": 20,
+  "py": 9,
+  "w": 41,
+  "h": 32,
+  "place": "caves",
+  "flat": false,
+  "light": null,
+  "label": "Ore cart on a rail"
+ },
+ "caves_oreheap": {
+  "px": 15,
+  "py": 7,
+  "w": 31,
+  "h": 27,
+  "place": "caves",
+  "flat": true,
+  "light": null,
+  "label": "Ore heap and a pick"
+ },
+ "caves_rimpool": {
+  "px": 14,
+  "py": 7,
+  "w": 29,
+  "h": 18,
+  "place": "caves",
+  "flat": true,
+  "light": null,
+  "label": "Rimstone pool with pearls"
+ },
+ "peaks_campfire": {
+  "px": 13,
+  "py": 6,
+  "w": 27,
+  "h": 23,
+  "place": "peaks",
+  "flat": false,
+  "light": [
+   2.8,
+   [
+    1.0,
+    0.66,
+    0.32
+   ],
+   0.9
+  ],
+  "label": "Campfire in the snow (lit)"
+ },
+ "peaks_boulder": {
+  "px": 16,
+  "py": 8,
+  "w": 33,
+  "h": 26,
+  "place": "peaks",
+  "flat": false,
+  "light": null,
+  "label": "Boulder under snow"
+ },
+ "peaks_fir": {
+  "px": 11,
+  "py": 5,
+  "w": 23,
+  "h": 45,
+  "place": "peaks",
+  "flat": false,
+  "light": null,
+  "label": "Laden fir sapling"
+ },
+ "peaks_iceaxe": {
+  "px": 13,
+  "py": 6,
+  "w": 31,
+  "h": 22,
+  "place": "peaks",
+  "flat": true,
+  "light": null,
+  "label": "Ice axe and rope"
+ },
+ "peaks_iceshards": {
+  "px": 13,
+  "py": 6,
+  "w": 27,
+  "h": 32,
+  "place": "peaks",
+  "flat": false,
+  "light": null,
+  "label": "Ice shards"
+ }
+}

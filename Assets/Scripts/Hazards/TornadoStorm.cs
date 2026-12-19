@@ -78,6 +78,8 @@ namespace Convergence.Hazards
             // Not before the wave has arrived; checked again shortly rather than rolling a new wait.
             Enemies.EnemyRegistry.Prune();
             if (Enemies.EnemyRegistry.All.Count == 0) { _nextForm = 0.5f; return; }
+            // Nor while the room is still calm (Hazards.Waking): the weather wakes with the first stage.
+            if (Waking.Calm) { _nextForm = 0.5f; return; }
 
             Prune();
             int forming = 0;

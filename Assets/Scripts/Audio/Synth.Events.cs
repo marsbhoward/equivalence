@@ -395,6 +395,84 @@ namespace Convergence.Audio
             }
         }
 
+        /// <summary>The caves' far-off sounds: 0 a drop and its echo, 1 stones falling somewhere deep, 2 a crystal humming.</summary>
+        public static float[] DistantCaves(int kind, int seed)
+        {
+            var n = new Noise(seed);
+            switch (kind)
+            {
+                case 0:
+                {
+                    var s = Buffer(1.4f);
+                    float f = n.Range(800f, 1500f);
+                    Ring(s, new[] { f, f * 1.5f }, new[] { 0.5f, 0.2f }, 0.001f, 0.3f);
+                    Ring(s, new[] { f, f * 1.5f }, new[] { 0.2f, 0.07f }, 0.001f, 0.4f, 0.25f);
+                    Ring(s, new[] { f, f * 1.5f }, new[] { 0.08f, 0.03f }, 0.001f, 0.5f, 0.5f);
+                    return Normalise(s);
+                }
+                case 1:
+                {
+                    var s = Buffer(1.6f);
+                    for (int c = 0; c < 4; c++)
+                    {
+                        float at = n.Range(0f, 0.7f);
+                        Thump(s, n.Range(160f, 240f), n.Range(60f, 90f), 0.04f, 0.25f, n.Range(0.3f, 0.7f), at);
+                        Hiss(s, seed + c, 1, 700, 300, 1f, 0.005f, 0.2f, 0.25f, at);
+                    }
+                    return Normalise(s);
+                }
+                default:
+                {
+                    var s = Buffer(2.4f);
+                    float f = n.Range(330f, 440f);
+                    Ring(s, new[] { f, f * 2.01f, f * 3.03f }, new[] { 0.4f, 0.16f, 0.07f }, 0.5f, 1.6f);
+                    return Normalise(s);
+                }
+            }
+        }
+
+        /// <summary>The peaks' far-off sounds: 0 snow sliding a long way off, 1 a raven's call, 2 ice cracking.</summary>
+        public static float[] DistantPeaks(int kind, int seed)
+        {
+            var n = new Noise(seed);
+            switch (kind)
+            {
+                case 0:
+                {
+                    var s = Buffer(2.6f);
+                    Hiss(s, seed, 0, 220, 90, 0.7f, 0.8f, 1.6f, 1f);
+                    Thump(s, 70f, 40f, 0.3f, 1.4f, 0.35f, 0.2f);
+                    return Normalise(s);
+                }
+                case 1:
+                {
+                    var s = Buffer(1.0f);
+                    for (int c = 0; c < 2; c++)
+                    {
+                        float at = c * n.Range(0.28f, 0.38f), f0 = n.Range(520f, 680f), ph = 0f;
+                        var hiss = new Svf();
+                        for (int i = (int)(at * Rate); i < s.Length; i++)
+                        {
+                            float t = i / (float)Rate - at;
+                            if (t > 0.24f) break;
+                            ph += 2f * Mathf.PI * f0 * (1f - 0.25f * t / 0.24f) / Rate;
+                            hiss.Run(n.Next(), f0 * 2f, 2f);
+                            float saw = 2f * (ph / (2f * Mathf.PI) - Mathf.Floor(ph / (2f * Mathf.PI))) - 1f;
+                            s[i] += (saw * 0.35f + hiss.Band * 0.5f) * Env(t, 0.02f, 0.2f);
+                        }
+                    }
+                    return Normalise(s, 0.8f);
+                }
+                default:
+                {
+                    var s = Buffer(1.2f);
+                    for (int c = 0; c < 3; c++) Hiss(s, seed + c, 2, n.Range(3000, 5000), 2500, 3f, 0.001f, 0.06f, n.Range(0.5f, 1f), c * n.Range(0.05f, 0.18f));
+                    Ring(s, new[] { n.Range(1800f, 2400f) }, new[] { 0.15f }, 0.001f, 0.4f);
+                    return Normalise(s);
+                }
+            }
+        }
+
         /// <summary>The salt's far-off sounds: 0 the crust cracking, 1 crystals chiming, 2 a whistle of wind.</summary>
         public static float[] DistantSalt(int kind, int seed)
         {
@@ -453,8 +531,12 @@ namespace Convergence.Audio
         /// The ARRIVAL sting, as the screen opens on a floor (by place - Art.Biomes.BiomeKind's
         /// order, then the Nigredo's, which plays over the place's): 0 a door's thud behind you in
         /// the Tower, 1 birds scattering in the forest, 2 a gust over the sky ruin, 3 a rising ring
-        /// on the salt, 4 a low boom near the top.
+        /// on the salt, 4 a drop echoing in the caves, 5 a whistling gust on the peaks, and
+        /// <see cref="ArriveNigredoIndex"/> a low boom near the top.
         /// </summary>
+        /// <summary>The Nigredo's sting, past the places' (which follow BiomeKind).</summary>
+        public const int ArriveNigredoIndex = 9;
+
         public static float[] Arrive(int place, int seed)
         {
             var n = new Noise(seed);
@@ -503,7 +585,27 @@ namespace Convergence.Audio
                     }
                     return Normalise(s, 0.7f);
                 }
-                case 4:   // the Nigredo: a low boom and the furnace answering
+                case 4:   // the caves: a drop falling into still water, its echo coming back twice, a low hum rising
+                {
+                    var s = Buffer(1.8f);
+                    Drone(s, new[] { 55f, 82.4f }, new[] { 0.18f, 0.09f }, 0.4f);
+                    for (int i = 0; i < s.Length; i++) s[i] *= Env(i / (float)Rate, 0.5f, 1.2f);
+                    float f = n.Range(1000f, 1300f);
+                    Bloop(s, 0.05f, f * 0.5f, 0.6f);
+                    Ring(s, new[] { f, f * 1.5f }, new[] { 0.5f, 0.2f }, 0.001f, 0.35f, 0.05f);
+                    Ring(s, new[] { f, f * 1.5f }, new[] { 0.22f, 0.08f }, 0.001f, 0.45f, 0.32f);
+                    Ring(s, new[] { f, f * 1.5f }, new[] { 0.09f, 0.03f }, 0.001f, 0.55f, 0.6f);
+                    return Normalise(s);
+                }
+                case 5:   // the peaks: a cold gust whistling over the ridge, snow hissing after it
+                {
+                    var s = Buffer(1.6f);
+                    Hiss(s, seed, 1, 700, 1600, 5f, 0.35f, 0.9f, 0.9f);
+                    Hiss(s, seed + 1, 2, 3000, 5200, 1.2f, 0.5f, 0.8f, 0.35f, 0.15f);
+                    Hiss(s, seed + 2, 0, 260, 120, 0.7f, 0.25f, 0.9f, 0.4f);
+                    return Normalise(s);
+                }
+                case ArriveNigredoIndex:   // the Nigredo: a low boom and the furnace answering
                 {
                     var s = Buffer(2f);
                     Thump(s, 70f, 28f, 0.3f, 1.2f, 1f);

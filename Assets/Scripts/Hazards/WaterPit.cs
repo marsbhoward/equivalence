@@ -74,13 +74,14 @@ namespace Convergence.Hazards
             return pit;
         }
 
-        static Color WaterDeep => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) ? new(0.10f, 0.36f, 0.40f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? new(0.30f, 0.46f, 0.68f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.05f, 0.12f, 0.09f) : new(0.08f, 0.19f, 0.31f);   // the forest's own (Art.Biomes)
-        static Color WaterShallow => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) ? new(0.30f, 0.62f, 0.62f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? new(0.52f, 0.68f, 0.86f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.16f, 0.30f, 0.20f) : new(0.24f, 0.48f, 0.64f);   // the forest's own (Art.Biomes)
-        static Color WaterLight => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) ? new(0.95f, 0.97f, 0.97f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? new(0.92f, 0.96f, 1f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.70f, 0.85f, 0.70f) : new(0.84f, 0.95f, 1f);   // the forest's own (Art.Biomes)
+        // Each place's own (tower, forest, sky, salt, caves, peaks): the caves' dark pool lit teal by its crystals, the peaks' ice-cold blue.
+        static Color WaterDeep => Art.Biomes.Biome.By<Color>(new(0.08f, 0.19f, 0.31f), new(0.05f, 0.12f, 0.09f), new(0.30f, 0.46f, 0.68f), new(0.10f, 0.36f, 0.40f), new(0.02f, 0.09f, 0.11f), new(0.14f, 0.30f, 0.50f));
+        static Color WaterShallow => Art.Biomes.Biome.By<Color>(new(0.24f, 0.48f, 0.64f), new(0.16f, 0.30f, 0.20f), new(0.52f, 0.68f, 0.86f), new(0.30f, 0.62f, 0.62f), new(0.07f, 0.30f, 0.32f), new(0.42f, 0.64f, 0.86f));
+        static Color WaterLight => Art.Biomes.Biome.By<Color>(new(0.84f, 0.95f, 1f), new(0.70f, 0.85f, 0.70f), new(0.92f, 0.96f, 1f), new(0.95f, 0.97f, 0.97f), new(0.52f, 0.98f, 0.90f), new(0.94f, 0.98f, 1f));
         /// <summary>WADING water's tint over the floor: lighter and cooler than the place's ground
         /// and than its lake, so it reads as shallow water standing ON the floor - never as the
         /// lake's dark (a chasm). The forest's moss is dark green, so its wading water is pale.</summary>
-        static Color WadeTint => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) ? new(0.42f, 0.74f, 0.80f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? new(0.56f, 0.74f, 0.96f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.40f, 0.62f, 0.56f) : new(0.34f, 0.60f, 0.76f);
+        static Color WadeTint => Art.Biomes.Biome.By<Color>(new(0.34f, 0.60f, 0.76f), new(0.40f, 0.62f, 0.56f), new(0.56f, 0.74f, 0.96f), new(0.42f, 0.74f, 0.80f), new(0.20f, 0.52f, 0.54f), new(0.58f, 0.76f, 0.96f));
         /// <summary>The waterline: a pale line just inside the edge, where shallow water meets the stone.</summary>
         static Color Waterline => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.70f, 0.84f, 0.72f, 0.75f) : new(0.86f, 0.95f, 1f, 0.75f);
         static Color RippleColor => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.65f, 0.80f, 0.66f) : new(0.78f, 0.92f, 1f);   // the forest's own (Art.Biomes)

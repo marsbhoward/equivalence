@@ -23,7 +23,7 @@ namespace Convergence.Enemies
         /// <summary>The rig slot the rasteriser colours from here, whatever kind the rig is.</summary>
         public const int Slot = 1000;
 
-        public enum Kind { None, Fungus, SaltCubes, Streamer, Moss, Cloud, Weed, Leaf, Ivy, Feather, Crystal }
+        public enum Kind { None, Fungus, SaltCubes, Streamer, Moss, Cloud, Weed, Leaf, Ivy, Feather, Crystal, CaveCrystal, Snow }
 
         public static BiomeKind Biome = BiomeKind.Tower;
         public static int Frame;
@@ -47,7 +47,8 @@ namespace Convergence.Enemies
         /// <summary>Is this one of the accent colours (left alone by the weathering)?</summary>
         public static bool IsAccent(Color c)
         {
-            _all ??= new[] { FungusRamp, SaltRamp, StreamerRamp, MossRamp, CloudRamp, WeedRamp, LeafRamp, IvyRamp, FeatherRamp, CrystalRamp };
+            _all ??= new[] { FungusRamp, SaltRamp, StreamerRamp, MossRamp, CloudRamp, WeedRamp, LeafRamp, IvyRamp, FeatherRamp, CrystalRamp,
+                             CreatureWeathering.CaveCrystals, CreatureWeathering.SnowClump };
             foreach (var ramp in _all)
                 foreach (var k in ramp)
                     if (Mathf.Abs(k.r - c.r) + Mathf.Abs(k.g - c.g) + Mathf.Abs(k.b - c.b) < 0.04f) return true;
@@ -71,6 +72,10 @@ namespace Convergence.Enemies
                 case Kind.Ivy: return IvyRamp[shade];
                 case Kind.Feather: return FeatherRamp[Mathf.Min(3, shade + 1)];
                 case Kind.Crystal: return CrystalRamp[Mathf.Min(3, shade)];
+                case Kind.CaveCrystal:
+                    return hit.Ny > 0.2f ? CreatureWeathering.CaveCrystals[(x >> 1) % 2 == 0 ? 3 : 2] : hit.Ny > -0.5f ? CreatureWeathering.CaveCrystals[1] : CreatureWeathering.CaveCrystals[0];
+                case Kind.Snow:
+                    return hit.Ny > 0.1f ? CreatureWeathering.SnowClump[3] : hit.Ny > -0.3f ? CreatureWeathering.SnowClump[2] : hit.Ny > -0.6f ? CreatureWeathering.SnowClump[1] : CreatureWeathering.SnowClump[0];
             }
             return Color.magenta;
         }
@@ -80,13 +85,17 @@ namespace Convergence.Enemies
         public static bool Forest => Biome == BiomeKind.Forest;
         public static bool Salt => Biome == BiomeKind.SaltFlats;
         public static bool Sky => Biome == BiomeKind.SkyRuin;
+        /// <summary>The places that wear the salt's shelves in their own material: salt cubes, the caves'
+        /// crystals, the peaks' snow (the same anchors, so every kind that has the salt's has theirs).</summary>
+        public static bool Shelved => Salt || Biome == BiomeKind.Caves || Biome == BiomeKind.SnowyPeaks;
 
-        /// <summary>The forest/salt pair: two fungus brackets, or two shelves of salt cubes, at
-        /// <paramref name="a"/> (the larger) and <paramref name="b"/>. Nothing in the other places.</summary>
+        /// <summary>The forest/salt pair: two fungus brackets, or two shelves of salt cubes (crystals in
+        /// the caves, snow on the peaks), at <paramref name="a"/> (the larger) and <paramref name="b"/>.
+        /// Nothing in the Tower or the sky ruin.</summary>
         public static void Shelves(TexelRig.Rig rig, float order, Vector2 a, Vector2 b, float size)
         {
-            if (!Forest && !Salt) return;
-            var k = Forest ? Kind.Fungus : Kind.SaltCubes;
+            if (!Forest && !Shelved) return;
+            var k = Forest ? Kind.Fungus : Salt ? Kind.SaltCubes : Biome == BiomeKind.Caves ? Kind.CaveCrystal : Kind.Snow;
             Add(rig, order, k, TexelRig.Ellipse(a.x, a.y, size, size * 0.47f));
             Add(rig, order, k, TexelRig.Ellipse(b.x, b.y, size * 0.75f, size * 0.37f));
         }

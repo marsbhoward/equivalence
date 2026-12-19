@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rooms after Hades: together, pillars, floors</title>
+<meta name="claude:search" content="Round two of a pixel-art arena roguelite room mock after Hades: every picked lever together on a real Tower floor (camera 4.8, darker ground, clustered props, tall edges, light pools, foreground), a new Tower prop kit, floors broken into regions (round paving rings, a round inlay, a key border, a slab path), and four round pillar designs in the Hades direction, with picks and a submit button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:#0e0c12;--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 10px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+/* compare */
+.cmp{position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp .after{clip-path:inset(0 0 0 var(--cut,50%))}
+.cmp .line{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:#fff;box-shadow:0 0 6px #000}
+.cmp .tag{position:absolute;top:10px;font:600 13px Inter;color:#fff;background:#000a;padding:3px 8px;border-radius:4px}
+.cmp .tag.l{left:10px}.cmp .tag.r{right:10px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+.ctl input[type=range]{flex:1 1 240px;accent-color:#e8b640;min-height:44px}
+.seg{display:inline-flex;border:1px solid #4a4255;border-radius:6px;overflow:hidden}
+.seg button{font:600 14px Inter;background:transparent;color:inherit;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8b640;color:#14110a}
+main .seg{border-color:var(--line)}
+/* steps */
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.steps button{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.stage figure{margin:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stage figure img{display:block;width:100%;height:auto}
+.note h3{font:600 18px Inter;margin:0 0 6px}
+.note p{margin:0 0 8px;font-size:15px}
+.note .from{font-size:14px;color:var(--mute);border-left:3px solid var(--gold);padding-left:10px}
+/* refs */
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.refs figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.refs img{display:block;width:100%;height:auto}
+.refs figcaption{padding:8px 10px;font-size:14px}
+.finds{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.finds li{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:10px 12px;background:var(--cell)}
+.finds b{display:block}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible,.steps button:focus-visible,.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:8px 0 12px}
+.card{font:inherit;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--cell);color:var(--ink);padding:10px 12px;cursor:pointer;min-height:44px}
+.card b{display:block;font-size:15px}.card span{font-size:13px;color:var(--mute)}
+.card[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sheet{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#30221e}
+.sheet img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.sheet figcaption{padding:6px 10px;font-size:13px;color:#e6dccf;background:#1c1412}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Rooms after Hades: together</h1>
+<p>Every lever you took, on one real Tower floor at 4.8, with the new prop kit, floors broken into regions, and the pillar design you pick below. Drag to compare with today.</p>
+<div class="cmp" id="cmp"><img id="cmpA" src="img/d2_2_place.jpg" alt="Today: the same floor at 3.6"><img class="after" id="cmpB" alt="Every pick together"><div class="line"></div><span class="tag l">Today, 3.6</span><span class="tag r" id="cmpTag">Together, 4.8</span></div>
+<div class="ctl"><span class="seg" id="pillTop"></span><input type="range" id="cut" min="0" max="100" value="50" aria-label="Compare today with every pick together"></div>
+</div></header>
+<main class="wrap">
+
+<section style="border-top:0;margin-top:0">
+<h2>Built up, one layer at a time</h2>
+<p class="lede">Same frozen moment, same floor (Tower, floor 13, a new run, so not the floor from round one). Each step keeps the ones before it. Nothing here is built into the game: it's all placed at runtime for the pictures.</p>
+<div class="steps" id="steps"></div>
+<div class="stage"><figure><img id="stepImg" alt=""></figure><div class="note" id="stepNote"></div></div>
+</section>
+
+<section>
+<h2>Pillars: Hades' build, our round drum</h2>
+<p class="lede">What Hades' pillars do: a heavy stepped base that sits in a pool of shadow, a hard line between lit and shadowed sides, a cool rim light on the dark edge, ink strokes in the shadow, a band of ornament, and fire on top so the light in the room has a source. All four keep the round drum and the round footprint, so nothing changes in play: same collider, same see-through rule.</p>
+<div class="cards" id="pills"></div>
+<div class="two"><figure class="sheet"><img id="pillClose" alt=""><figcaption id="pillCap"></figcaption></figure><figure class="sheet"><img id="pillRoom" alt=""><figcaption>In the room, with every lever on.</figcaption></figure></div>
+</section>
+
+<section>
+<h2>Floors: more than one pattern</h2>
+<p class="lede">Hades lays a room in regions: a base field, inlaid panels, borders, a path to the door, rings round its features and worn spots. Ours is one tile repeated wall to wall. Five region pieces, drawn at the floor's 37.5 texels a unit and laid over the brick:</p>
+<figure class="sheet"><img src="img/floor_sheet.jpg" alt="The five floor pieces: three paving rings, the round inlay, a key border, a slab path, two worn patches"><figcaption>Paving rings (small, medium, large) · the round inlay with a sigil · a key border · a slab path · worn patches</figcaption></figure>
+<div class="cmp" id="cmp2"><img src="img/e_2_kit.jpg" alt="One pattern"><img class="after" src="img/e_3_floor.jpg" alt="Regions laid in"><div class="line"></div><span class="tag l">One pattern</span><span class="tag r">Regions</span></div>
+<div class="ctl"><input type="range" id="cut2" min="0" max="100" value="50" aria-label="Compare one floor pattern with regions"></div>
+<ul class="finds" style="margin-top:10px">
+<li><b>Round rings under round pillars</b>Every pillar stands in its own ring of paving with a bronze rim. It sets the pillar into the floor and repeats the round shape that sets ours apart.</li>
+<li><b>The room's round inlay</b>The large pillar here stands at the centre of a round inlay: key band, two courses of flagstones, a gold ring, and a sigil in the middle. If a room has no large pillar, the inlay goes in the biggest open space.</li>
+<li><b>The border and the path</b>A key-pattern band along the foot of the back wall, and a path of big slabs from the north door, so the way out reads before it opens.</li>
+</ul>
+</section>
+
+<section>
+<h2>The Tower kit, a first five</h2>
+<p class="lede">You took the bigger kit. The first pieces for the Tower, at the floor's density: a tall jar and a wide bowl in terracotta with a black band, a tripod brazier (with its own light), and an altar block with candles. They go in the clusters alongside the candles and bones, which are now fewer.</p>
+<figure class="sheet"><img src="img/kit_sheet.jpg" alt="Tall jar, wide bowl, tripod brazier, altar with candles"><figcaption>Tall jar · wide bowl · tripod brazier · altar</figcaption></figure>
+</section>
+
+<section>
+<h2>What it showed</h2>
+<ul class="finds" id="finds"></ul>
+</section>
+
+<section>
+<h2>The Hades references</h2>
+<div class="refs" id="refs"></div>
+</section>
+
+<section>
+<h2>Picks</h2>
+<p class="lede">The pillar design, then the pieces of it and of the floor you might take on their own.</p>
+<div class="qs" id="qs"></div>
+</section>
+</main>
+
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+{
+const PILLS=[
+ {k:"today",t:"Today",s:"Brown drum, soft five-step shading",d:"Today's columns: a fluted drum in the walls' brown, a smooth ramp of five tones, a thin outline.",close:"close_today",room:"e_3_floor"},
+ {k:"restyle",t:"Restyle",s:"Today's shape, Hades' light",d:"Today's shapes, redrawn: darker slate, a hard edge between light and shadow, a cool rim on the shadowed side, ink strokes in the shadow, a shadow cast by the cap, a darker foot.",close:"close_restyle",room:"e_p_restyle"},
+ {k:"tartarus",t:"Tartarus",s:"Slate, gold key band, fire on top",d:"The restyle plus a gold key band under the cap, a gold ring at the neck, a bronze brazier burning on every tall pillar (a light pool round each), a fallen drum beside the broken ones, and cracks that glow like embers.",close:"close_tartarus",room:"e_p_tartarus"},
+ {k:"pedestal",t:"Pedestals",s:"Low in the room, tall at the edges",d:"Hades keeps what stands in the fight low: pedestals about waist high, so nothing hides a body. In the room the pillars become round pedestals with the key band and a brazier; the tall Tartarus pillars stand only at the edges. Broken ones stay as they are.",close:"close_pedestal",room:"e_p_pedestal"},
+ {k:"elysium",t:"Elysium",s:"Pale fluted marble, gold rings",d:"Pale marble with deep flutes and gold rings, the same light and shadow rules. Shown in the Tower for comparison, but this is the Sky Ruin's stone.",close:"close_elysium",room:"e_p_elysium"}];
+const STEPS=[
+ {img:"d2_2_place",t:"Today",d:"Today's camera (3.6) and the floor as built."},
+ {img:"d2_3_camera",t:"Camera 4.8",d:"Your camera pick."},
+ {img:"e_1_levers",t:"Your levers",d:"Darker ground, clusters with a clear middle (fewer candles than round one), tall pieces at the edges, pools of light and a light on the player, the bigger foreground."},
+ {img:"e_2_kit",t:"+ Tower kit",d:"The first five new props in the clusters: jars, bowls, tripod braziers, altars."},
+ {img:"e_3_floor",t:"+ Floor regions",d:"Paving rings under the pillars, the round inlay, the key border, the slab path, worn patches."},
+ {img:"PILL",t:"+ Pillars",d:"The pillar design picked above the slider (or in the pillar section)."},
+ {img:"forest_together",t:"Forest, round one",d:"The forest with all of round one's levers (from the first mock). The kit, floor and pillar work here is the Tower's; the forest's trees stand in for pillars."}];
+const FINDS=[
+ ["Together, the room reads as a place","Darker brick with slate and gold on it, light from braziers, props gathered at the walls: the frame stops being a pattern with things on it. The enemies still stand out, since the ground went darker and their colours didn't."],
+ ["Fire on the pillars gives the light a source","In round one the pools came from nowhere. With a brazier on each tall pillar, every pool has something burning in it: the Hades habit of lighting a room from a few strong sources."],
+ ["Candles are still the loudest props","Even after thinning, the candles are the brightest things on the floor after the fire. Hades lights its rooms with a few big sources, not many small ones. With braziers and jars in the kit, candles could become rare."],
+ ["Pedestals keep the fight clear","Waist-high pedestals hide nobody, so the see-through fade would rarely fire, and the height moves to the tall pillars at the walls, where round one found it was seen least. The catch: a Turret floor's cover is a column today, and cover a pedestal's height may read as less."],
+ ["Worn patches read as holes","Under the darker light the worn patches look like pits, which matters in a game with real pits. They need lighter dirt and rubble at the edge, or should go."],
+ ["The floor pieces are in one stone","I drew the rings, inlay, border and path in slate and laid them on red brick. Mixed materials are what Hades does, but each floor style (red brick, grey herringbone, green tile) would need its own pairing, picked per place."],
+ ["The HUD sits on the room's centre","At this framing the wheel covers part of the inlay. You said no to the HUD lever, so the inlay should keep off the bottom left in placement, or the camera keeps the player a little lower."]];
+const REFS=[["h1_tartarus","Hades, Tartarus: round-cornered pedestals with a key band and green fire, a heavy base, a hard light edge. The floor: grey flags, gold-relief panels, worn dark slabs."],["h1_elysium","Hades, Elysium: paths of tiles through grass, round stone planters, braziers on the walls: the floor is laid in regions."]];
+const TL=[["take","Take"],["later","Later"],["no","No"]];
+const QS=[
+ {id:"pl-look",t:"Pillar design",d:"All keep the round drum.",o:[["pedestal","Pedestals"],["tartarus","Tartarus"],["restyle","Restyle"],["elysium","Elysium"],["today","Keep today"]],m:"pedestal"},
+ {id:"pl-light",t:"The light rules on every pillar",d:"Hard light edge, cool rim, ink strokes, cast shadow, dark foot. The base of all four options.",o:TL,m:"take"},
+ {id:"pl-band",t:"Gold key band and neck ring",d:"",o:TL,m:"take"},
+ {id:"pl-fire",t:"Braziers burning on pillars",d:"Each with a light pool. Tall pillars (or pedestals) only.",o:TL,m:"take"},
+ {id:"pl-fallen",t:"A fallen drum beside a broken pillar",d:"Picture only, like today's rubble.",o:TL,m:"take"},
+ {id:"pl-cracks",t:"Cracks on breakable pillars",d:"",o:[["glow","Glow like embers"],["dark","Stay dark"]],m:"glow"},
+ {id:"pl-places",t:"Each place its own stone",d:"Tower slate, Sky Ruin marble, Salt Flats salt, and so on, all in this style.",o:TL,m:"take"},
+ {id:"fl-rings",t:"Paving rings under pillars",d:"",o:TL,m:"take"},
+ {id:"fl-inlay",t:"The room's round inlay",d:"",o:TL,m:"take"},
+ {id:"fl-border",t:"Key border at the back wall",d:"",o:TL,m:"take"},
+ {id:"fl-path",t:"Slab path to the door",d:"",o:TL,m:"take"},
+ {id:"fl-worn",t:"Worn patches",d:"They read as holes now.",o:TL,m:"later"},
+ {id:"kit-first",t:"The first five Tower props",d:"Jar, bowl, tripod brazier, altar; candles made rarer.",o:TL,m:"take"},
+ {id:"tg-overall",t:"The whole together",d:"Is the direction right before any of it is built?",o:[["yes","On track"],["close","Close, see note"],["no","Not yet"]],m:"yes"}];
+const QUESTIONS=QS.map(q=>({id:q.id,title:q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let pill="pedestal",step=5;
+function pillObj(){return PILLS.find(p=>p.k===pill);}
+function draw(){
+ const p=pillObj();
+ $("pillTop").innerHTML=PILLS.filter(x=>x.k!=="today").map(x=>`<button data-pill="${x.k}" aria-pressed="${x.k===pill}">${esc(x.t)}</button>`).join("");
+ $("cmpB").src=`img/${p.k==="today"?"e_3_floor":p.room}.jpg`;$("cmpTag").textContent="Together, 4.8 · "+p.t;
+ $("pills").innerHTML=PILLS.map(x=>`<button class="card" data-pill="${x.k}" aria-pressed="${x.k===pill}"><b>${esc(x.t)}</b><span>${esc(x.s)}</span></button>`).join("");
+ $("pillClose").src=`img/${p.close}.jpg`;$("pillClose").alt=`${p.t}: close up`;$("pillCap").textContent=p.d;
+ $("pillRoom").src=`img/${p.room}.jpg`;$("pillRoom").alt=`${p.t} in the room`;
+ $("steps").innerHTML=STEPS.map((s,i)=>`<button data-step="${i}" aria-pressed="${i===step}">${i+1}. ${esc(s.t)}</button>`).join("");
+ const s=STEPS[step],img=s.img==="PILL"?p.room:s.img;$("stepImg").src=`img/${img}.jpg`;$("stepImg").alt=s.t;
+ $("stepNote").innerHTML=`<h3>${step+1}. ${esc(s.t)}${s.img==="PILL"?" · "+esc(p.t):""}</h3><p>${esc(s.d)}</p><p class="small">Arrow keys step through.</p>`;
+}
+$("finds").innerHTML=FINDS.map(f=>`<li><b>${esc(f[0])}</b>${esc(f[1])}</li>`).join("");
+$("refs").innerHTML=REFS.map(r=>`<figure><img src="ref/${r[0]}.jpg" alt="${esc(r[1])}" loading="lazy" width="1280" height="720"><figcaption>${esc(r[1])}</figcaption></figure>`).join("");
+$("qs").innerHTML=QS.map(q=>`<article class="q"><h4>${esc(q.t)}</h4>${q.d?`<p>${esc(q.d)}</p>`:""}<div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`).join("");
+$("cut").addEventListener("input",e=>$("cmp").style.setProperty("--cut",e.target.value+"%"));
+$("cut2").addEventListener("input",e=>$("cmp2").style.setProperty("--cut",e.target.value+"%"));
+document.addEventListener("keydown",e=>{if(e.target.closest("textarea,input"))return;if(e.key==="ArrowRight"&&step<STEPS.length-1){step++;draw();}if(e.key==="ArrowLeft"&&step>0){step--;draw();}});
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const p=e.target.closest("[data-pill]");if(p){pill=p.dataset.pill;draw();return;}
+ const s=e.target.closest("[data-step]");if(s){step=+s.dataset.step;draw();return;}
+ const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="dress2",ROUND_NAME="Rooms after Hades mock 2 (together, pillars, floors)";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+draw();prog();
+addEventListener("claude:export",e=>e.detail.setRows("#qs",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

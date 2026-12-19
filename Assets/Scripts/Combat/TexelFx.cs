@@ -243,6 +243,10 @@ namespace Convergence.Combat
                 return new[] { C(196, 168, 120), C(150, 118, 78), C(112, 84, 52), C(78, 60, 36), C(92, 130, 56), C(40, 30, 18) };
             if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats))
                 return new[] { C(255, 255, 255), C(244, 242, 236), C(222, 218, 210), C(190, 184, 178), C(150, 144, 140), C(100, 96, 94) };
+            if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Caves))
+                return new[] { C(120, 236, 220), C(118, 114, 128), C(90, 86, 100), C(66, 62, 76), C(44, 41, 52), C(24, 22, 30) };
+            if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SnowyPeaks))
+                return new[] { C(255, 255, 255), C(226, 234, 248), C(170, 180, 204), C(122, 128, 146), C(82, 88, 106), C(40, 42, 54) };
             if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin))
                 return new[] { C(250, 248, 242), C(226, 222, 212), C(198, 192, 180), C(160, 154, 142), C(118, 112, 104), C(70, 66, 60) };
             return cracked ? new[] { C(232, 220, 196), C(200, 184, 156), C(164, 148, 120), C(124, 110, 88), C(84, 74, 60), C(46, 40, 32) }

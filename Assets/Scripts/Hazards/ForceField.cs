@@ -184,8 +184,9 @@ namespace Convergence.Hazards
             System.Array.Clear(_px, 0, _px.Length);
 
             if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest)) { DrawWeb(col, spine, t); _tex.SetPixels32(_px); _tex.Apply(false); return; }
-            if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin)) { DrawChain(col, spine, t); _tex.SetPixels32(_px); _tex.Apply(false); return; }
-            if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats)) { DrawThreads(col, spine, t); _tex.SetPixels32(_px); _tex.Apply(false); return; }
+            // The caves take the salt's threads (filaments of crystal), the peaks the sky ruin's chain (links of ice).
+            if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) || Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SnowyPeaks)) { DrawChain(col, spine, t); _tex.SetPixels32(_px); _tex.Apply(false); return; }
+            if (Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) || Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Caves)) { DrawThreads(col, spine, t); _tex.SetPixels32(_px); _tex.Apply(false); return; }
 
             if (_edgeOn)
             {

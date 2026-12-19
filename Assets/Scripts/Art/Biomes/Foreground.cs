@@ -30,7 +30,7 @@ namespace Convergence.Art.Biomes
             var fg = go.AddComponent<Foreground>();
             var rng = new System.Random(seed * 23 + 6);
             var inner = Arena.Inner;
-            float south = -inner.y - Tuning.Foreground.SouthOut, side = inner.x + Tuning.Foreground.SideOut;
+            float south = -inner.y - Tuning.Foreground.SouthOut - Tuning.Foreground.SouthDrop, side = inner.x + Tuning.Foreground.SideOut - Tuning.Foreground.Out;
 
             // Along the south: a shape every few units, from corner to corner.
             int n = Mathf.RoundToInt(inner.x * 2f / Tuning.Foreground.Spacing) + 2;
@@ -52,6 +52,7 @@ namespace Convergence.Art.Biomes
             var go = new GameObject("fg");
             go.transform.SetParent(transform, false);
             go.transform.position = at;
+            go.transform.localScale = new Vector3(Tuning.Foreground.Scale, Tuning.Foreground.Scale, 1f);   // round dress1
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = spr;
             sr.sortingOrder = SortingOrders.StatusOverlay - 8;

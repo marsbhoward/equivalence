@@ -167,6 +167,9 @@ namespace Convergence.Hazards
         /// where the cycle is GOING, not just where it is (see <see cref="RouteCost"/>).</summary>
         public float HeatAt(float time)
         {
+            // Asleep it is cold; woken it comes up from half heat on the rise (OnWake), never snapping.
+            float awake = Awake01;
+            if (awake <= 0f) return 0f;
             // A pit built before cadences were rolled has neither - the old even 6s cycle.
             float period = _period > 0f ? _period : 6f;
             float burn = _burnShare > 0f ? _burnShare : 0.5f;
@@ -176,7 +179,21 @@ namespace Convergence.Hazards
             // fast it rises and falls through half heat changes between the two halves.
             float u = Mathf.Repeat((time + _phase) / period, 1f);
             float w = u < burn ? 0.5f * u / burn : 0.5f + 0.5f * (u - burn) / (1f - burn);
-            return 0.5f + 0.5f * Mathf.Sin(w * Mathf.PI * 2f);
+            return (0.5f + 0.5f * Mathf.Sin(w * Mathf.PI * 2f)) * awake;
+        }
+
+        public override bool CanSleep => true;
+
+        /// <summary>Woken: the cycle restarted at its rising half heat, so the flames come up at
+        /// once (a pit woken in its lull would wake unseen), a flare of light and the roar.</summary>
+        protected override void OnWake()
+        {
+            float period = _period > 0f ? _period : 6f;
+            _phase = Mathf.Repeat(-Time.time, period);
+            var b = Shape != null ? Shape.Bounds : new Rect(transform.position, Vector2.one);
+            Convergence.Art.Lighting.Glow.Flash(b.center, Mathf.Max(b.width, b.height) * 0.5f + Tuning.Waking.FlareReach,
+                                                Tuning.Lighting.FireColor, Tuning.Waking.FlareSeconds);
+            Convergence.Audio.Sfx.Play(Convergence.Audio.Sound.Flame, b.center, Tuning.Waking.WakeVolume);
         }
 
         /// <summary>
@@ -280,7 +297,8 @@ namespace Convergence.Hazards
             bool burning = BurnFor(heat) > 0f;
             if (burning && !_wasBurning) Convergence.Audio.Sfx.Play(Convergence.Audio.Sound.Flame, transform.position, 0.45f);
             _wasBurning = burning;
-            if (_glow != null) _glow.Intensity = Mathf.Lerp(Tuning.Lighting.FireEmberIntensity, 1f, Burn);
+            // Asleep it gives no light at all: that, not the ash, is what says "out" rather than "between burns".
+            if (_glow != null) _glow.Intensity = Mathf.Lerp(Tuning.Lighting.FireEmberIntensity, 1f, Burn) * Awake01;
 
             if (!PlayerAlive) return;
             // Reset, same as Turret's beam on LOS loss - and under ash too, so a part-charged tick
@@ -303,6 +321,7 @@ namespace Convergence.Hazards
             // The coals never go fully dark: at the cold end they are a dim red under the ash,
             // which is the entire difference between "this is out" and "this is between burns".
             var bed = Color.Lerp(CoalsCold, CoalsHot, heat);
+            if (Asleep) bed = Color.Lerp(bed, AshTint * 0.5f, 0.6f);   // dead coals, not banked ones
             bed.a = Mathf.Lerp(0.72f, 1f, heat);
             _bed.color = bed;
 

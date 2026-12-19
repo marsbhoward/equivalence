@@ -302,19 +302,34 @@ namespace Convergence.Art.Gear
             if (_strikeAimSet) _strikeAim = a.normalized;
         }
 
+        /// <summary>A reversal's side once chosen (+1 / -1, 0 for none) and the aim it was chosen for.</summary>
+        int _reversalSense;
+        float _reversalWant;
+
         /// <summary>
         /// The signed turn from <paramref name="from"/> to <paramref name="to"/>, degrees: the
         /// short way, except a reversal (over <see cref="TurnThroughFrontFrom"/>) goes whichever
         /// way passes LOWER on the screen - through the face-on view.
+        ///
+        /// The side is chosen once and KEPT until the turn is no longer a reversal (or the aim moves
+        /// on). Chosen afresh every frame, a turn from straight down to straight up never left: each
+        /// step either way made the other side the lower one, so the figure shook about "down" while
+        /// the body walked up (the user's report, 2026-12-18).
         /// </summary>
-        static float TurnDelta(float from, float to)
+        float TurnDelta(float from, float to)
         {
             float d = Mathf.DeltaAngle(from, to);
-            if (Mathf.Abs(d) < TurnThroughFrontFrom) return d;
-            float other = d - 360f * Mathf.Sign(d);
-            float midShort = Mathf.Sin((from + d * 0.5f) * Mathf.Deg2Rad);
-            float midLong = Mathf.Sin((from + other * 0.5f) * Mathf.Deg2Rad);
-            return midShort <= midLong ? d : other;
+            if (Mathf.Abs(d) < TurnThroughFrontFrom) { _reversalSense = 0; return d; }
+            if (_reversalSense != 0 && Mathf.Abs(Mathf.DeltaAngle(_reversalWant, to)) > 45f) _reversalSense = 0;
+            if (_reversalSense == 0)
+            {
+                float other = d - 360f * Mathf.Sign(d);
+                float midShort = Mathf.Sin((from + d * 0.5f) * Mathf.Deg2Rad);
+                float midLong = Mathf.Sin((from + other * 0.5f) * Mathf.Deg2Rad);
+                _reversalSense = (midShort <= midLong ? d : other) >= 0f ? 1 : -1;
+                _reversalWant = to;
+            }
+            return _reversalSense > 0 ? (d >= 0f ? d : d + 360f) : (d <= 0f ? d : d - 360f);
         }
 
         /// <summary>

@@ -264,7 +264,7 @@ namespace Convergence.Enemies
                 var back = Vector2.Lerp(sh, hip, 0.5f) + new Vector2(0f, 3.4f);
                 if (CreatureAccents.Forest)
                     CreatureAccents.Leaves(rig, 2.45f, new[] { back + new Vector2(-1.6f, 0.2f), back + new Vector2(1.2f, 0.5f), back + new Vector2(-3.8f, -0.3f), new Vector2(hip.x + 0.6f, hip.y + 3.2f) }, 1.35f);
-                if (CreatureAccents.Salt) CreatureAccents.Shelves(rig, 2.45f, back + new Vector2(-1.4f, 0.7f), back + new Vector2(1.9f, 0.5f), 2.6f);
+                if (CreatureAccents.Shelved) CreatureAccents.Shelves(rig, 2.45f, back + new Vector2(-1.4f, 0.7f), back + new Vector2(1.9f, 0.5f), 2.6f);
                 if (CreatureAccents.Sky) CreatureAccents.Ribbons(rig, 2.45f, new Vector2(sh.x - 1.5f, sh.y + 3.4f), -1f, 2, 2.3f, 1.35f);
                 CreatureAccents.StoneShards(rig, 2.46f, back + new Vector2(0.4f, 0.6f), 1f);
             }

@@ -33,6 +33,13 @@ namespace Convergence.Art.Biomes
 
         public static bool Is(BiomeKind kind) => Current == kind;
 
+        /// <summary>One value per place, for the current place: a palette in one line that names all six.</summary>
+        public static T By<T>(T tower, T forest, T sky, T salt, T caves, T peaks) => Current switch
+        {
+            BiomeKind.Forest => forest, BiomeKind.SkyRuin => sky, BiomeKind.SaltFlats => salt,
+            BiomeKind.Caves => caves, BiomeKind.SnowyPeaks => peaks, _ => tower,
+        };
+
         /// <summary>The biome for <paramref name="floor"/> of the run with <paramref name="runSeed"/>.
         /// Pure - walks the run's stretches from floor 1, which is cheap.</summary>
         public static BiomeKind For(int runSeed, int floor)
@@ -53,18 +60,56 @@ namespace Convergence.Art.Biomes
             }
         }
 
+        /// <summary>Where <paramref name="floor"/> falls in its place's stretch: its index from 0 and
+        /// the stretch's length. The same walk as <see cref="For"/>, and it spends no dev switch.</summary>
+        public static (int index, int length) StretchOf(int runSeed, int floor)
+        {
+            var rng = new System.Random(unchecked(runSeed * 7121 + 977));
+            int at = 1 + rng.Next(Tuning.Biomes.FirstStretchMin, Tuning.Biomes.FirstStretchMax + 1);
+            if (floor < at) return (floor - 1, at - 1);
+            var kind = BiomeKind.Tower;
+            int kinds = Mathf.Min(Tuning.Biomes.InRotation, System.Enum.GetValues(typeof(BiomeKind)).Length);
+            while (true)
+            {
+                kind = (BiomeKind)(((int)kind + 1 + rng.Next(kinds - 1)) % kinds);
+                int len = rng.Next(Tuning.Biomes.StretchMin, Tuning.Biomes.StretchMax + 1);
+                if (floor < at + len) return (floor - at, len);
+                at += len;
+            }
+        }
+
         // ------------------------------------------------------------------ the profile
 
         /// <summary>The darkness where no light reaches, for this biome at this depth.</summary>
         public static float Darkness(int depth, bool boss)
         {
             float d = Tuning.Lighting.DarknessFor(depth, boss);
+            d = Mathf.Min(Tuning.Lighting.PoolDarkMax, d + Tuning.Lighting.PoolDarker);   // pools of light (round dress1)
             if (Current == BiomeKind.Forest) d += Tuning.Biomes.ForestDarker;
             if (Current == BiomeKind.SkyRuin) d *= Tuning.Biomes.SkyDarkness;   // open to the sky
             if (Current == BiomeKind.SaltFlats) d *= Tuning.Biomes.SaltDarkness; // white crust, glaring
             if (Current == BiomeKind.Caves) d += Tuning.Biomes.CavesDarker;      // lit by its crystals
             if (Current == BiomeKind.SnowyPeaks) d *= Tuning.Biomes.PeaksDarkness;
             return Mathf.Clamp01(d);
+        }
+
+        /// <summary>The ground's value multiply (Tuning.Ground.Value*, round dress1): the floor a step
+        /// darker than its tile, so what stands on it separates.</summary>
+        public static Color GroundTint
+        {
+            get
+            {
+                float v = Current switch
+                {
+                    BiomeKind.Forest => Tuning.Ground.ValueForest,
+                    BiomeKind.SkyRuin => Tuning.Ground.ValueSky,
+                    BiomeKind.SaltFlats => Tuning.Ground.ValueSalt,
+                    BiomeKind.Caves => Tuning.Ground.ValueCaves,
+                    BiomeKind.SnowyPeaks => Tuning.Ground.ValuePeaks,
+                    _ => Tuning.Ground.ValueTower,
+                };
+                return new Color(v, v, v, 1f);
+            }
         }
 
         public static Color Shade => Current switch
@@ -77,12 +122,14 @@ namespace Convergence.Art.Biomes
             _ => Tuning.Lighting.ShadeColor,
         };
 
-        /// <summary>The room tone: the forest has its own; the tower's follows the depth.</summary>
+        /// <summary>The room tone: each place outside the tower has its own; the tower's follows the depth.</summary>
         public static Audio.Bed Bed(int floor) => Current switch
         {
             BiomeKind.Forest => Audio.Bed.Forest,
             BiomeKind.SkyRuin => Audio.Bed.Sky,
             BiomeKind.SaltFlats => Audio.Bed.Salt,
+            BiomeKind.Caves => Audio.Bed.Caves,
+            BiomeKind.SnowyPeaks => Audio.Bed.Peaks,
             _ => Audio.Ambience.ForFloor(floor),
         };
 

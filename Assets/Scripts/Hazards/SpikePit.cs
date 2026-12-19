@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using Convergence.Combat;
 using Convergence.Core;
@@ -32,7 +33,43 @@ namespace Convergence.Hazards
         public override PitKind Kind => PitKind.Spike;
 
         /// <summary>Spikes are always up.</summary>
-        public override bool HurtsNow => true;
+        public override bool HurtsNow => !Asleep;
+
+        public override bool CanSleep => true;
+
+        // The jacks sink while it sleeps and rise when it wakes (Hazards.Waking). Found by name,
+        // so a reload just finds them again; their sizes are read once, before any sinking.
+        List<Transform> _jacks;
+        List<Vector3> _jackScale;
+        float _shown = -1f;
+
+        void Update()
+        {
+            if (_jacks == null)
+            {
+                _jacks = new List<Transform>(); _jackScale = new List<Vector3>();
+                foreach (Transform t in transform)
+                    if (t.name == "jack" || t.name == "jack.shadow") { _jacks.Add(t); _jackScale.Add(t.localScale); }
+            }
+            float k = Awake01;
+            if (Mathf.Approximately(k, _shown)) return;
+            _shown = k;
+            // Up with a little overshoot, the way a sprung trap comes up.
+            float s = k >= 1f ? 1f : Mathf.Sin(k * Mathf.PI * 0.5f) * (1f + 0.25f * Mathf.Sin(k * Mathf.PI));
+            for (int i = 0; i < _jacks.Count; i++)
+            {
+                if (_jacks[i] == null) continue;
+                _jacks[i].gameObject.SetActive(k > 0f);
+                _jacks[i].localScale = _jackScale[i] * s;
+            }
+        }
+
+        protected override void OnWake()
+        {
+            var b = Shape != null ? Shape.Bounds.center : (Vector2)transform.position;
+            Convergence.Audio.Sfx.Play(Convergence.Audio.Sound.Spikes, b, Tuning.Waking.WakeVolume);
+            Combat.TexelFx.Rubble(b, Combat.TexelFx.RubbleOf(false), 0.25f, 6, 0.5f);
+        }
 
         // Serialized for the reason FloorPit's own note gives. Losing these to a reload would be
         // mild rather than silent - tracking simply restarts, costing one free frame - but "mild"
@@ -42,7 +79,7 @@ namespace Convergence.Hazards
         [SerializeField] Vector2 _lastPos;
         [SerializeField] bool _tracking;
 
-        public override float RouteCost => Tuning.Steering.SpikeRouteCost;
+        public override float RouteCost => Asleep ? 0f : Tuning.Steering.SpikeRouteCost;
 
         public static SpikePit Spawn(Rect rect, Transform player, Transform parent)
             => Spawn(PitShape.FromRect(rect), player, parent);
@@ -57,8 +94,9 @@ namespace Convergence.Hazards
             return pit;
         }
 
-        static Color PitFloor => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) ? new(0.62f, 0.55f, 0.58f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? new(0.44f, 0.42f, 0.39f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.10f, 0.08f, 0.06f) : new(0.20f, 0.19f, 0.21f);   // the forest's own (Art.Biomes)
-        static Color JackSteel => Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SaltFlats) ? new(0.97f, 0.88f, 0.90f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.SkyRuin) ? new(0.82f, 0.79f, 0.72f) : Art.Biomes.Biome.Is(Art.Biomes.BiomeKind.Forest) ? new(0.36f, 0.20f, 0.26f) : new(0.74f, 0.75f, 0.80f);   // the forest's own (Art.Biomes)
+        // Each place's own (tower, forest, sky, salt, caves, peaks): the caves' spikes are crystal, the peaks' ice.
+        static Color PitFloor => Art.Biomes.Biome.By<Color>(new(0.20f, 0.19f, 0.21f), new(0.10f, 0.08f, 0.06f), new(0.44f, 0.42f, 0.39f), new(0.62f, 0.55f, 0.58f), new(0.10f, 0.09f, 0.12f), new(0.38f, 0.43f, 0.54f));
+        static Color JackSteel => Art.Biomes.Biome.By<Color>(new(0.74f, 0.75f, 0.80f), new(0.36f, 0.20f, 0.26f), new(0.82f, 0.79f, 0.72f), new(0.97f, 0.88f, 0.90f), new(0.45f, 0.92f, 0.86f), new(0.82f, 0.93f, 1f));
         static readonly Color JackShadow = new(0f, 0f, 0f, 0.45f);
 
         void Build()
@@ -153,7 +191,7 @@ namespace Convergence.Hazards
         /// </summary>
         void FixedUpdate()
         {
-            if (!PlayerAlive) { _tracking = false; return; }
+            if (!PlayerAlive || Asleep) { _tracking = false; return; }
 
             // rb.position, not Player.position: see above. The transform fallback is for a player
             // built without a body, which nothing does today.

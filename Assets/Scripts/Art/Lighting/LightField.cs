@@ -32,6 +32,7 @@ namespace Convergence.Art.Lighting
         float[] _light;
         Color[] _tint;
         float[] _wash;
+        bool[] _soft;   // the winning light at a texel is a soft pool (Glow.Soft)
         int _w, _h;
         float _next;
 
@@ -117,13 +118,14 @@ namespace Convergence.Art.Lighting
 
             System.Array.Clear(_light, 0, _light.Length);
             System.Array.Clear(_wash, 0, _wash.Length);
+            System.Array.Clear(_soft, 0, _soft.Length);
             var all = Glow.All;
             for (int i = all.Count - 1; i >= 0; i--)
             {
                 var g = all[i];
                 if (g == null) { all.RemoveAt(i); continue; }
                 if (!g.isActiveAndEnabled || !g.Sample(out var at, out float r, out float s, out var col)) continue;
-                Cast(at - new Vector2(x0, y0), r, s, col, g.Core >= 0f ? g.Core : Tuning.Lighting.CoreFraction, g.Wash);
+                Cast(at - new Vector2(x0, y0), r, s, col, g.Core >= 0f ? g.Core : Tuning.Lighting.CoreFraction, g.Wash, g.Soft);
             }
 
             float dark = _darkness, warm = Tuning.Lighting.LitTintAlpha;
@@ -144,7 +146,9 @@ namespace Convergence.Art.Lighting
                 // Hard steps, NOT dithered between: a dither's checkerboard lands on the bodies
                 // too, and a character under it reads as see-through (the user's report).
                 float d = Tuning.Lighting.Dither ? (Bayer[((wy & 3) << 2) | (wx & 3)] + 0.5f) / 16f : 0.5f;
-                float q = Mathf.Clamp01(Mathf.Floor(_light[i] * bands + d) / bands);
+                // A soft pool's texel is cut finer (Glow.Soft, round dress1): its rings blend away.
+                int nb = _soft[i] ? Tuning.Lighting.SoftBands : bands;
+                float q = Mathf.Clamp01(Mathf.Floor(_light[i] * nb + d) / nb);
                 if (q <= 0f) { _px[i] = _unlit[EdgeLevel(x, y)]; continue; }
                 // The light's own colour only near the core of the pool: blended in sooner, the
                 // half-lit rings were a coloured haze over the walls rather than light on them.
@@ -222,7 +226,7 @@ namespace Convergence.Art.Lighting
         /// <summary>One light's pool, in view-local world units. The strongest light at a texel
         /// wins (max, not sum - two torches side by side do not burn a white hole) and lends it
         /// its colour.</summary>
-        void Cast(Vector2 at, float radius, float strength, Color col, float core, float wash)
+        void Cast(Vector2 at, float radius, float strength, Color col, float core, float wash, bool soft)
         {
             int cx = Mathf.FloorToInt(at.x * Ppu), cy = Mathf.FloorToInt(at.y * Ppu);
             int rr = Mathf.CeilToInt(radius * Ppu);
@@ -242,14 +246,14 @@ namespace Convergence.Art.Lighting
                     float f = dd <= core ? 1f : 1f - Mathf.SmoothStep(0f, 1f, (dd - core) / (1f - core));
                     float v = f * strength;
                     int i = y * _w + x;
-                    if (v > _light[i]) { _light[i] = v; _tint[i] = col; _wash[i] = wash; }
+                    if (v > _light[i]) { _light[i] = v; _tint[i] = col; _wash[i] = wash; _soft[i] = soft; }
                 }
             }
         }
 
         void Ensure(int w, int h)
         {
-            if (_tex != null && w == _w && h == _h && _px != null && _light != null && _wash != null) return;
+            if (_tex != null && w == _w && h == _h && _px != null && _light != null && _wash != null && _soft != null) return;
             if (_sr.sprite != null) Destroy(_sr.sprite);
             if (_tex != null) Destroy(_tex);
             _w = w; _h = h;
@@ -258,6 +262,7 @@ namespace Convergence.Art.Lighting
             _light = new float[w * h];
             _tint = new Color[w * h];
             _wash = new float[w * h];
+            _soft = new bool[w * h];
             _sr.sprite = Sprite.Create(_tex, new Rect(0, 0, w, h), Vector2.zero, Ppu);
         }
 

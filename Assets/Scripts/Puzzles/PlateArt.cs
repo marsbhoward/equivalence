@@ -150,6 +150,12 @@ namespace Convergence.Puzzles
                 case BiomeKind.SaltFlats:
                     face = new(0.86f, 0.82f, 0.82f); faceAlt = new(0.90f, 0.87f, 0.86f);
                     lit = new(0.99f, 0.98f, 0.97f); dark = new(0.68f, 0.61f, 0.64f); groove = new(0.46f, 0.40f, 0.43f); edge = new(0.40f, 0.34f, 0.37f); break;
+                case BiomeKind.Caves:
+                    face = new(0.27f, 0.25f, 0.30f); faceAlt = new(0.31f, 0.29f, 0.34f);
+                    lit = new(0.40f, 0.38f, 0.44f); dark = new(0.17f, 0.16f, 0.20f); groove = new(0.08f, 0.07f, 0.10f); edge = new(0.05f, 0.05f, 0.07f); break;
+                case BiomeKind.SnowyPeaks:
+                    face = new(0.34f, 0.36f, 0.43f); faceAlt = new(0.38f, 0.40f, 0.47f);
+                    lit = new(0.86f, 0.90f, 0.97f); dark = new(0.22f, 0.23f, 0.29f); groove = new(0.12f, 0.13f, 0.17f); edge = new(0.09f, 0.10f, 0.13f); break;
                 default:
                     face = new(0.20f, 0.17f, 0.13f); faceAlt = new(0.23f, 0.19f, 0.15f);
                     lit = new(0.32f, 0.27f, 0.21f); dark = new(0.12f, 0.10f, 0.08f); groove = new(0.06f, 0.05f, 0.04f); edge = new(0.05f, 0.04f, 0.03f); break;

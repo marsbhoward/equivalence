@@ -235,7 +235,7 @@ namespace Convergence.Enemies
             if (CreatureAccents.Forest)
                 CreatureAccents.Strands(rig, 1.6f, CreatureAccents.Kind.Moss,
                     new[] { new Vector2(11.6f, 6.3f), new Vector2(13.9f, 5.9f), new Vector2(20.4f, 5.9f), new Vector2(22.6f, 6.3f) }, 4.2f, 0.85f);
-            if (CreatureAccents.Salt) CreatureAccents.Shelves(rig, 1.6f, new Vector2(11.4f, 8.4f), new Vector2(22.6f, 8.2f), 2.4f);
+            if (CreatureAccents.Shelved) CreatureAccents.Shelves(rig, 1.6f, new Vector2(11.4f, 8.4f), new Vector2(22.6f, 8.2f), 2.4f);
             CreatureAccents.StoneShards(rig, 1.65f, new Vector2(12.2f, 8.2f), 1f);
             if (CreatureAccents.Sky)
                 CreatureAccents.Puffs(rig, 1.7f, new[] { new Vector2(8.6f, 1.2f), new Vector2(25.2f, 1.6f), new Vector2(12.4f, 0.4f) }, 1.9f);
