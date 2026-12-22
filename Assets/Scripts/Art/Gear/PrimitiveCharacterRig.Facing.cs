@@ -174,7 +174,9 @@ namespace Convergence.Art.Gear
                 case AttackMotion.SnapDraw:
                 case AttackMotion.CantedDraw:
                 case AttackMotion.TwinDraw:
-                case AttackMotion.FlipDraw: cockEnd = DrawCockK; strikeEnd = 1f; return;
+                case AttackMotion.FlipDraw:
+                case AttackMotion.SpinDraw: cockEnd = DrawCockK; strikeEnd = 1f; return;
+                case AttackMotion.BowRoll:
                 case AttackMotion.BowKneelRoll:
                 case AttackMotion.BowRecoilHop: cockEnd = 0f; strikeEnd = 1f; return;
                 case AttackMotion.Flurry:
@@ -233,7 +235,7 @@ namespace Convergence.Art.Gear
             && m != AttackMotion.RecoilDraw && m != AttackMotion.BowRecoilHop
             && m != AttackMotion.LobDraw && m != AttackMotion.HighDraw
             && m != AttackMotion.SnapDraw && m != AttackMotion.CantedDraw && m != AttackMotion.TwinDraw
-            && m != AttackMotion.FlipDraw
+            && m != AttackMotion.FlipDraw && m != AttackMotion.BowRoll && m != AttackMotion.SpinDraw
             && m != AttackMotion.Throw && m != AttackMotion.Cast && m != AttackMotion.WhirlThrow
             && !ComboTurns(m);
 
@@ -359,6 +361,13 @@ namespace Convergence.Art.Gear
             if (swinging && _motion == AttackMotion.BowKneelRoll && _strikeAimSet)
             {
                 TurnBy(360f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / BowRollTurnEnd)));
+                return;
+            }
+            if (Tumbling) { TumbleTurning(k); return; }   // a roll or flip along the line of travel (the Tumble partial)
+            // The bow's spin shot: a full turn while the draw comes up, done before the pull ends.
+            if (swinging && _motion == AttackMotion.SpinDraw && _strikeAimSet && k < SpinDrawTurnEnd)
+            {
+                TurnBy(360f * Mathf.SmoothStep(0f, 1f, k / SpinDrawTurnEnd));
                 return;
             }
             if (swinging && _strikeAimSet && ComboTurns(_motion))

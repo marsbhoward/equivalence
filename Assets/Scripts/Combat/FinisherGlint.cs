@@ -45,7 +45,7 @@ namespace Convergence.Combat
         {
             var weapon = _player != null ? _player.Rig?.WeaponRenderer : null;
             bool banked = weapon != null && weapon.enabled && weapon.sprite != null
-                       && _player.FinisherNext && !_player.AttackLocked
+                       && _player.ArtBanked && !_player.AttackLocked
                        && _player.Blade == null && !_player.Airborne && !_player.Statue;
 
             bool perfect = weapon != null && weapon.enabled && weapon.sprite != null

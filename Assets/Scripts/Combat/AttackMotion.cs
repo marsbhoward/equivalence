@@ -383,6 +383,47 @@ namespace Convergence.Combat
         /// PlayerController.DisengageStrike moves the body (a real dash).
         /// </summary>
         FlipDraw,
+
+        // ---- the greatsword HEAVY strikes, MOCK round heavy1 (COMBAT-DEPTH.md, 2026-12-19): three
+        // candidate pairs for the two-hit heavy combo. Each one's FIRST KEY is its charged pose, held
+        // by HoldSwingStart while the heavy charges; the strike plays from there.
+        /// <summary>Heavy pair A, first: a diagonal cleave out of a coil behind the shoulder.</summary>
+        HeavyCleave,
+        /// <summary>Heavy pair A, second: a charged thrust from a chamber at the hip, a long step.</summary>
+        HeavyDrive,
+        /// <summary>Heavy pair B, first: a wide flat sweep out of a coil, the blade trailing behind the hip.</summary>
+        HeavyReap,
+        /// <summary>Heavy pair B, second: a full turn with the blade swept out low.</summary>
+        HeavyWhirl,
+        /// <summary>Heavy pair C, first: a rising upswing from the deepest crouch, up over the head.</summary>
+        HeavyUpheave,
+        /// <summary>Heavy pair C, second: from high overhead, arched back, a crash down into the ground.</summary>
+        HeavyCrash,
+
+        // ---- MOCK round heavy3: the user's pair - a POKE first, then a full SPIN carrying into a crash.
+        /// <summary>Heavy round 3, a first: a low lunging poke out of a deep coil (the Whirl's end, as a thrust).</summary>
+        HeavyThrust,
+        /// <summary>Heavy round 3, the second: wound off the poke, a full turn raising the blade overhead, out of
+        /// the turn into a crash down on a diagonal.</summary>
+        HeavySpinCrash,
+        /// <summary>Heavy round 5 (the user: "the spin should get the character to the downswing"): the CHARGE's
+        /// spin - a full turn raising the blade, arriving overhead and arched on HeavyCrash's first key, played
+        /// while the charge builds. The release is HeavyCrash alone.</summary>
+        HeavySpinRise,
+        /// <summary>The spin charge's BACKHAND wind-up (COMBAT-DEPTH.md, the two-sided wind-ups): out of a swing
+        /// that ends with the blade behind, it drops low behind as the step and the turn begin, trails low, and
+        /// slings up the back and over onto HeavyCrash's first key - HeavySpinRise's last half.</summary>
+        HeavySpinRiseBack,
+
+        // ---- the bow's MOVING SHOTS (COMBAT-DEPTH.md, round bow4 2026-12-21: the user mapped the stick to the
+        // bow's moves; the old roll "is too quick and barely able to be read", and up or down wants "a spin").
+        /// <summary>A real forward ROLL toward the target: a dip into a tuck, the whole figure turned once
+        /// forward about its middle low to the ground, and up onto the knee with the bow ready - KneelDraw
+        /// looses from there. PlayerController.MovingShot moves the body (a real dash).</summary>
+        BowRoll,
+        /// <summary>A SPIN shot: a full turn through the views while the body travels along the stick, the bow
+        /// coming up as it comes round, drawn and loosed onto the target out of the turn.</summary>
+        SpinDraw,
     }
 
     /// <summary>Timing shared by the rig and the gameplay that depends on it.</summary>

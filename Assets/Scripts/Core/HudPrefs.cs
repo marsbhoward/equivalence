@@ -21,10 +21,10 @@ namespace Convergence.Core
         public enum Overlay { Auto, Always, Off }
 
         /// <summary>
-        /// Where the rotation wheel lives. CENTRED: meshed to the seal's left, the whole cluster at
-        /// bottom centre between the thumbs. WHEEL: in the stick's corner - on touch it IS the
-        /// stick (its rim the stick's travel, its hub the knob); on keys and pad, or with the
-        /// overlay off, it just sits there.
+        /// RETIRED with the rotation wheel (the minimal run HUD, 2026-12-20): the run's HUD is one corner cluster
+        /// (UI/HudCluster) and the stick is always the plain stick. Kept, with its saved keys, because the enum and
+        /// its keys are append-only; nothing reads them. Was: CENTRED (the wheel meshed to the seal at bottom
+        /// centre) or WHEEL (the wheel in the stick's corner, the stick on touch).
         /// </summary>
         public enum Layout { Centred, Wheel }
 
@@ -91,6 +91,34 @@ namespace Convergence.Core
             get => Get("keys", 1, 1) == 1;
             set => Set("keys", value ? 1 : 0);
         }
+
+        /// <summary>
+        /// BUTTON NAMES (the minimal run HUD, the user's picks 2026-12-20, rounds ui2/ui3): the touch buttons' words
+        /// under their icons and the corner cluster's key caps (SHIFT, F, RMB). FIRST RUNS shows them for a
+        /// character's first <see cref="NamesForRuns"/> runs, then the icons alone; ALWAYS and NEVER are the setting's
+        /// other two stops. No long-press to show a name: a held ATTACK is the heavy.
+        /// </summary>
+        public enum Names { FirstRuns, Always, Never }
+        public const int NamesForRuns = 3;
+
+        public static Names ButtonNames
+        {
+            get => (Names)Get("names", (int)Names.FirstRuns, 2);
+            set => Set("names", (int)value);
+        }
+
+        /// <summary>The character's runs finished before this one (CharacterProfile.TotalRuns) - set by GameBootstrap
+        /// as a run starts, for <see cref="NamesShown"/>.</summary>
+        public static int RunsPlayed
+        {
+            get => _runsPlayed;
+            set { if (_runsPlayed == value) return; _runsPlayed = value; Version++; }
+        }
+        static int _runsPlayed;
+
+        /// <summary>Whether the buttons and the cluster show their names and keys right now.</summary>
+        public static bool NamesShown => ButtonNames == Names.Always
+                                         || (ButtonNames == Names.FirstRuns && RunsPlayed < NamesForRuns);
 
         /// <summary>Bumped by every change, so a reader can re-lay itself out only when one
         /// lands instead of comparing every field every frame.</summary>

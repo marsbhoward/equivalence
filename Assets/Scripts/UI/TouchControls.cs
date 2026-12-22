@@ -132,6 +132,9 @@ namespace Convergence.UI
             /// is pending; lifting fires. A tap that never drags auto-targets as ever.
             /// </summary>
             public bool DragAims;
+            /// <summary>Whether a drag aims right now; null is Controls.ArtAimable (ATTACK's). The ART button's
+            /// is Controls.ArtButtonAimable.</summary>
+            public System.Func<bool> AimGate;
             public Vector2 DownAt, At;
             public bool Aiming;
 
@@ -148,6 +151,43 @@ namespace Convergence.UI
             /// <summary>The name, when it changes with what the button does this frame - ATTACK
             /// reads RECALL while a thrown blade is out. Null for a fixed name.</summary>
             public System.Func<string> LabelOf;
+
+            /// <summary>
+            /// BECOMING PRESSABLE (the minimal run HUD, the user's pick 2026-12-20: "ping once, then a slow pulse"):
+            /// the moment <see cref="Signal"/> turns true a ring PINGS out from the button, once (again every
+            /// <see cref="SignalRepeat"/> seconds while it holds, if set - the phial at low health); while it holds,
+            /// the gold lining pulses if <see cref="SignalPulses"/>. The art when paid for, the release at full,
+            /// GUARD back from its cooldown (a ping, then the steady lining), the phial when health is low.
+            /// </summary>
+            public System.Func<bool> Signal;
+            public bool SignalPulses, SignalWas;
+            public float SignalRepeat, PingAt = -10f;
+            public Image PingRing;
+            /// <summary>Where the icon and the key sit with the name shown; without it the icon is centred and the
+            /// key takes the name's place.</summary>
+            public Vector2 IconAt, KeyAt, LabelAt;
+
+            /// <summary>A COUNT on the rim (the phial's drinks left; the user, 2026-12-20): a small dark disc at the
+            /// upper right with the number in gold, shown whatever the names setting - an icon-only button still
+            /// says how many are left. Null for a button with nothing to count.</summary>
+            public System.Func<int> Count;
+            public Text CountText;
+            public Image CountDisc;
+            public int CountWas = int.MinValue;
+        }
+
+        /// <summary>The ping's run out from the rim, and how far (a share of the radius).</summary>
+        const float PingSeconds = 0.5f, PingReach = 0.55f;
+
+        /// <summary>The run's own buttons (ATTACK, ART, ABILITY, GUARD, PHIAL, USE): named per the setting, lined only
+        /// when ready, pinging when they become so. A pill, and everything outside a run, keeps its look.</summary>
+        static bool Minimal(Btn b) => b.Show == Controls.Context.Arena && !b.Pill;
+
+        /// <summary>Gives the button just made its becoming-pressable signal (see <see cref="Btn.Signal"/>).</summary>
+        void Signal(System.Func<bool> on, bool pulses, float repeat = 0f)
+        {
+            var b = _buttons[_buttons.Count - 1];
+            b.Signal = on; b.SignalPulses = pulses; b.SignalRepeat = repeat;
         }
 
         /// <summary>
@@ -203,6 +243,10 @@ namespace Convergence.UI
             Ring(_stickKnob, "lining", StickKnob, gold, pad: -LiningInset);
             HomeStick();
 
+            // The combat depth prototype's ART button opens the arc out (below); read once - the switch is set
+            // before Play.
+            bool depth = Core.Tuning.CombatDepth.On;
+
             // ---- actions ----
             //
             // The combat buttons stand off each other by more than the sum of their radii plus
@@ -219,34 +263,53 @@ namespace Convergence.UI
                    key: "LMB", pad: () => GamepadGlyphs.Attack, held: () => Controls.AttackHeld,
                    dragAims: true, icon: () => TouchIcons.Sword,
                    name: () => Controls.ArenaRecall ? "RECALL" : "ATTACK");
-            Button("ABILITY", AbilityR, BottomRight, ThumbArc(64f, AbilityReach), Controls.Context.Arena,
+            Button("ABILITY", AbilityR, BottomRight, ThumbArc(depth ? 74f : 64f, AbilityReach), Controls.Context.Arena,
                    v => Controls.VirtualRelease = v, () => Controls.ReleaseReady != null && Controls.ReleaseReady(),
                    progress: () => Controls.ReleaseProgress01?.Invoke() ?? 0f,
-                   key: "RMB", pad: () => GamepadGlyphs.Release, held: () => Controls.ReleaseHeld,
+                   key: depth ? "SHIFT" : "RMB", pad: () => GamepadGlyphs.Release, held: () => Controls.ReleaseHeld,
                    icon: () => Controls.CarriedMetal?.Invoke() is MetalKind m ? TouchIcons.Metal(m) : TouchIcons.Element(Art.Gear.Attunement.Current),
                    // The spell's own name in the element (the user, 2026-12-18): HEATWAVE, SHOULDER CHARGE.
                    name: () => Controls.CarriedMetal?.Invoke() is MetalKind s ? Metals.Name(s, Art.Gear.Attunement.Current).ToUpperInvariant() : "ABILITY",
                    visible: () => !UseShown);
+            Signal(() => Controls.ReleaseFull?.Invoke() ?? false, pulses: true);
             // A RUN'S USE: picking up a drop or a Rift Box, the Rift, the Red seal, the blade blink.
             // In ABILITY's spot while something is in reach (UseShown); gone otherwise, so the
             // fight's three buttons are never crowded by a fourth.
-            Button("USE", AbilityR, BottomRight, ThumbArc(64f, AbilityReach), Controls.Context.Arena,
+            Button("USE", AbilityR, BottomRight, ThumbArc(depth ? 74f : 64f, AbilityReach), Controls.Context.Arena,
                    v => Controls.VirtualInteract = v, null,
                    visible: () => UseShown,
                    key: "E", pad: () => GamepadGlyphs.Interact, held: () => Controls.InteractHeld,
                    tag: () => Controls.ArenaUse, icon: () => TouchIcons.Star);
             // The chest's defensive ability. Low on the arc, clear of ATTACK's own radius -
             // shares Alt with the hub's crate-edit toggle, since the two contexts never overlap.
-            Button("GUARD", AbilityR, BottomRight, ThumbArc(10f, AbilityReach), Controls.Context.Arena,
+            Button("GUARD", AbilityR, BottomRight, ThumbArc(depth ? -8f : 10f, AbilityReach), Controls.Context.Arena,
                    v => Controls.VirtualAlt = v, () => Controls.GuardReady != null && Controls.GuardReady(),
                    progress: () => Controls.GuardProgress01?.Invoke() ?? 1f,
                    key: "Q", pad: () => GamepadGlyphs.Guard, held: () => Controls.GuardHeld,
                    icon: () => TouchIcons.Shield);
+            Signal(() => Controls.GuardReady != null && Controls.GuardReady(), pulses: false);
             // The phial: above ATTACK, past ABILITY on the arc, clear of both. Its count is its name.
-            Button("PHIAL", SmallR, BottomRight, ThumbArc(105f, AbilityReach), Controls.Context.Arena,
+            Button("PHIAL", SmallR, BottomRight, ThumbArc(depth ? 112f : 105f, AbilityReach), Controls.Context.Arena,
                    v => Controls.VirtualPhial = v, () => Controls.PhialReady != null && Controls.PhialReady(),
-                   key: "F", pad: () => "(v)", icon: () => TouchIcons.Phial,
-                   name: () => $"PHIAL {(Controls.PhialCharges != null ? Controls.PhialCharges() : 0)}");
+                   key: "F", pad: () => GamepadGlyphs.Phial, icon: () => TouchIcons.Phial,
+                   count: () => Controls.PhialCharges != null ? Controls.PhialCharges() : 0);
+            Signal(() => Controls.PhialUrgent?.Invoke() ?? false, pulses: true, repeat: 1.6f);
+            // THE ART BUTTON (COMBAT-DEPTH.md, the combat depth prototype; the user, 2026-12-20: "we also need to
+            // account for touch controls"): between GUARD and ABILITY on the arc, which open out to make room
+            // (GUARD -8, ABILITY 74, PHIAL 112 - each pair clear by RingPad, the rule above). Shown only while the art
+            // has its own button (the greatsword), dim until the meter pays for it; a tap fires it, a hold and drag
+            // aims an aimable art, as ATTACK's drag does without the prototype. Its face is the next art's glyph.
+            if (depth)
+            {
+                Button("ART", AbilityR, BottomRight, ThumbArc(33f, AbilityReach), Controls.Context.Arena,
+                       v => Controls.VirtualArt = v, () => Controls.ArtReady != null && Controls.ArtReady(),
+                       visible: () => Controls.ArtOnButton != null && Controls.ArtOnButton(),
+                       progress: () => Controls.ArtProgress01?.Invoke() ?? 1f,
+                       key: "RMB", pad: () => GamepadGlyphs.Art, held: () => Controls.ArtHeld,
+                       dragAims: true, aimGate: () => Controls.ArtButtonAimable?.Invoke() ?? false,
+                       icon: () => Controls.ArtIcon?.Invoke());
+                Signal(() => Controls.ArtReady != null && Controls.ArtReady(), pulses: true);
+            }
             Pill("GEAR", PillW, TopRight, new Vector2(-120f, -86f), Controls.Context.Arena,
                  v => Controls.VirtualLoadout = v,
                  key: "C", pad: () => GamepadGlyphs.Menu, held: () => Controls.LoadoutHeld);
@@ -367,7 +430,8 @@ namespace Convergence.UI
                     string key = null, System.Func<string> pad = null,
                     System.Func<bool> held = null, bool dragAims = false,
                     System.Func<string> tag = null, System.Func<Sprite> icon = null,
-                    System.Func<string> name = null)
+                    System.Func<string> name = null, System.Func<bool> aimGate = null,
+                    System.Func<int> count = null)
         {
             var go = new GameObject("btn." + label.ToLower(), typeof(Image));
             go.transform.SetParent(_root, false);
@@ -393,6 +457,8 @@ namespace Convergence.UI
             // would read as a meter stuck at ready).
             if (progress == null) ringRt.gameObject.SetActive(false);
             var edge = Ring(rt, "edge", radius, Color.clear, pad: 0f).GetComponent<Image>();
+            var ping = Ring(rt, "ping", radius, Color.clear, pad: 0f).GetComponent<Image>();
+            ping.gameObject.SetActive(false);
             var lining = Ring(rt, "lining", radius, Color.clear, pad: -LiningInset).GetComponent<Image>();
 
             var arc = arcRt.GetComponent<Image>();
@@ -456,14 +522,36 @@ namespace Convergence.UI
                 UiKit.Legible(tagText);
             }
 
+            // The count sits on the rim at the upper right, over the ring, inside the button's own scale.
+            Text countText = null;
+            Image countDisc = null;
+            if (count != null)
+            {
+                float cs = big ? 40f : 34f, at = radius * 0.7071f;
+                var crt = UiKit.Panel(rt, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(at - cs * 0.5f, at - cs * 0.5f), new Vector2(at + cs * 0.5f, at + cs * 0.5f), Gold);
+                crt.name = "count";
+                countDisc = crt.GetComponent<Image>();
+                countDisc.sprite = Spr.Circle;
+                countDisc.raycastTarget = false;
+                var inner = UiKit.Panel(crt, Vector2.zero, Vector2.one, new Vector2(2f, 2f), new Vector2(-2f, -2f), CountBack).GetComponent<Image>();
+                inner.sprite = Spr.Circle; inner.raycastTarget = false;
+                countText = UiKit.Label(crt, "", big ? 22 : 19, GoldLit, TextAnchor.MiddleCenter);
+                countText.raycastTarget = false;
+            }
+
             _buttons.Add(new Btn
             {
+                Count = count, CountText = countText, CountDisc = countDisc,
                 Rect = rt, Ring = ringRt.GetComponent<Image>(), Arc = arc, Fill = fill, Label = text,
                 Edge = edge, Lining = lining, Icon = iconImg, IconOf = icon,
                 Key = keyText, Keyboard = key, Pad = pad, Held = held,
                 Show = show, Set = set, Enabled = enabled, Visible = visible, Progress = progress,
-                DragAims = dragAims, Anchor = anchor, Offset = offset, Tag = tagText, TagText = tag,
+                DragAims = dragAims, AimGate = aimGate, Anchor = anchor, Offset = offset, Tag = tagText, TagText = tag,
                 LabelOf = name, LabelSize = text.fontSize, LabelWidth = radius * 2f - 18f,
+                PingRing = ping, IconAt = iconImg != null ? iconImg.rectTransform.anchoredPosition : Vector2.zero,
+                KeyAt = keyText != null ? ((RectTransform)keyText.transform).anchoredPosition : Vector2.zero,
+                LabelAt = trt.anchoredPosition,
             });
         }
 
@@ -472,16 +560,25 @@ namespace Convergence.UI
         static readonly Color Gold = new(0.85f, 0.71f, 0.35f, 1f);
         static readonly Color GoldLit = new(0.96f, 0.84f, 0.50f, 1f);
         static readonly Color LabelGold = new(0.85f, 0.71f, 0.35f, 0.95f);
+        /// <summary>The count's disc: near-black, so the number reads over any floor.</summary>
+        static readonly Color CountBack = new(0.06f, 0.05f, 0.07f, 0.92f);
 
         /// <summary>How far inside the edge the gold lining runs, in canvas units - two and a
         /// half icon texels, as in the mock.</summary>
         const float LiningInset = 7.5f;
 
+        /// <summary>The drawn icons' size, texels square (TouchIcons); a bigger picture is fitted to it.</summary>
+        const float IconTexels = 21f;
+
         static void SetIcon(Image img, Sprite s)
         {
             if (img.sprite == s) return;
             img.sprite = s;
-            ((RectTransform)img.transform).sizeDelta = TouchIcons.Size(s);
+            // Fitted to the drawn icons' 21 texels: the ART button wears the next art's glyph, drawn bigger.
+            var size = TouchIcons.Size(s);
+            float most = IconTexels * TouchIcons.Texel;
+            if (size.x > most || size.y > most) size *= most / Mathf.Max(size.x, size.y);
+            ((RectTransform)img.transform).sizeDelta = size;
         }
 
         static readonly Color TagLive = new(0.85f, 0.71f, 0.35f, 0.95f);
@@ -635,11 +732,10 @@ namespace Convergence.UI
             // is a drag on the board. No stick off touch at all - WASD has nothing to show.
             _stickShown = on && touch && _mode != Controls.Context.Modal;
 
-            // In a run with the WHEEL layout the HUD's rotation wheel is drawn as the stick (Hud),
-            // so this file's plain ring and knob stand down - the stick itself still works the same.
-            bool wheel = _mode == Controls.Context.Arena && HudPrefs.Current == HudPrefs.Layout.Wheel;
-            _stickBase.gameObject.SetActive(_stickShown && !wheel);
-            _stickKnob.gameObject.SetActive(_stickShown && !wheel);
+            // (The rotation wheel used to stand in for this stick in its WHEEL layout; both retired with the
+            // minimal run HUD, 2026-12-20.)
+            _stickBase.gameObject.SetActive(_stickShown);
+            _stickKnob.gameObject.SetActive(_stickShown);
 
             bool left = HudPrefs.LeftHanded;
             _stickZone.anchorMin = left ? new Vector2(1f - StickZoneWidth, 0f) : Vector2.zero;
@@ -657,13 +753,24 @@ namespace Convergence.UI
                 b.Rect.anchorMin = b.Rect.anchorMax = mirror ? new Vector2(1f - b.Anchor.x, b.Anchor.y) : b.Anchor;
                 b.Rect.anchoredPosition = new Vector2(mirror ? -b.Offset.x : b.Offset.x, b.Offset.y) * scale;
                 b.Rect.localScale = new Vector3(scale, scale, 1f);
-                bool shown = on && b.Show == _mode && (b.Visible == null || b.Visible());
+                // In a run, GEAR and MENU are the phone's (the user's pick, 2026-12-20): C and Escape open them on keys.
+                bool shown = on && b.Show == _mode && (b.Visible == null || b.Visible())
+                             && !(b.Pill && b.Show == Controls.Context.Arena && !touch);
                 // Leaving the screen lets go of its input, once - from then on only shown buttons
                 // write (Update). A button that shares its input with a shown one is rewritten by
                 // that one on the next frame.
                 if (!shown && b.Rect.gameObject.activeSelf) { b.Finger = -1; b.Pulse = false; b.Set(false); }
                 b.Rect.gameObject.SetActive(shown);
                 if (b.Key != null) b.Key.gameObject.SetActive(hints);
+                // THE BUTTON NAMES (HudPrefs.NamesShown): a run's own buttons drop their words after the first
+                // runs - the icon centres, and off touch the key takes the name's place.
+                if (Minimal(b))
+                {
+                    bool named = HudPrefs.NamesShown;
+                    b.Label.gameObject.SetActive(named);
+                    if (b.Icon != null) b.Icon.rectTransform.anchoredPosition = named || (hints && b.Key != null) ? b.IconAt : Vector2.zero;
+                    if (b.Key != null) ((RectTransform)b.Key.transform).anchoredPosition = named ? b.KeyAt : b.LabelAt;
+                }
                 // A pill's key sits beside its name, so the name makes room only while it shows.
                 if (b.Pill && b.Key != null)
                     ((RectTransform)b.Label.transform).offsetMax = new Vector2(hints ? -26f : 0f, 0f);
@@ -977,7 +1084,7 @@ namespace Convergence.UI
             {
                 Vector2 drag = b.At - b.DownAt;
                 float need = AimDragFraction * Screen.height;
-                if (!b.Aiming && drag.sqrMagnitude > need * need && (Controls.ArtAimable?.Invoke() ?? false))
+                if (!b.Aiming && drag.sqrMagnitude > need * need && ((b.AimGate ?? Controls.ArtAimable)?.Invoke() ?? false))
                     b.Aiming = true;
                 if (b.Aiming && drag.sqrMagnitude > 1f) Controls.VirtualAim = drag.normalized;
                 return true;
@@ -1118,6 +1225,31 @@ namespace Convergence.UI
             b.Edge.color = new Color(1f, 1f, 1f, down ? 0.85f : live ? 0.40f : 0.15f);
             var lining = down ? GoldLit : Gold;
             lining.a = down ? 1f : live ? 0.85f : 0.35f;
+            // A run's own buttons (the minimal HUD): the gold lining says READY and nothing else - none on ATTACK
+            // (always pressable) or a button not yet ready; pulsing while its signal holds; a ping as it turns.
+            if (Minimal(b))
+            {
+                float now = Time.unscaledTime;
+                bool sig = b.Signal != null && b.Signal();
+                if (sig && !b.SignalWas) b.PingAt = now;
+                else if (sig && b.SignalRepeat > 0f && now - b.PingAt > b.SignalRepeat) b.PingAt = now;
+                b.SignalWas = sig;
+                bool gated = b.Enabled != null;
+                lining.a = down ? 1f : !gated || !live ? 0f
+                         : sig && b.SignalPulses ? 0.75f + 0.25f * Mathf.Sin(now * 4f) : 0.75f;
+                if (b.PingRing != null)
+                {
+                    float pg = (now - b.PingAt) / PingSeconds;
+                    bool pinging = pg >= 0f && pg < 1f;
+                    if (b.PingRing.gameObject.activeSelf != pinging) b.PingRing.gameObject.SetActive(pinging);
+                    if (pinging)
+                    {
+                        float k = 1f + pg * PingReach;
+                        b.PingRing.rectTransform.localScale = new Vector3(k, k, 1f);
+                        b.PingRing.color = new Color(1f, 0.89f, 0.59f, 1f - pg);
+                    }
+                }
+            }
             b.Lining.color = lining;
             var name = LabelGold;
             name.a = down || live ? 0.95f : 0.35f;
@@ -1132,6 +1264,13 @@ namespace Convergence.UI
                     float w = b.Label.preferredWidth;
                     if (w > b.LabelWidth) b.Label.fontSize = Mathf.Max(9, Mathf.FloorToInt(b.LabelSize * b.LabelWidth / w));
                 }
+            }
+            if (b.CountText != null)
+            {
+                int n = Mathf.Max(0, b.Count());
+                if (n != b.CountWas) { b.CountWas = n; b.CountText.text = n.ToString(); }
+                // None left: the number greys; the disc stays, so the place still reads as a count, at zero.
+                b.CountText.color = n > 0 ? GoldLit : new Color(0.55f, 0.52f, 0.50f, 0.8f);
             }
             if (b.Icon != null)
             {
@@ -1153,6 +1292,12 @@ namespace Convergence.UI
             bool ready = b.Enabled != null ? live : p >= 0.999f;
             b.Arc.color = new Color(1f, 1f, 1f, down ? 0.95f : ready ? RingReady : RingFilling);
             b.Ring.color = new Color(1f, 1f, 1f, RingTrack);
+            // A run's own buttons keep ONE ring: the meter shows only while filling; ready, the lining says it.
+            if (Minimal(b) && ready && !down)
+            {
+                b.Arc.color = new Color(1f, 1f, 1f, 0f);
+                b.Ring.color = new Color(1f, 1f, 1f, 0f);
+            }
         }
 
         // ---------------------------------------------------------------- the stick

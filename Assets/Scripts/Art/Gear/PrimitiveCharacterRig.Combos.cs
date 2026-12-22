@@ -49,8 +49,17 @@ namespace Convergence.Art.Gear
             /// <summary>The longest share of the swing the strike may take (Carousel's two turns
             /// need most of it).</summary>
             public float MaxStrike = 0.55f;
+            /// <summary>The share of the keys' waist turn and lean the torso takes. The head rides the torso, and
+            /// the drawn eight-direction body does not turn with it, so a big turn swings the head off the
+            /// shoulders. The blade keeps its keyed angle whatever this is (the arm takes up the difference).</summary>
+            public float Torso = 1f;
             public ComboKey[] Keys;
         }
+
+        /// <summary>The heavies' torso share (the user, 2026-12-20: "the head moves way too much on the heavy
+        /// strikes"): their keys turn the waist up to 40 degrees and lean 14 more, twice a light's; at this share
+        /// they turn about as far as a light's Rise.</summary>
+        const float HeavyTorso = 0.5f;
 
         static ComboKey K(float p, float blade, float fx, float fy, float waist, SwingBody body,
                           float away = 0f, float turn = 0f, bool behind = false, float back = 15f,
@@ -720,7 +729,153 @@ namespace Convergence.Art.Gear
                 K(2.0f, -140f,  0.20f, -0.06f,   0f, B(0.110f, 0.110f, 0.080f, -9f), ox: 0.18f, oy: -0.07f),
                 K(3.0f, -135f,  0.18f, -0.07f,   0f, B(0.080f, 0.100f, 0.060f, -7f), ox: 0.16f, oy: -0.07f),
             }},
+
+            // ---- no combos: BowKneelRoll .. FlipDraw are hand-posed (the bow's draws) ----
+            null, null, null, null, null, null, null, null, null, null,
+
+            // ---- the greatsword HEAVY strikes, MOCK round heavy2 (COMBAT-DEPTH.md). The user on heavy1: the
+            // blade only went up and down. On this camera a swing AROUND the body draws as an oval - behind
+            // the body it rises up the screen, in front it comes down toward the camera - so each strike now
+            // travels the HANDS a long way round that oval, passes the blade BEHIND then IN FRONT, and turns
+            // the BODY through it (back to the camera into the swing, round to face out of it). Each FIRST KEY
+            // is the charged pose (HoldSwingStart holds it through the charge).
+
+            // HeavyCleave: coiled with the back to the camera, the blade high behind - then a DIAGONAL: the
+            // hands travel from high behind the head to low far in front while the body turns round to face.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.05f, StrikeSeconds = 0.22f, Keys = new[]
+            {
+                K(0.0f,   60f, -0.12f,  0.20f,  28f, B(0.030f, 0.070f, -0.050f, 10f), away: 65f),
+                K(1.0f,   75f, -0.15f,  0.22f,  32f, B(0.035f, 0.072f, -0.060f, 12f), away: 70f),
+                K(1.3f,    0f,  0.00f,  0.24f,  10f, B(0.030f, 0.080f, 0.000f, 0f), away: 35f),
+                K(1.6f,  -80f,  0.22f,  0.10f, -15f, B(0.060f, 0.090f, 0.060f, -10f)),
+                K(2.0f, -160f,  0.26f, -0.13f, -32f, B(0.095f, 0.100f, 0.090f, -18f)),
+                K(3.0f, -150f,  0.22f, -0.11f, -26f, B(0.085f, 0.095f, 0.080f, -14f)),
+            }},
+            // HeavyDrive: chambered at the hip with the back turned to the camera, then the whole body unwinds
+            // round to face as the hands drive straight out - the long stab, past the end pose and back.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.05f, StrikeSeconds = 0.18f, Keys = new[]
+            {
+                K(0.0f,  -95f, -0.16f, -0.02f,  36f, B(0.070f, 0.090f, -0.060f, 13f), away: 65f),
+                K(1.0f,  -94f, -0.19f, -0.01f,  40f, B(0.075f, 0.092f, -0.065f, 14f), away: 70f),
+                K(1.45f, -92f,  0.12f,  0.01f,   4f, B(0.065f, 0.096f, 0.040f, -6f), away: 15f),
+                K(1.8f,  -90f,  0.50f,  0.00f, -30f, B(0.058f, 0.104f, 0.110f, -18f)),
+                K(2.0f,  -90f,  0.47f,  0.00f, -26f, B(0.056f, 0.100f, 0.100f, -16f)),
+                K(3.0f,  -91f,  0.38f,  0.00f, -18f, B(0.050f, 0.092f, 0.085f, -11f)),
+            }},
+            // HeavyReap: a FLAT sweep round the body. The blade trails back, swings up round the far side
+            // BEHIND the body, out past the facing and down round the near side toward the camera - the
+            // hands travel the whole oval while the body turns from its back to the camera to facing out.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.05f, StrikeSeconds = 0.26f, MaxStrike = 0.6f, Keys = new[]
+            {
+                K(0.0f,  100f, -0.14f,  0.02f,  30f, B(0.070f, 0.088f, -0.040f, 10f), away: 60f, behind: true),
+                K(1.0f,  110f, -0.16f,  0.01f,  34f, B(0.075f, 0.090f, -0.045f, 11f), away: 65f, behind: true),
+                K(1.35f,  30f, -0.04f,  0.10f,  15f, B(0.065f, 0.088f, 0.000f, 4f), away: 40f, behind: true),
+                K(1.6f,  -50f,  0.14f,  0.07f,  -5f, B(0.065f, 0.090f, 0.040f, -4f), away: 10f),
+                K(2.0f, -130f,  0.24f, -0.06f, -28f, B(0.075f, 0.095f, 0.070f, -12f)),
+                K(3.0f, -150f,  0.20f, -0.09f, -30f, B(0.070f, 0.090f, 0.060f, -11f)),
+            }},
+            // HeavyWhirl: crouched and coiled with the blade behind, then a full turn through the views with
+            // the blade swept out low, leaning out into it.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.05f, StrikeSeconds = 0.34f, MaxStrike = 0.65f, Keys = new[]
+            {
+                K(0.0f,  150f, -0.08f, -0.06f,  26f, B(0.085f, 0.088f, -0.020f, 8f), away: 50f, behind: true),
+                K(1.0f,  160f, -0.10f, -0.07f,  30f, B(0.095f, 0.090f, -0.030f, 10f), away: 55f, behind: true),
+                K(1.4f,  255f,  0.20f, -0.05f,  -8f, B(0.080f, 0.094f, 0.040f, -10f), turn: 120f),
+                K(2.0f,  265f,  0.24f, -0.04f, -16f, B(0.072f, 0.096f, 0.070f, -14f), turn: 360f),
+                K(3.0f,  268f,  0.20f, -0.06f, -10f, B(0.070f, 0.090f, 0.055f, -10f), turn: 360f),
+            }},
+            // HeavyUpheave: crouched low with the blade down IN FRONT, near the camera - then a RISING
+            // DIAGONAL: out past the facing and up round the far side to high behind the head, the body
+            // turning away as it rises onto the toes. Ends where the Crash's charge holds.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.05f, StrikeSeconds = 0.22f, Keys = new[]
+            {
+                K(0.0f, -175f,  0.04f, -0.12f, -18f, B(0.100f, 0.088f, 0.020f, -8f)),
+                K(1.0f, -185f,  0.00f, -0.14f, -24f, B(0.110f, 0.090f, 0.000f, -10f)),
+                K(1.4f, -100f,  0.22f, -0.02f,  -5f, B(0.060f, 0.090f, 0.050f, -4f)),
+                K(1.7f,  -30f,  0.18f,  0.14f,  12f, B(0.000f, 0.075f, 0.060f, 2f), away: 25f),
+                K(2.0f,   25f,  0.02f,  0.23f,  22f, B(-0.015f, 0.070f, 0.050f, 4f), away: 45f),
+                K(3.0f,   35f,  0.00f,  0.22f,  24f, B(-0.012f, 0.068f, 0.048f, 4f), away: 45f),
+            }},
+            // HeavyCrash: high behind the head, turned away, on the toes - arched back further, then the body
+            // turns round to face as the blade comes over and down on a diagonal into the ground in front.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.05f, StrikeSeconds = 0.18f, Keys = new[]
+            {
+                K(0.0f,   35f,  0.00f,  0.22f,  24f, B(-0.012f, 0.068f, 0.048f, 4f), away: 45f),
+                K(1.0f,   55f, -0.05f,  0.24f,  30f, B(-0.020f, 0.060f, 0.030f, 6f), away: 55f),
+                K(1.45f, -40f,  0.16f,  0.14f,   0f, B(0.040f, 0.085f, 0.060f, -6f), away: 10f),
+                K(2.0f, -165f,  0.20f, -0.15f, -24f, B(0.100f, 0.100f, 0.085f, -18f)),
+                K(3.0f, -160f,  0.18f, -0.13f, -20f, B(0.090f, 0.095f, 0.075f, -15f)),
+            }},
+
+            // ---- MOCK round heavy3 (the user's pair) ----
+
+            // HeavyThrust: crouched deep and coiled, the back to the camera, the blade drawn back low at the
+            // hip - then the body unwinds and drops into a low lunging poke along the ground, past its end and back.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.05f, StrikeSeconds = 0.18f, Keys = new[]
+            {
+                K(0.0f, -100f, -0.17f, -0.07f,  36f, B(0.095f, 0.090f, -0.050f, 12f), away: 65f),
+                K(1.0f, -100f, -0.20f, -0.07f,  40f, B(0.100f, 0.092f, -0.060f, 13f), away: 70f),
+                K(1.45f,-102f,  0.12f, -0.08f,   4f, B(0.100f, 0.098f, 0.040f, -8f), away: 15f),
+                K(1.8f, -104f,  0.50f, -0.10f, -30f, B(0.110f, 0.106f, 0.110f, -20f)),
+                K(2.0f, -104f,  0.47f, -0.10f, -26f, B(0.105f, 0.102f, 0.100f, -18f)),
+                K(3.0f, -102f,  0.38f, -0.08f, -18f, B(0.090f, 0.094f, 0.085f, -12f)),
+            }},
+            // HeavySpinCrash: wound back off the poke - turned away, the blade trailing low behind - then a
+            // full TURN through the views with the blade rising overhead as it comes round, arched back on the
+            // toes as the turn ends, and over into a crash down on a diagonal into the ground in front.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.05f, StrikeSeconds = 0.44f, MaxStrike = 0.72f, Keys = new[]
+            {
+                K(0.0f,  125f, -0.12f, -0.04f,  30f, B(0.080f, 0.088f, -0.030f, 8f), away: 50f, behind: true),
+                K(1.0f,  135f, -0.14f, -0.05f,  34f, B(0.085f, 0.090f, -0.040f, 9f), away: 55f, behind: true),
+                K(1.35f,  80f, -0.08f,  0.08f,  20f, B(0.050f, 0.080f, 0.000f, 4f), turn: 160f, behind: true),
+                K(1.6f,   45f, -0.04f,  0.22f,  26f, B(-0.010f, 0.065f, 0.020f, 6f), turn: 360f),
+                K(1.72f,  55f, -0.06f,  0.25f,  30f, B(-0.020f, 0.060f, 0.020f, 7f), turn: 360f),
+                K(1.85f, -40f,  0.16f,  0.15f,   0f, B(0.040f, 0.085f, 0.060f, -6f), turn: 360f),
+                K(2.0f, -168f,  0.22f, -0.15f, -28f, B(0.105f, 0.102f, 0.090f, -19f), turn: 360f),
+                K(3.0f, -162f,  0.20f, -0.13f, -22f, B(0.092f, 0.096f, 0.078f, -15f), turn: 360f),
+            }},
+
+            // HeavySpinRise (round heavy7 - the user: "the sword comes up too soon"): the character STEPS INTO the
+            // spin off the last strike, the blade dragged LOW and trailing through most of the turn; only in the last
+            // quarter does the turn's momentum SLING it round the body vertically - low behind, up the back, over -
+            // arriving on HeavyCrash's first key. Blade angles run down from 210 (the cut's -150) without wrapping.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.04f, StrikeSeconds = 0.44f, MaxStrike = 0.9f, Keys = new[]
+            {
+                K(0.0f,  210f,  0.14f, -0.08f,  -8f, B(0.060f, 0.075f, 0.050f, -8f)),
+                K(1.0f,  202f,  0.12f, -0.10f, -12f, B(0.075f, 0.085f, 0.075f, -6f)),
+                K(1.3f,  185f,  0.02f, -0.13f,   0f, B(0.085f, 0.088f, 0.070f, -2f), turn: 120f, behind: true),
+                K(1.6f,  165f, -0.06f, -0.11f,  10f, B(0.080f, 0.085f, 0.045f, 2f), turn: 240f, behind: true),
+                K(1.8f,  100f, -0.08f,  0.05f,  18f, B(0.040f, 0.075f, 0.040f, 4f), turn: 320f, behind: true),
+                K(2.0f,   35f,  0.00f,  0.22f,  24f, B(-0.012f, 0.068f, 0.048f, 4f), turn: 360f, away: 45f),
+                K(3.0f,   35f,  0.00f,  0.22f,  24f, B(-0.012f, 0.068f, 0.048f, 4f), turn: 360f, away: 45f),
+            }},
+            // HeavySpinRiseBack (the two-sided wind-ups): HeavySpinRise for a swing that ends BACKHAND - the
+            // blade behind, the body turned away. It drops low behind as the step and the turn begin (a pendulum, not
+            // up and over: the user's "the sword comes up too soon"), trails low through the turn, and slings up the
+            // back and over onto HeavyCrash's first key, as the forehand one does.
+            new ComboMotion { Torso = HeavyTorso, CockSeconds = 0.04f, StrikeSeconds = 0.44f, MaxStrike = 0.9f, Keys = new[]
+            {
+                K(0.0f,  100f, -0.05f,  0.14f,  16f, B(0.020f, 0.055f, 0.020f, 8f), away: 70f, behind: true),
+                K(1.0f,  115f, -0.06f,  0.06f,  14f, B(0.050f, 0.070f, 0.045f, 5f), away: 55f, behind: true),
+                K(1.3f,  160f, -0.05f, -0.11f,   8f, B(0.085f, 0.088f, 0.070f, 0f), turn: 120f, behind: true),
+                K(1.6f,  168f, -0.06f, -0.11f,  10f, B(0.080f, 0.085f, 0.045f, 2f), turn: 240f, behind: true),
+                K(1.8f,  100f, -0.08f,  0.05f,  18f, B(0.040f, 0.075f, 0.040f, 4f), turn: 320f, behind: true),
+                K(2.0f,   35f,  0.00f,  0.22f,  24f, B(-0.012f, 0.068f, 0.048f, 4f), turn: 360f, away: 45f),
+                K(3.0f,   35f,  0.00f,  0.22f,  24f, B(-0.012f, 0.068f, 0.048f, 4f), turn: 360f, away: 45f),
+            }},
         };
+
+        /// <summary>Whether <paramref name="motion"/> ENDS backhand - its last frame's blade behind the body
+        /// (the keys' world angle, 0 up, -90 along the facing, +90 behind, read off Animate as arm + body). The
+        /// heavy's spin charge picks its wind-up by it (COMBAT-DEPTH.md, the two-sided wind-ups).</summary>
+        public static bool EndsBackhand(AttackMotion motion, bool alt)
+        {
+            float arm = 0f, back = 0f, body = 0f;
+            var reach = Vector3.zero;
+            Animate(motion, 1f, alt, false, 0.42f, ref arm, ref back, ref body, ref reach);
+            float blade = Mathf.DeltaAngle(0f, arm + body);
+            return blade > 0f && blade < 175f;
+        }
 
         /// <summary>The combo's cock and strike boundaries as fractions of the swing - Chop's
         /// rule (absolute seconds, clamped), so a basic snaps the same at any tempo.</summary>
@@ -765,7 +920,7 @@ namespace Convergence.Art.Gear
         {
             ComboBracket(c, ComboPhaseAt(c, k, seconds), out var a, out var b, out float u);
             float blade = Mathf.LerpUnclamped(a.Blade, b.Blade, u);
-            bodySpin = Mathf.Lerp(a.Waist, b.Waist, u);
+            bodySpin = Mathf.Lerp(a.Waist, b.Waist, u) * c.Torso;
             armSwing = blade - bodySpin;
             backSwing = Mathf.Lerp(a.Back, b.Back, u);
             armReach = ReachFor(Vector2.Lerp(a.Fist, b.Fist, u), armSwing);
@@ -786,7 +941,9 @@ namespace Convergence.Art.Gear
         static SwingBody ComboBody(ComboMotion c, float k, float seconds)
         {
             ComboBracket(c, ComboPhaseAt(c, k, seconds), out var a, out var b, out float u);
-            return SwingBody.Lerp(a.Body, b.Body, u);
+            var body = SwingBody.Lerp(a.Body, b.Body, u);
+            body.Lean *= c.Torso;
+            return body;
         }
 
         /// <summary>How far turned away, and turned round, the combo is at <paramref name="k"/>,

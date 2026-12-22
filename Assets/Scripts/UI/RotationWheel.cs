@@ -119,7 +119,7 @@ namespace Convergence.UI
 
             var mid = new Vector2(0.5f, 0.5f);
             float top = (OuterR + 8f) * UnitsPerTexel;
-            var nameRt = UiKit.Rect(rt, "name", mid, mid, new Vector2(-100, top), new Vector2(100, top + 28));
+            var nameRt = UiKit.Rect(rt, "name", mid, mid, new Vector2(-150, top), new Vector2(150, top + 28));   // room for the art's button prompt
             w._name = UiKit.Label(nameRt, "", 20, NameRest, TextAnchor.MiddleCenter);
             UiKit.Legible(w._name);
             Shadowed(w._name);
@@ -218,7 +218,7 @@ namespace Convergence.UI
             _lastStreak = streak;
 
             bool fog = p.Ledger != null && p.Ledger.HideChainHud;
-            bool banked = p.FinisherNext;
+            bool banked = p.ArtBanked;
             float step = 360f / n;
             float turn = Turn(now) * step;    // eases from -step to 0 as the wheel settles
 
@@ -254,7 +254,10 @@ namespace Convergence.UI
         internal static int WeightOf(Moveset m)
         {
             if (m == null || m.Id == EchoId || m.Finisher == null) return 0;
-            return m.Finisher.Weight switch
+            // The combat depth prototype prices arts by the audit's weights (PlayerController.DepthWeight).
+            var weight = Tuning.CombatDepth.On && m.Class == Art.Gear.WeaponClass.Greatsword
+                ? PlayerController.DepthWeight(m) : m.Finisher.Weight;
+            return weight switch
             {
                 FinisherWeight.Light => 1,
                 FinisherWeight.Medium => 2,
@@ -290,6 +293,10 @@ namespace Convergence.UI
         void Labels(PlayerController p, bool banked, bool fog, int streak)
         {
             string name = fog ? "" : p.ActiveMoveset.DisplayName.ToUpperInvariant();
+            // The art's button once the meter pays for it (the combat depth prototype; the user, 2026-12-20) - not on
+            // touch, where the ART button itself lights.
+            if (!fog && banked && p.DepthActive && !Core.Controls.TouchMode)
+                name += Core.Controls.GamepadMode ? "  " + GamepadGlyphs.Art : "  [RMB]";
             if (name != _shownName) { _shownName = name; UiKit.SetText(_name, name); }
             UiKit.SetColor(_name, banked ? GlyphBanked : NameRest);
 
@@ -411,6 +418,7 @@ namespace Convergence.UI
                 if (d < HubR) _px[y * Size + x] = d >= HubR - 1f ? BronzeMd : BronzeSh;
             }
 
+            if (p.DepthActive) { DrawMeter(p); return; }
             int lamps = Mathf.Max(1, p.BasicsPerChain);
             int lit = Mathf.Min(p.ComboIndex, lamps);
             if (p.FinisherNext) lit = lamps;
@@ -420,6 +428,26 @@ namespace Convergence.UI
             for (int y = 0; y < 4; y++)
             for (int x = 0; x < 4; x++)
                 Put(x0 + i * 6 + x, y0 + y, i < lit ? LampOn : LampOff);
+        }
+
+        /// <summary>
+        /// THE COMBAT DEPTH PROTOTYPE's art meter in the hub, in place of the chain's lamps (a placeholder look -
+        /// the user: the meter's style to fit the game later): a bar of two charges, the next art's price marked,
+        /// lit to the charge held; past the price (overcharge) in the perfect green.
+        /// </summary>
+        void DrawMeter(PlayerController p)
+        {
+            const int W = 18, H = 4;
+            int x0 = Mathf.FloorToInt(Centre) - W / 2, y0 = Mathf.FloorToInt(Centre) - H / 2;
+            float cap = Tuning.CombatDepth.MeterCap, cost = p.NextArtCost;
+            int lit = Mathf.RoundToInt(Mathf.Clamp01(p.ArtMeter / cap) * W);
+            int price = Mathf.RoundToInt(Mathf.Clamp01(cost / cap) * W);
+            for (int x = 0; x < W; x++)
+            for (int y = 0; y < H; y++)
+                Put(x0 + x, y0 + y, x < lit ? (x >= price ? (Color32)T.Perfect : LampOn) : LampOff);
+            // The price: a bright tick through the bar, above and below it.
+            int tx = x0 + Mathf.Clamp(price, 1, W) - 1;
+            for (int y = -1; y <= H; y++) Put(tx, y0 + y, BronzeHi);
         }
 
         /// <summary>The fixed pointer over the top socket: it does not turn with the wheel. Steps

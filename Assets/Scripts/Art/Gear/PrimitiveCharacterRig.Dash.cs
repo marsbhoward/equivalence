@@ -33,6 +33,15 @@ namespace Convergence.Art.Gear
         /// <summary>The skid out of a dash: weight caught back on the heels.</summary>
         static SwingBody DashSkid => new(0.04f, 0.06f, 0f, 6f);
 
+        /// <summary>How much of the dash's BODY a dash shows (1 a dash's own): the bow's moving shot slides with a
+        /// light lean so the archer still stands to the draw (COMBAT-DEPTH.md). Set by the move that dashes.</summary>
+        [System.NonSerialized] float _dashBodyShare = 1f;
+        public void SetDashBodyShare(float share) => _dashBodyShare = Mathf.Clamp01(share);
+
+        /// <summary>See ICharacterRig.HoldLegsToAim: seconds left of the legs held to the aim (EightDirTarget).</summary>
+        [System.NonSerialized] float _legsToAim;
+        public void HoldLegsToAim(float seconds) => _legsToAim = Mathf.Max(0f, seconds);
+
         float _dash;        // 0..1, how far the dash pose has taken the body
         bool _dashHeld;     // the dash itself still running (else the skid out of it)
         bool _dashAway;     // this dash goes away from the facing - fixed at the takeoff
@@ -43,6 +52,7 @@ namespace Convergence.Art.Gear
         /// <summary>After AdvanceGait: the dash weight, and the walk handing the legs over to it.</summary>
         void AdvanceDash(float dt)
         {
+            _legsToAim = Mathf.Max(0f, _legsToAim - dt);
             if (DevPlainDash) { _dash = 0f; _dashHeld = false; return; }
             bool held = DashingNow;
             if (held && !_dashHeld)
@@ -66,7 +76,7 @@ namespace Convergence.Art.Gear
             if (_dash <= 0f) return;
             var body = _dashHeld ? DashDrive : DashSkid;
             if (_dashHeld && _dashAway) body.Lean = -body.Lean * DashBackLeanShare;
-            float w = Mathf.SmoothStep(0f, 1f, _dash);
+            float w = Mathf.SmoothStep(0f, 1f, _dash) * _dashBodyShare;
             _poseBody = SwingBody.Lerp(_poseBody, body, w);
             if (_dashHeld)
             {

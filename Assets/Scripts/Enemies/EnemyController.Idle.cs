@@ -225,7 +225,7 @@ namespace Convergence.Enemies
             if (_over == null) return;
             float top = _over.position.y + 0.6f;
             foreach (var r in _over.GetComponentsInChildren<SpriteRenderer>())
-                if (r.enabled && r.sprite != null && r.sortingOrder < SortingOrders.StatusOverlay) top = Mathf.Max(top, r.bounds.max.y);
+                if (r.enabled && r.sprite != null && r.sortingOrder < SortingOrders.StatusOverlay) top = Mathf.Max(top, r.bounds.max.y - (r.name == ArmorRing.ChildName ? ArmorRing.Slack : 0f));
             // a hop up as it appears, then it settles
             float hop = _t < 0.12f ? (0.12f - _t) * 1.2f : 0f;
             transform.position = new Vector3(_over.position.x, top + 0.12f + hop, 0f);

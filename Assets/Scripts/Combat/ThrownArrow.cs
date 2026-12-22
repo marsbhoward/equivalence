@@ -65,6 +65,15 @@ namespace Convergence.Combat
         /// a pair whose other basic was a move counts twice.</summary>
         public int BasicsWorth = 1;
 
+        /// <summary>The combat depth prototype (PlayerController.Depth): 1 the player's light shot, 2 the full
+        /// draw; fills the art meter once, on the first body. 0 for everything else.</summary>
+        public int DepthFeed;
+        /// <summary>A light's share of a charge (PlayerController.LightShare), taken as it was loosed.</summary>
+        public float DepthShare;
+        /// <summary>The bow light combo's last shot: its serial, so its landing freezes the game once
+        /// (PlayerController.DepthEnderLanded); 0 for every other arrow.</summary>
+        public int DepthEnder;
+
         /// <summary>Called with each body this arrow strikes, after the hit (the Four Birds' swan
         /// arrow splits, its peacock arrow marks).</summary>
         public System.Action<Health, DamageInfo> OnHit;
@@ -365,6 +374,9 @@ namespace Convergence.Combat
 
             _player?.Resource?.OnHitLanded(body, info);
             _player?.NotifyThrownHit(body, info, t, first, BasicsWorth);
+            // The combat depth prototype's meter: a light (1) or the full draw (2), once, on the first body.
+            if (DepthFeed != 0 && first) { _player?.DepthThrownLanded(body, DepthFeed == 2, DepthShare); DepthFeed = 0; }
+            if (DepthEnder != 0 && first) { _player?.DepthEnderLanded(DepthEnder); DepthEnder = 0; }
             OnHit?.Invoke(body, info);
 
             TexelFx.Hit(where, _element, _travel);

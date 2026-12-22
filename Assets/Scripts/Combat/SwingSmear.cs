@@ -42,6 +42,10 @@ namespace Convergence.Combat
 
         const int Capacity = 64;
 
+        /// <summary>The motion sheet's clock (Editor/MotionSheet steps its figures by hand); -1 in play.</summary>
+        public static float DevClock = -1f;
+        static float Now => DevClock >= 0f ? DevClock : Time.time;
+
         /// <summary>Half the canvas in world units: shoulder offset + a full greatsword at the
         /// arena's visual scale + a lunge, with room to spare.</summary>
         const float HalfExtent = 2.4f;
@@ -66,8 +70,14 @@ namespace Convergence.Combat
         float _turnDir;
         bool _reversed;
         float _startedAt;
+        /// <summary>Seconds after the start that the cut begins (-1: a share of the window, ArcWindUpShare).</summary>
+        float _cutAfter = -1f;
 
-        public static void Play(ICharacterRig rig, Transform player, float seconds, bool finisher, bool flame = false)
+        /// <param name="cutAfter">When the cut starts, seconds from now; -1 leaves it to the window's share
+        /// (ArcWindUpShare). A swing whose follow-through runs long (the combo's last hit) passes the rig's strike
+        /// start, or the share would put the arc's first frame after the contact.</param>
+        public static void Play(ICharacterRig rig, Transform player, float seconds, bool finisher, bool flame = false,
+                                float cutAfter = -1f)
         {
             if (rig == null || player == null || seconds <= 0f) return;
             // A weapon art draws no smear - its element's picture is its own (ElementArtFx); Ignite's flame still smears.
@@ -75,7 +85,7 @@ namespace Convergence.Combat
             if (finisher && !flame)
             {
                 var last = player.GetComponentInChildren<SwingSmear>(true);
-                if (last != null) last._recordUntil = Mathf.Min(last._recordUntil, Time.time);
+                if (last != null) last._recordUntil = Mathf.Min(last._recordUntil, Now);
                 return;
             }
             var weapon = rig.WeaponRenderer;
@@ -95,12 +105,13 @@ namespace Convergence.Combat
             // Cleared, never continued: between swings the arm returns toward rest, and joining
             // the last swing's end to this one's start would smear a fan across the body.
             s._count = 0;
-            s._recordUntil = Time.time + seconds;
-            s._movedAt = Time.time;
+            s._recordUntil = Now + seconds;
+            s._movedAt = Now;
             s._arcFrom = 0;
             s._turnDir = 0f;
             s._reversed = false;
-            s._startedAt = Time.time;
+            s._startedAt = Now;
+            s._cutAfter = cutAfter;
             s.enabled = true;
         }
 
@@ -132,7 +143,7 @@ namespace Convergence.Combat
         void LateUpdate()
         {
             EnsureCanvas();
-            float now = Time.time;
+            float now = Now;
             float window = _finisher ? Tuning.Smear.FinisherWindow : Tuning.Smear.BasicWindow;
             if (_flame) window = Mathf.Max(window, Tuning.FireFx.SmearWindow);
 
@@ -147,7 +158,8 @@ namespace Convergence.Combat
                 float still = Mathf.Min(_movedAt, Mathf.Max(_recordUntil, _count > 0 ? _samples[_count - 1].Time : now));
                 float fade = 1f - Mathf.Clamp01((now - still) / Tuning.Smear.ArcFadeSeconds);
                 // the wind-up draws nothing: the arc waits for the cut (a reversal), or for a swing with no backswing
-                bool cutting = _reversed || now - _startedAt > (_recordUntil - _startedAt) * Tuning.Smear.ArcWindUpShare;
+                float windUp = _cutAfter >= 0f ? _cutAfter : (_recordUntil - _startedAt) * Tuning.Smear.ArcWindUpShare;
+                bool cutting = _reversed || now - _startedAt > windUp;
                 if (_count < 2 || fade <= 0f || !cutting)
                 {
                     if (_sr != null) _sr.enabled = false;
@@ -334,7 +346,7 @@ namespace Convergence.Combat
         void Triangle(Vector2 a, Vector2 b, Vector2 c, Color32 colour, float flameAge = -1f)
         {
             bool flame = flameAge >= 0f;
-            int frame = Mathf.FloorToInt(Time.time * 20f);
+            int frame = Mathf.FloorToInt(Now * 20f);
             if (flame) colour = FireArt.At(0.18f + Mathf.Clamp01(flameAge) * 0.82f);   // yellow at the blade, never white
             float ppu = Tuning.Smear.Ppu;
             float half = _size * 0.5f;

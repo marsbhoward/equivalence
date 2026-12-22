@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minimal run HUD, round 2</title>
+<meta name="claude:search" content="A pick mock for a pixel-art arena roguelite's in-run HUD, round two: the chosen one-corner layout walked through the moments a player has to read it (first run, art ready, taking a hit, low health, between waves, the last enemies, a boss, the run clock), on desktop and phone, with pick cards and a submit dock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=IM+Fell+English+SC&family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@400;600&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:#0e0c12;--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 10px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.seg{display:inline-flex;border:1px solid #4a4255;border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:600 14px Inter;background:transparent;color:inherit;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8b640;color:#14110a}
+main .seg{border-color:var(--line)}
+.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+/* the stage: a 1920x1080 frame scaled to fit */
+.stage{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+.stage.phone{border-radius:28px;box-shadow:0 0 0 10px #0c0b10,0 0 0 11px #3a3442;margin:11px}
+.cv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.cv>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cv .h{position:absolute;transition:opacity .4s}
+.cv.calm .h.fade{opacity:.28}
+@media (prefers-reduced-motion:reduce){.cv .h{transition:none}}
+.cv svg{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:visible}
+.px{font-family:"Pixelify Sans",monospace;color:#f3ead8;text-shadow:3px 3px 0 #0a0a0e,-1px -1px 0 #0a0a0e,2px -1px 0 #0a0a0e,-1px 2px 0 #0a0a0e}
+.cap{font-family:Silkscreen,monospace;color:#d9cdb5;text-shadow:3px 3px 0 #0a0a0e,-1px -1px 0 #0a0a0e}
+.what{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin:12px 0 0}
+.what div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--cell);font-size:15px}
+.what b{display:block;font-size:16px;margin-bottom:2px}
+.what ul{margin:4px 0 0;padding-left:18px}
+.what li{margin:2px 0}
+/* the inventory */
+.inv{display:grid;gap:6px;margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:6px;font-size:14px}
+.row>*{border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--cell)}
+.row.head>*{background:transparent;border:0;font-weight:600;padding-block:2px}
+.row b{font-weight:600}
+.gone{color:var(--mute)}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr)}.row.head{display:none}.row>*:not(:first-child)::before{content:attr(data-l) ": ";font-weight:600}}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+.tag2{display:inline-block;font:600 12px Inter;color:var(--gold);margin-left:6px}
+</style>
+<style>
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.steps button{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.steps button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.say{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px;margin-top:12px}
+@media(max-width:760px){.say{grid-template-columns:minmax(0,1fr)}}
+.say>div{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:var(--cell)}
+.say h3{font:600 18px Inter;margin:0 0 4px}
+.say p{margin:0 0 6px;font-size:15px}
+.say .why{border-left:4px solid var(--gold)}
+.say ul{margin:4px 0 0;padding-left:18px;font-size:15px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
+.pulse{animation:pulse .8s steps(4) infinite}
+@keyframes pop{0%{transform:translateY(8px);opacity:0}20%,80%{transform:none;opacity:1}100%{opacity:1}}
+.pop{animation:pop 1.2s ease-out both}
+@media (prefers-reduced-motion:reduce){.pulse,.pop{animation:none}}
+.key{font-family:Silkscreen,monospace;font-size:18px;color:#f3ead8;background:#1b1720;border:2px solid #6b6078;border-bottom-width:4px;padding:0 6px;line-height:24px;display:inline-block}
+.fell{font-family:"IM Fell English SC",serif;color:#f3ead8;text-shadow:2px 2px 0 #0a0a0e}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>One corner, moment by moment</h1>
+<p>Your round-one picks: B, the floor only at top right, the armour line in the GEAR sheet, the controls line in the pause menu, fading between waves, icon-only touch buttons, MENU and GEAR on the phone only. Here B goes through the moments a player has to read it, to check each one still says what to do without the words that were taken out.</p>
+</div></header>
+<main><div class="wrap">
+
+<section style="border:0;margin-top:0;padding-top:0">
+<div class="steps" id="steps" role="group" aria-label="Moment"></div>
+<div class="ctl">
+<div class="seg" id="dseg" role="group" aria-label="Device">
+<button data-d="desk" aria-pressed="true">Desktop</button><button data-d="phone" aria-pressed="false">Phone</button>
+</div>
+</div>
+<div class="stage" id="stage"><div class="cv" id="cv"></div></div>
+<div class="say" id="say"></div>
+<p class="small">Drawn over a real capture with the HUD off, at the game's 1080p sizes. Pulses and pops play live; they stop under reduced motion.</p>
+</section>
+
+<section>
+<h2>Picks</h2>
+<p class="lede">One card per choice. My picks are marked.</p>
+<div class="qs" id="qs"></div>
+</section>
+</div></main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+
+<script>
+{
+const ICON={
+sword:["..........X",".........X.","........X..",".......X...","..X...X....","...X.X.....","....X......","...X.X.....","..X...X....",".X.........","X.........."],
+shield:["XXXXXXXXXXX","X.........X","X....X....X","X...XXX...X","X....X....X","X.........X",".X.......X.","..X.....X..","...X...X...","....X.X....",".....X....."],
+fire:[".....X.....","....X.X....","....X.X....","...X...X...","...X...X...","..X.....X..","..X.....X..",".X.......X.",".X.......X.","X.........X","XXXXXXXXXXX"],
+down:[".....X.....",".....X.....",".....X.....",".....X.....","..XXXXXXX..","...XXXXX...","....XXX....",".....X.....","...........","XXXXXXXXXXX","..........."],
+thrust:["...........","...........","........X..","........XX.","XXXXXXXXXXX","........XX.","........X..","...........","XXX........","...........","..........."],
+slash:["..........X",".........X.","........X..",".......X...","......X....",".....X.....","....X......","...X.......","..X........",".X.......XX","X........XX"],
+phial:["....XXX....","....X.X....","....X.X....","...X...X...","..X.....X..",".X.......X.",".XXXXXXXXX.",".XXXXXXXXX.",".XXXXXXXXX.","..XXXXXXX..","..........."],
+arrow:["...........","....X......","....XX.....","....XXX....","XXXXXXXX...","XXXXXXXXX..","XXXXXXXX...","....XXX....","....XX.....","....X......","..........."]
+};
+function pix(name,x,y,size,col){const g=ICON[name],n=g.length,s=size/n;let r="";
+ g.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==="X")r+=`<rect x="${(x+i*s).toFixed(1)}" y="${(y+j*s).toFixed(1)}" width="${(s+.4).toFixed(1)}" height="${(s+.4).toFixed(1)}"/>`}));
+ return `<g fill="${col}" shape-rendering="crispEdges">${r}</g>`;}
+const P=(cx,cy,r,a)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
+function arc(cx,cy,r,a0,a1,col,w){if(a1-a0>=359.9)return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}"/>`;const [x0,y0]=P(cx,cy,r,a0),[x1,y1]=P(cx,cy,r,a1),big=Math.abs(a1-a0)>180?1:0;
+ return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${big} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${w}"/>`;}
+const C={bronzeL:"#d9a866",lamp:"#f1e3c3",off:"#463d52",gold:"#ecc35c",hp:"#e0455a",arm:"#8fb4e8",fire:"#f2742f",phial:"#d6c2f0"};
+const H=(html,cls="")=>`<div class="h ${cls}" style="left:0;top:0">${html}</div>`;
+const T=(x,y,html,cls="",st="")=>`<div class="h ${cls}" style="left:${x}px;top:${y}px;${st}">${html}</div>`;
+
+// the moments: what B shows in each
+const S={
+ first:{t:"First run",hp:1,meter:.33,first:1,
+  say:["The first runs keep the words","Touch buttons carry their names under the icons for a player's first three runs, then drop them; on desktop, the cluster's key caps (SHIFT, F, RMB) show the same way. Long-press a touch button any time and its name shows."],
+  why:["What a new player needs","Which button does what, without reading a controls line. The names sit where the thumb or eye already is, and leave once they are learned."]},
+ ready:{t:"Art ready",hp:1,meter:1,ready:1,
+  say:["The art lights","The meter reaches the price: the glyph turns gold, its name pops over it for a moment (OVERHAND), and the button shows: RMB on desktop, the ART button's gold ring on a phone."],
+  why:["Why three signals","The glyph is the steady state, the name says which art, the button says how. After the pop only the gold glyph and the button stay."]},
+ hit:{t:"Taking a hit",hp:.87,lost:1,meter:.67,
+  say:["The bar shows what went","The lost part of the health bar flashes white and drains after a beat; the number ticks down with it. Armour is the thin blue line above: it empties first."],
+  why:["Why a chunk","A bar that just shrinks is hard to read mid-dodge; the white chunk shows how big the hit was."]},
+ low:{t:"Low health",hp:.22,meter:.67,low:1,
+  say:["Low health asks for the phial","Under a quarter the bar pulses, the number turns red, and the phial pips glow with their key (F), or the PHIAL button lights on a phone."],
+  why:["Why the phial lights","It is the answer to low health; lighting it is the hint, with no text."]},
+ calm:{t:"Between waves",hp:.87,meter:.67,calm:1,
+  say:["Everything settles","The cluster fades to a quarter until something changes: a hit, a pickup, the meter filling, an enemy appearing. Health stays full strength while it is below full."],
+  why:["Why health stays","The one number worth a glance between waves is how hurt you are."]},
+ last:{t:"Last enemies",hp:.87,meter:.67,last:1,
+  say:["The count went, so the stragglers point","With the enemy count gone from the corner, the last two enemies off screen get a small arrow at the screen's edge, in their direction."],
+  why:["Why arrows","Without the count a player can't tell a floor is almost clear; an arrow says where, not just how many."]},
+ boss:{t:"A boss",hp:.87,meter:.67,boss:1,
+  say:["The boss bar keeps the top","The boss's bar and name stay at top centre as now; the cluster doesn't move."],
+  why:["Nothing new","The boss bar was already the right shape: one bar, one name, its state beside it."]},
+ clock:{t:"The run clock",hp:1,meter:.33,clock:1,
+  say:["The hourglass still appears","At a ten-minute mark, the warning before it, and every clear, the hourglass shows: top left on desktop, top centre on a phone, where the cluster isn't."],
+  why:["Why it moves on a phone","B's phone cluster takes the top-left corner."]}
+};
+const ORDER=["first","ready","hit","low","calm","last","boss","clock"];
+
+function cluster(dev,s){const top=dev==="phone",bx=54,by=top?56:930,x0=bx+120,fade=s.hp<1?"":"fade";let o="";
+ // the seal: build-up arc; SHIFT on first runs
+ o+=H(`<svg><circle cx="${bx+46}" cy="${by+52}" r="40" fill="#1b1720" stroke="#3b2a28" stroke-width="7"/>${arc(bx+46,by+52,40,0,150,C.fire,7)}${pix("fire",bx+29,by+34,34,"#e77a45")}</svg>`,"fade");
+ if(s.first&&!top)o+=T(bx+16,by+102,`<span class="key">SHIFT</span>`,"fade");
+ // armour line and health bar
+ const w=340,f=s.hp,lost=s.lost?.13:0;
+ o+=H(`<svg><rect x="${x0}" y="${by+14}" width="${w}" height="6" fill="#1a1a24"/><rect x="${x0}" y="${by+14}" width="${w*(s.lost?.6:1)}" height="6" fill="${C.arm}"/>
+  <rect x="${x0}" y="${by+24}" width="${w}" height="18" fill="#2a1418" stroke="#0a0a0e" stroke-width="3"/><rect x="${x0}" y="${by+24}" width="${w*f}" height="18" fill="${C.hp}"/>${lost?`<rect x="${x0+w*f}" y="${by+24}" width="${w*lost}" height="18" fill="#fff"/>`:""}</svg>`,(s.low?"pulse ":"")+fade);
+ o+=T(x0+w+12,by+4,`<span class="px" style="font-size:36px;${s.low?"color:#ff6a6a":""}">${Math.round(189*f)}</span>`,fade);
+ // phial pips (and F)
+ o+=H(`<svg>${[0,1,2].map(i=>`<rect x="${x0+i*22}" y="${by+52}" width="14" height="14" fill="${C.phial}" stroke="${s.low?C.gold:"#0a0a0e"}" stroke-width="${s.low?3:2}"/>`).join("")}</svg>`,(s.low?"pulse":"fade"));
+ if((s.first||s.low)&&!top)o+=T(x0+70,by+46,`<span class="key" style="font-size:15px;line-height:18px">F</span>`,s.low?"":"fade");
+ // the art row
+ const ay=by+84,gold=s.ready?C.gold:C.lamp;
+ o+=H(`<svg><rect x="${x0}" y="${ay}" width="52" height="52" fill="#1f1b26" stroke="${gold}" stroke-width="4"/>${pix("down",x0+9,ay+9,34,gold)}
+  <rect x="${x0+64}" y="${ay+16}" width="200" height="12" fill="${C.off}" stroke="#0a0a0e" stroke-width="2"/><rect x="${x0+64}" y="${ay+16}" width="${200*Math.min(s.meter,2)/2}" height="12" fill="${C.lamp}"/><rect x="${x0+162}" y="${ay+10}" width="4" height="24" fill="${C.bronzeL}"/>
+  ${[...Array(10)].map((_,i)=>`<rect x="${x0+64+i*14}" y="${ay+36}" width="8" height="8" fill="${i<3?"#9ad7ff":"#3a3444"}"/>`).join("")}
+  ${pix("thrust",x0+276,ay+12,24,"#7d7690")}${pix("slash",x0+308,ay+12,24,"#7d7690")}</svg>`,"fade");
+ if(s.ready)o+=T(x0+64,ay-30,`<span class="px pop" style="font-size:26px;color:${C.gold};display:inline-block">OVERHAND</span>`);
+ if((s.ready||s.first)&&!top)o+=T(x0+344,ay+12,`<span class="key" style="${s.ready?`border-color:${C.gold};color:${C.gold}`:""}">RMB</span>`,s.ready?"":"fade");
+ return o;}
+
+function touch(s){const words=s.first;let o="<svg>";
+ const B=(cx,cy,r,icon,name,lit)=>{o+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(18,16,24,.32)" stroke="rgba(255,255,255,.42)" stroke-width="3"/>`+(lit?`<circle cx="${cx}" cy="${cy}" r="${r-7}" fill="none" stroke="${C.gold}" stroke-width="4"/>`:"")+
+  pix(icon,cx-r*.36,cy-r*(words?.5:.36),r*.72,"#f4efe6")+(words?`<text x="${cx}" y="${cy+r*.52}" text-anchor="middle" font-family="Silkscreen" font-size="${r>90?24:17}" fill="#e8c56a">${name}</text>`:"");};
+ B(1716,872,112,"sword","ATTACK");B(1480,930,66,"shield","GUARD");B(1512,742,66,"down","ART",s.ready);B(1650,620,66,"fire","ABILITY");B(1822,672,46,"phial","PHIAL",s.low);
+ o+=`<circle cx="${1822+31}" cy="${672-31}" r="17" fill="#1b1720" stroke="${C.gold}" stroke-width="2"/><text x="${1853}" y="${648}" text-anchor="middle" font-family="Pixelify Sans" font-size="22" fill="#f3ead8">3</text>`;
+ // the pills, top right
+ [["MENU",1665],["GEAR",1815]].forEach(([n,x])=>{o+=`<rect x="${x-65}" y="47" width="130" height="60" rx="30" fill="rgba(18,16,24,.45)" stroke="rgba(255,255,255,.42)" stroke-width="3"/><text x="${x}" y="86" text-anchor="middle" font-family="Silkscreen" font-size="20" fill="#e8c56a">${n}</text>`;});
+ return H(o+"</svg>",(s.low?"":"fade"));}
+
+function floorTag(dev){const x=dev==="phone"?1580:1880;return T(x-240,dev==="phone"?60:26,`<div class="cap" style="font-size:26px;text-align:right">FLOOR 1</div>`,"",`width:240px`);}
+
+function extras(dev,s){let o="";
+ if(s.last){o+=H(`<svg>${pix("arrow",1858,330,40,"#e05a4a")}<g transform="rotate(-90 940 34)">${pix("arrow",920,14,40,"#e05a4a")}</g></svg>`);}
+ if(s.boss){o+=T(560,dev==="phone"?130:40,`<div style="width:800px"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="fell" style="font-size:34px">The Wreathe</span><span class="cap" style="font-size:18px">CALLING</span></div><div style="height:16px;background:#1a1a24;border:3px solid #0a0a0e"><div style="width:72%;height:100%;background:#8c9cff"></div></div></div>`);}
+ if(s.clock){const x=dev==="phone"?900:60,y=dev==="phone"?24:40;
+  o+=T(x,y,`<svg style="position:static;width:auto;height:auto" width="60" height="84"><g shape-rendering="crispEdges"><rect x="6" y="0" width="48" height="8" fill="#b08a52"/><rect x="6" y="76" width="48" height="8" fill="#b08a52"/><polygon points="12,8 48,8 32,40 28,40" fill="none" stroke="#d9cdb5" stroke-width="4"/><polygon points="28,44 32,44 48,76 12,76" fill="none" stroke="#d9cdb5" stroke-width="4"/><polygon points="18,14 42,14 30,36" fill="#e8c98a"/><polygon points="30,56 44,74 16,74" fill="#e8c98a"/></g></svg><div class="cap" style="font-size:18px;text-align:center">19:41</div>`,"pop");}
+ return o;}
+
+const $=id=>document.getElementById(id),cv=$("cv"),stage=$("stage");
+let st={m:"first",d:"desk"};
+$("steps").innerHTML=ORDER.map(k=>`<button data-m="${k}" aria-pressed="${k===st.m}">${S[k].t}</button>`).join("");
+function render(){const s=S[st.m];
+ cv.className="cv"+(s.calm?" calm":"");stage.className="stage"+(st.d==="phone"?" phone":"");
+ cv.innerHTML=`<img src="img/clean.jpg" alt="The fight with the HUD switched off">`+cluster(st.d,s)+floorTag(st.d)+extras(st.d,s)+(st.d==="phone"?touch(s):"");
+ $("say").innerHTML=`<div><h3>${s.say[0]}</h3><p>${s.say[1]}</p></div><div class="why"><h3>${s.why[0]}</h3><p>${s.why[1]}</p></div>`;fit();}
+function fit(){cv.style.transform=`scale(${stage.clientWidth/1920})`;}
+const ro=new ResizeObserver(fit);ro.observe(stage);
+$("steps").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.m=b.dataset.m;$("steps").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render();});
+$("dseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.d=b.dataset.d;$("dseg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render();});
+addEventListener("keydown",e=>{if(e.target.closest("textarea"))return;const i=ORDER.indexOf(st.m);if(e.key==="ArrowRight"||e.key==="ArrowLeft"){const n=ORDER[(i+(e.key==="ArrowRight"?1:ORDER.length-1))%ORDER.length];$("steps").querySelector(`[data-m="${n}"]`).click();}});
+render();
+}
+</script>
+<script>
+const QS=[
+ {"id":"u2-learn","t":"Learning the buttons","place":"First runs","m":"three","d":"Touch buttons show their names under the icons, and the desktop cluster shows its keys, while the player learns them.","o":[["three","First 3 runs, then icons"],["used","Until each button has been used 10 times"],["never","Icons from the start"]]},
+ {"id":"u2-press","t":"Long-press for a name","place":"Phone","m":"yes","d":"Holding a touch button for half a second shows its name over it (it still does its job).","o":[["yes","Yes"],["no","No"]]},
+ {"id":"u2-ready","t":"Art ready","place":"Art","m":"three","d":"Gold glyph, the art's name popping for a beat, and the button (RMB / the ART ring).","o":[["three","All three, as drawn"],["sound","As drawn, plus a short chime"],["less","Gold glyph and button, no name"]]},
+ {"id":"u2-hit","t":"The white chunk","place":"Health","m":"yes","d":"The lost part of the bar flashes white and drains after a beat.","o":[["yes","Yes"],["no","Plain bar"]]},
+ {"id":"u2-low","t":"Low health","place":"Health","m":"yes","d":"Under a quarter: the bar pulses, the number goes red, the phial lights with its key.","o":[["yes","As drawn"],["bar","Bar only, no phial hint"]]},
+ {"id":"u2-last","t":"Last enemies","place":"Edges","m":"two","d":"Edge arrows towards enemies off screen once few are left.","o":[["two","Last 2"],["three","Last 3"],["none","No arrows"]]},
+ {"id":"u2-streak","t":"Perfect streak","place":"Art","m":"row","d":"The ten streak pips (the +2% crit each) as a row under the meter.","o":[["row","Row under the meter"],["none","Only in the GEAR sheet"]]},
+ {"id":"u2-next","t":"Next step","place":"After this","m":"build","d":"Build B behind a switch (Convergence/Dev, like the combat prototype) for you to play, or another round.","o":[["build","Build it behind a switch"],["more","Another round"]]}
+];
+</script>
+<script>
+{
+const QUESTIONS=QS.map(q=>({id:q.id,title:q.place+": "+q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("qs").innerHTML=QS.map(q=>`<article class="q"><h4>${esc(q.t)}<span class="tag2">${esc(q.place)}</span></h4><p>${esc(q.d)}</p><div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`).join("");
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="ui2",ROUND_NAME="Minimal run HUD, round 2 (ui2)";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+prog();
+addEventListener("claude:export",e=>e.detail.setRows("#qs",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

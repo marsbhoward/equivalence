@@ -63,12 +63,13 @@ namespace Convergence.Art.Gear
             m == AttackMotion.Draw || m == AttackMotion.KneelDraw || m == AttackMotion.RecoilDraw
             || m == AttackMotion.LobDraw || m == AttackMotion.HighDraw
             || m == AttackMotion.SnapDraw || m == AttackMotion.CantedDraw || m == AttackMotion.TwinDraw
-            || m == AttackMotion.FlipDraw;
+            || m == AttackMotion.FlipDraw || m == AttackMotion.SpinDraw;
 
         /// <summary>The draw's own clock: the swing's, or the SNAP's faster one.</summary>
         float DrawKNow => _motion == AttackMotion.SnapDraw
             ? Mathf.Min(1f, SwingKNow / Core.Tuning.Bow.SnapRelease)
             : _motion == AttackMotion.FlipDraw ? Mathf.Min(1f, SwingKNow / Core.Tuning.Disengage.LooseAt)
+            : _motion == AttackMotion.SpinDraw ? SpinDrawK(SwingKNow)
             : SwingKNow;
 
         /// <summary>A kindled kit's marks light on the Secret Fire's beat, as the bow's do.</summary>
@@ -331,6 +332,7 @@ namespace Convergence.Art.Gear
             var dir = _aimViews && _aimAngleKnown
                 ? new Vector2(Mathf.Cos(_aimAngle * Mathf.Deg2Rad), Mathf.Sin(_aimAngle * Mathf.Deg2Rad))
                 : (_facingLeft ? Vector2.left : Vector2.right);
+            if (Tumbling) dir = _strikeAim.normalized;   // upside down it shows its other side; the bow stays on the target
             // The HIGH pair: the lob is loosed with the bow raised toward the sky above the aim, and
             // the art from there comes down onto the aim while the arrow is nocked.
             float raise = 0f;

@@ -21,12 +21,18 @@ namespace Convergence.EditorTools
     ///
     /// One PNG per frame (1/30 s), every style in one row, today's first.
     /// </summary>
-    public static class MotionSheet
+    public static partial class MotionSheet
     {
         const string RootName = "motion-sheet";
         static readonly Vector2 Origin = new(7000f, 5000f);
-        const float CellW = 2.6f, CellH = 1.9f, Lift = 0.3f;
-        const float Step = 1f / 120f, FrameEvery = 1f / 30f;
+        static float CellW => _weapon == "heavy" ? 3.4f : _weapon == "ender" ? 3.0f : _weapon == "discender" ? 5.5f : _weapon == "bowender" ? (BowRound == 8 ? 4.4f : BowRound >= 3 ? 5.4f : 7.0f) : 2.6f;
+        // The heavy mock's strikes reach into the ground in front: a taller cell, set lower.
+        static bool Wide => _weapon == "heavy" || _weapon == "ender" || _weapon == "discender" || _weapon == "bowender";
+        static bool Eight => _weapon == "bowender" && BowRound >= 3;   // the bow's eight directions slide up and down too
+        static float CellH => Eight && BowRound == 8 ? 6.0f : Eight ? 4.6f : Wide ? 2.4f : 1.9f;
+        static float Lift => Eight ? 0.1f : Wide ? 0.05f : 0.3f;
+        const float Step = 1f / 120f;
+        static float FrameEvery => _weapon == "ender" || _weapon == "discender" || _weapon == "bowender" ? 1f / 60f : 1f / 30f;
 
         static readonly string[] Armour =
         {
@@ -53,8 +59,8 @@ namespace Convergence.EditorTools
             _final = final;
             _perfect = perfect;
             var root = new GameObject(RootName);
-            string weaponId = weapon switch { "disc" => "tier_hauberk_disc", "bow" => "tier_hauberk_bow", _ => "tier_hauberk_greatsword" };
-            int n = final ? 1 + Elements.Length : PrimitiveCharacterRig.MotionStyleNames.Length;
+            string weaponId = weapon switch { "disc" or "discender" => "tier_hauberk_disc", "bow" or "bowender" => "tier_hauberk_bow", _ => "tier_hauberk_greatsword" };
+            int n = weapon == "ender" ? Enders.Length : weapon == "discender" ? DiscEnders.Length : weapon == "bowender" ? BowEnders.Length : weapon == "heavy" ? HeavyPairs.GetLength(0) : final ? 1 + Elements.Length : PrimitiveCharacterRig.MotionStyleNames.Length;
             for (int s = 0; s < n; s++)
             {
                 var go = new GameObject($"style.{s}");
@@ -76,11 +82,14 @@ namespace Convergence.EditorTools
                                  strung ? w.BowNockBottom : Vector2.zero, strung ? w.BowStringColor : Color.black);
                 rig.SetContactShadow(true);
                 rig.SetFacing(Vector2.right);
+                // The heavy mock draws as the arena's player does: the eight views (a turn shows its back and sides).
+                if (weapon == "heavy" || weapon == "ender" || weapon == "discender" || weapon == "bowender") { rig.SetAimViews(PrimitiveCharacterRig.DevEightDir); ((PrimitiveCharacterRig)rig).DevTravelOwn = Vector2.right; }
                 _rigs.Add((PrimitiveCharacterRig)rig);
             }
+            if (weapon == "heavy") MakeRings(root);
             // Every behaviour under the sheet is stepped by hand from here on - scanned again after
             // the first frames, because the rig adds some itself (the cape's ClothBend) on its first Update.
-            _plan = PlanFor(weapon);
+            _plan = weapon == "ender" ? EnderPlan() : weapon == "discender" ? DiscEnderPlan() : weapon == "bowender" ? BowEnderPlan() : PlanFor(weapon);
             _t = 0f; _nextFrame = 0f; _frame = 0; _beat = 0;
             PrimitiveCharacterRig.DevDt = Step;
             Scan(root);
@@ -98,8 +107,152 @@ namespace Convergence.EditorTools
         // whose draw outlasts the bar: the bar times the draw, and the loose is the strike. A bow's
         // arrow leaves at the end of the draw (ReleaseArrow, LooseArrow) - the rig holds full draw
         // until then.
+        // ---- MOCK round heavy1 (COMBAT-DEPTH.md): one figure per candidate heavy pair. Each plays the
+        // HEAVY COMBO (charge, release, charge, release), then the LIGHT COMBO (Crescent, Rise, Crescent)
+        // with the first heavy straight after - the mix string. The charge is the motion's first key held
+        // by HoldSwingStart; released at the perfect beat (HeavyCharge + half the window).
+        // Round heavy3 (the user's pair): a poke, then a full spin into a crash - A the mid-height Drive,
+        // B a low lunging poke.
+        // heavy3 picks: the Drive, then the spin crash - and the spin crash is also the heavy after a light combo.
+        static readonly AttackMotion[,] HeavyPairs =
+        {
+            { AttackMotion.HeavyDrive, AttackMotion.HeavyCrash },
+        };
+        /// <summary>Round heavy5: the second heavy's CHARGE is a spin (HeavySpinRise) arriving on the crash's
+        /// first key, then held; the release is the crash alone. Seconds into the charge the spin takes.</summary>
+        /// <summary>The two-sided wind-ups' check: the light string ends on the backhand (Cut, Rise) and the spin
+        /// charge is HeavySpinRiseBack. Set from eval before Setup("heavy").</summary>
+        public static bool SpinBackhand;
+        static bool _spinBack;
+                const float SpinRiseSeconds = 0.50f;
+        /// <summary>A small REAL step with each strike (the user: "a bit", never dash-like), units, per pair.</summary>
+        static readonly float[,] HeavyTravel = { { 0.40f, 0.30f, 0.22f } };   // [2]: the step into the spin
+        const float TravelSeconds = 0.22f;
+        static readonly List<(float t0, int k)> _moves = new();
+        static float _moveReset;
+        static readonly List<Vector3> _homes = new();
+        /// <summary>Seconds to full charge, the perfect window after it, and a heavy swing's length (mock).</summary>
+        public const float HeavyCharge = 0.55f, HeavyWindow = 0.10f, HeavySwing = 1.0f;
+        /// <summary>When each charge started (seconds into the plan) - the page's overlay reads them.</summary>
+        public static readonly List<float> HeavyChargeStarts = new();
+
+        // The heavy's CHARGE PICTURE (mock): a ring on the ground round the feet closing in on a fixed
+        // inner mark over the charge; when it meets the mark it turns white for the perfect window.
+        // Distinct from the art's timing arc (beside the figure, filling upward).
+        static readonly List<(SpriteRenderer ring, SpriteRenderer mark)> _rings = new();
+        const float RingFrom = 0.95f, RingTo = 0.34f, FeetDrop = 0.43f;
+        static Sprite _ringThin, _ringThick;
+
+        static Sprite RingSprite(int thick)
+        {
+            const int N = 96; var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point };
+            var px = new Color32[N * N];
+            for (int y = 0; y < N; y++) for (int x = 0; x < N; x++)
+            {
+                float d = Mathf.Sqrt((x + 0.5f - N / 2f) * (x + 0.5f - N / 2f) + (y + 0.5f - N / 2f) * (y + 0.5f - N / 2f));
+                px[y * N + x] = d <= N / 2f && d > N / 2f - thick ? new Color32(255, 255, 255, 255) : new Color32(0, 0, 0, 0);
+            }
+            tex.SetPixels32(px); tex.Apply();
+            return Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), N);   // one unit across
+        }
+
+        static void MakeRings(GameObject root)
+        {
+            _rings.Clear();
+            _ringThin ??= RingSprite(3); _ringThick ??= RingSprite(6);
+            foreach (var rig in _rigs)
+            {
+                SpriteRenderer Make(string name, int order)
+                {
+                    var go = new GameObject(name);
+                    go.transform.SetParent(root.transform, true);
+                    go.transform.position = rig.transform.position + Vector3.down * FeetDrop;
+                    var sr = go.AddComponent<SpriteRenderer>();
+                    sr.sprite = _ringThin; sr.sortingOrder = order; sr.enabled = false;
+                    return sr;
+                }
+                _rings.Add((Make("charge-ring", 2), Make("charge-mark", 1)));
+            }
+        }
+
+        static void TickTravel()
+        {
+            if (_homes.Count != _rigs.Count) { _homes.Clear(); foreach (var r in _rigs) _homes.Add(r.transform.position + Vector3.left * 0.35f); }
+            for (int i = 0; i < _rigs.Count; i++)
+            {
+                float off = 0f;
+                foreach (var (t0, k) in _moves)
+                {
+                    if (_moveReset >= 0f && _t >= _moveReset && t0 < _moveReset) continue;
+                    float u = Mathf.Clamp01((_t - t0) / TravelSeconds);
+                    off += HeavyTravel[i, k] * u * u * (3f - 2f * u);
+                }
+                _rigs[i].transform.position = _homes[i] + Vector3.right * off;
+                var (ring, mark) = _rings.Count > i ? _rings[i] : (null, null);
+                if (ring != null) { var feet = _rigs[i].transform.position + Vector3.down * FeetDrop; ring.transform.position = feet; mark.transform.position = feet; }
+            }
+        }
+
+        static void TickRings()
+        {
+            float hold = HeavyCharge + HeavyWindow * 0.5f, p = -1f;
+            foreach (var s0 in HeavyChargeStarts) if (_t >= s0 && _t < s0 + hold) p = (_t - s0) / HeavyCharge;
+            foreach (var (ring, mark) in _rings)
+            {
+                bool on = p >= 0f;
+                ring.enabled = mark.enabled = on;
+                if (!on) continue;
+                bool perfect = p >= 1f;
+                float r = Mathf.Lerp(RingFrom, RingTo, Mathf.Clamp01(p)) * 2f;
+                ring.transform.localScale = new Vector3(r, r * 0.5f, 1f);
+                ring.sprite = perfect ? _ringThick : _ringThin;
+                ring.color = perfect ? Color.white : new Color(0.91f, 0.71f, 0.25f, 0.95f);
+                mark.transform.localScale = new Vector3(RingTo * 2f, RingTo, 1f);
+                mark.color = new Color(1f, 1f, 1f, perfect ? 0f : 0.35f);
+            }
+        }
+
+        static List<Beat> HeavyPlan()
+        {
+            const float basic = 0.5f;
+            var p = new List<Beat>();
+            HeavyChargeStarts.Clear();
+            void At(float t, System.Action<PrimitiveCharacterRig> a) => p.Add(new Beat { At = t, Act = a });
+            AttackMotion Pick(PrimitiveCharacterRig r, int k) => HeavyPairs[Mathf.Max(0, _rigs.IndexOf(r)), k];
+            float hold = HeavyCharge + HeavyWindow * 0.5f, t = 0f;
+            _moves.Clear(); _moveReset = -1f;
+            void Heavy(int k)
+            {
+                _moves.Add((t + hold, k));
+                HeavyChargeStarts.Add(t);
+                if (k == 1)
+                {
+                    _moves.Add((t, 2));   // heavy7: the step INTO the spin
+                    var spin = _spinBack ? AttackMotion.HeavySpinRiseBack : AttackMotion.HeavySpinRise;
+                    At(t, r => { r.SetSwingHop(0f); r.PlayAttack(spin, 0.55f, false); });
+                    At(t + SpinRiseSeconds, r => r.HoldSwingStart(Pick(r, k), false, hold - SpinRiseSeconds));
+                }
+                else At(t, r => { r.SetSwingHop(0f); r.HoldSwingStart(Pick(r, k), false, hold); });
+                At(t + hold, r => r.PlayAttack(Pick(r, k), HeavySwing, false));
+                t += hold + HeavySwing;
+            }
+            _spinBack = false;
+            Heavy(0); Heavy(1);
+            t += 0.5f;
+            _moveReset = t;   // the figures step back to their marks before the light combo (a mock cut)
+            At(t, r => { r.SetSwingHop(0f); r.PlayAttack(AttackMotion.CrescentCut, basic, false); }); t += basic;
+            At(t, r => r.PlayAttack(AttackMotion.CrescentRise, basic, true)); t += basic;
+            if (!SpinBackhand) { At(t, r => r.PlayAttack(AttackMotion.CrescentCut, basic, false)); t += basic; }
+            _spinBack = SpinBackhand;   // the backhand wind-up: two lights ending behind, then the spin
+            Heavy(1);   // after a light combo the heavy is the pair's SECOND (the user, heavy3: the spin crash)
+            _length = t + 0.45f;
+            _hold = hold; _strikeIn = hold;
+            return p;
+        }
+
         static List<Beat> PlanFor(string weapon)
         {
+            if (weapon == "heavy") return HeavyPlan();
             const float basic = 0.5f;   // BaseInterval / GlobalTempo, near enough
             var p = new List<Beat>();
             void At(float t, System.Action<PrimitiveCharacterRig> a, bool styled = false) => p.Add(new Beat { At = t, Act = a, Styled = styled });
@@ -207,6 +360,7 @@ namespace Convergence.EditorTools
 
         static void Tick()
         {
+            if (_weapon == "heavy") { TickTravel(); TickRings(); }
             ElementArtFx.DevClock = 1000f + _t; ElementArtFx.DevDt = Step;
             for (int i = _flyers.Count - 1; i >= 0; i--)
             {
@@ -224,6 +378,9 @@ namespace Convergence.EditorTools
         public static string Advance(string dir, int frames = 20, int pxPerTexel = 1)
         {
             if (_plan == null || _rigs.Count == 0) return "run Setup first";
+            if (_weapon == "ender") return AdvanceEnder(dir, frames, pxPerTexel);
+            if (_weapon == "discender") return AdvanceDiscEnder(dir, frames, pxPerTexel);
+            if (_weapon == "bowender") return AdvanceBowEnder(dir, frames, pxPerTexel);
             System.IO.Directory.CreateDirectory(dir);
             PrimitiveCharacterRig.DevDt = Step;
             var root = GameObject.Find(RootName);
@@ -292,6 +449,10 @@ namespace Convergence.EditorTools
         {
             PrimitiveCharacterRig.DevDt = -1f;
             ElementArtFx.DevClock = ElementArtFx.DevDt = -1f;
+            _rings.Clear(); _homes.Clear(); _moves.Clear();
+            EnderTeardown();
+            DiscEnderTeardown();
+            BowEnderTeardown();
             _rigs.Clear(); _ticks.Clear(); _plan = null; _flyers.Clear(); _perfectAt = -1f;
             var old = GameObject.Find(RootName);
             if (old != null) Object.DestroyImmediate(old);

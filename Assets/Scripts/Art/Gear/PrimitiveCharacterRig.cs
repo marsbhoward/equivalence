@@ -5678,6 +5678,7 @@ namespace Convergence.Art.Gear
             _attackTimer = _attackLength;
             _finishLeft = _artSwing ? Core.Tuning.Smear.HeldFinishSeconds : 0f;   // a weapon art holds its last frame
             _finishHeld = false;
+            _weighGather = 0f; _weighStrikeRate = 0f;   // a weighted swing is armed after its PlayAttack (WeighSwing)
             if (MakesSound)
                 Convergence.Audio.Sfx.Play(_attackLength >= Convergence.Core.Tuning.Audio.HeavySwingSeconds
                     ? Convergence.Audio.Sound.SwingHeavy : Convergence.Audio.Sound.Swing, transform.position);
@@ -5764,6 +5765,33 @@ namespace Convergence.Art.Gear
         }
 
         const float HoldOvershoot = 0.1f;
+
+        public void WeighSwing(float gatherSeconds, float gatherRate, float strikeRate, float heldSeconds)
+        {
+            _weighGather = Mathf.Max(0f, gatherSeconds);
+            _weighGatherRate = Mathf.Clamp01(gatherRate);
+            _weighStrikeRate = Mathf.Clamp(strikeRate, 0.05f, 1f);
+            _finishLeft = Mathf.Max(_finishLeft, heldSeconds);
+            // A bow's draw holds for its loose only so long (_looseBackstop, real seconds): it waits the warp out too.
+            StrikePhases(_motion, _attackLength, out float cockEnd, out float strikeEnd);
+            _looseBackstop += _weighGather + (strikeEnd - cockEnd) * _attackLength * (1f / _weighStrikeRate - 1f);
+            _finishHeld = false;
+        }
+
+        /// <summary>The weighted swing's clock (WeighSwing): 1 outside it; the gather's near-stop at the top of the
+        /// wind-up, then the strike drawn slower. The rate changes on the clock, never the pose, so the eight-way
+        /// figure keeps reading the swing as a swing (a held wind-up, _attackHold, would stage it as a hold).</summary>
+        float WeighRate(float dt)
+        {
+            if (_weighStrikeRate <= 0f) return 1f;
+            float k = 1f - Mathf.Clamp01(_attackTimer / Mathf.Max(0.0001f, _attackLength));
+            StrikePhases(_motion, _attackLength, out float cockEnd, out float strikeEnd);
+            if (k < cockEnd) return 1f;
+            if (_weighGather > 0f) { _weighGather -= dt; return _weighGatherRate; }
+            return k < strikeEnd ? _weighStrikeRate : 1f;
+        }
+
+        [System.NonSerialized] float _weighGather, _weighGatherRate, _weighStrikeRate;
 
         /// <summary>
         /// THE HELD FINISH (the user's pick, 2026-11-21, after studying Dimraeth): a weapon art's swing
@@ -5977,7 +6005,7 @@ namespace Convergence.Art.Gear
                 }
                 else if (_attackHold > 0f) { _attackHold -= dt; _holdElapsed += dt; }
                 else if (_attackTimer - dt <= 0f && HoldingFinish(dt)) _attackTimer = 1e-4f;
-                else _attackTimer -= dt;
+                else _attackTimer -= dt * WeighRate(dt);
                 float k = 1f - Mathf.Clamp01(_attackTimer / _attackLength);
                 // The Lunge art's pull-back is ANIMATED over the hold (k -1 to 0), not frozen on
                 // its first frame - the draw is the wind-up the timing bar times.
@@ -6179,6 +6207,7 @@ namespace Convergence.Art.Gear
             // began to stand the body up a frame or two before the kneeling draw took it back down
             // (the user's report, 2026-10-17: jitter between the spin and the art).
             bool kneelHeld = !swinging && (_motion == AttackMotion.BowKneelRoll || _motion == AttackMotion.BowRecoilHop
+                                           || _motion == AttackMotion.BowRoll
                                            || _motion == AttackMotion.LobDraw || _motion == AttackMotion.CantedDraw
                                            || _motion == AttackMotion.TwinDraw
                                            || (_motion == AttackMotion.KneelDraw && _awaitLoose))
@@ -6494,7 +6523,14 @@ namespace Convergence.Art.Gear
             // the facing (the mirror's sign, so a figure facing left flips the other way).
             if (_motion == AttackMotion.FlipDraw && _attackTimer > 0f)
                 rootZ += FlipDegrees(SwingKNow) * Mathf.Sign(transform.localScale.x);
+            // The bow's forward roll turns it the other way: head first TOWARD the facing.
+            if (_motion == AttackMotion.BowRoll && _attackTimer > 0f)
+                rootZ -= BowRollDegrees(SwingKNow) * Mathf.Sign(transform.localScale.x);
+            if (Tumbling) rootZ = _tumbleZ;   // both of them over along the line of travel (the Tumble partial)
             transform.localRotation = Quaternion.Euler(0, 0, rootZ);
+            // ...and tucks: the figure squashed along its own length (every frame - the facing only
+            // writes the scale when it turns).
+            transform.localScale = new Vector3(transform.localScale.x, _visualScale * BowRollSquash * (Tumbling ? _tumbleLength : 1f), 1f);
 
             // The rig root sits at the player's origin, so these offsets are the only thing
             // ever written here - no rest position to remember. All three are drawing-only and
@@ -6508,7 +6544,7 @@ namespace Convergence.Art.Gear
             var hit = _hitTimer > 0f ? _hitPush * (_hitTimer / HitReactionSeconds) : Vector2.zero;
             transform.localPosition = new Vector3(
                 _phantomOffset.x + hit.x + StyleShakeX(),
-                _airHeight + _hopHeight + _phantomOffset.y + hit.y, 0f) * _visualScale;
+                _airHeight + _hopHeight + _phantomOffset.y + hit.y + BowRollLift, 0f) * _visualScale;
 
             // What the arms could not reach, the figure travels (see SolveArmReach): along the
             // ground only, forward in the facing - mirrored with the root, never turned by a
@@ -7587,6 +7623,24 @@ namespace Convergence.Art.Gear
                     armReach = Vector3.zero;
                     break;
                 }
+
+                case AttackMotion.BowRoll:
+                {
+                    // Tucked through the roll: the bow pulled in across the chest, both fists close;
+                    // out of it, up to the kneel's ready as the knee goes down.
+                    float tuck = Mathf.Sin(Mathf.Clamp01(k / BowRollUpAt) * Mathf.PI * 0.5f);
+                    float up = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - BowRollUpAt) / (1f - BowRollUpAt)));
+                    backSwing = Mathf.Lerp(Mathf.Lerp(30f, 8f, tuck), BowKneelReady, up);
+                    armSwing = Mathf.Lerp(Mathf.Lerp(-10f, -55f, tuck), -30f, up);
+                    armReach = Vector3.zero;
+                    break;
+                }
+
+                case AttackMotion.SpinDraw:
+                    // The draw on its own later clock (SpinDrawK): the bow carried through the first of the turn,
+                    // drawn as the body comes round, the bow arm following the turning aim.
+                    Animate(AttackMotion.Draw, SpinDrawK(k), alt, mirrored, seconds, ref armSwing, ref backSwing, ref bodySpin, ref armReach);
+                    break;
 
                 case AttackMotion.BowRecoilHop:
                 {

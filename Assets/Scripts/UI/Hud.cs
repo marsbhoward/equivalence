@@ -7,22 +7,22 @@ using Convergence.Player;
 namespace Convergence.UI
 {
     /// <summary>
-    /// In-run HUD. The element's meter is its seal (<see cref="ElementSeal"/>) - segmented for
-    /// Fire's rungs and Water's tiers, a continuous ring for Earth and Air, each building its own
-    /// way - so the four rhythms read as different before combat even starts. Health and armour
-    /// are crescents round its right side (<see cref="HealthCrescents"/>), and the weapon art
-    /// rotation a wheel meshed to its left (<see cref="RotationWheel"/>).
+    /// In-run HUD - MINIMAL since 2026-12-20 (the user's picks over three mock rounds, ui1-ui3): everything the
+    /// player tracks is one corner cluster (<see cref="HudCluster"/>: the element's seal, armour, health, the phial,
+    /// the weapon art), bottom left on keys and pad and top left under the touch overlay; FLOOR at top right; the
+    /// boss bar at top centre. No controls line (the pause screen has it: <see cref="ControlsHint"/>), no enemy count
+    /// (the last two enemies off screen get an arrow at the edge instead), no armour line (the run sheet's header).
+    /// The bottom-centre seal with its crescents and the rotation wheel are retired; their pictures live on in the
+    /// cluster.
     /// </summary>
     public class Hud : MonoBehaviour
     {
         PlayerController _player;
 
-        HealthCrescents _crescents;
+        HudCluster _cluster;
         Text _waveText;
 
         System.Func<float> _armorCondition;
-        System.Func<float> _armorDamageMultiplier;
-        System.Func<int> _pendingMastery;
 
         /// <summary>
         /// Weapon condition is deliberately not a parameter any more: weapon degradation is
@@ -34,23 +34,12 @@ namespace Convergence.UI
         /// reconstruct this number from the condition fraction alone, using a copy of the wear
         /// penalty's own formula that had drifted from the real one it was supposed to describe.
         /// </summary>
-        public void SetWearSource(System.Func<float> armor, System.Func<float> damageMultiplier,
-                                   System.Func<int> pendingMastery)
-        {
-            _armorCondition = armor;
-            _armorDamageMultiplier = damageMultiplier;
-            _pendingMastery = pendingMastery;
-        }
+        public void SetWearSource(System.Func<float> armor) => _armorCondition = armor;
 
-        /// <summary>This floor's PLATING - blows left before armour wears, and a floor's whole
-        /// (GameBootstrap.PlatingLeft / PlatingPerFloor).</summary>
-        public void SetPlatingSource(System.Func<float> left, System.Func<float> perFloor)
-        {
-            _platingLeft = left;
-            _platingPerFloor = perFloor;
-        }
+        /// <summary>The enemies alive, for the edge arrows (GameBootstrap's list, read each frame).</summary>
+        public void SetEnemySource(System.Func<List<Enemies.EnemyController>> alive) => _enemies = alive;
 
-        System.Func<float> _platingLeft, _platingPerFloor;
+        System.Func<List<Enemies.EnemyController>> _enemies;
 
         /// <summary>The OATHS' line (GameBootstrap.OathLine): sworn oaths and their progress, under the
         /// floor panel. Null hides it.</summary>
@@ -91,7 +80,7 @@ namespace Convergence.UI
         }
 
         /// <summary>The element seal (the meter) on screen, for the full meter's hint.</summary>
-        public Vector2? SealScreen => _sealRt != null ? (Vector2)_sealRt.position : (Vector2?)null;
+        public Vector2? SealScreen => _cluster != null ? _cluster.SealScreen : (Vector2?)null;
 
         public void Build(PlayerController player, Transform canvasRoot)
         {
@@ -104,67 +93,51 @@ namespace Convergence.UI
 
             _player = player;
 
-            // ---------- the element's seal, health and armour, bottom centre ----------
-            // One piece: the seal, its build-up drawn round it, and the health and armour
-            // crescents hugging its right side with the numbers beside them. Low and central, so
-            // the numbers sit where the eye already goes mid-fight and clear of both thumbs on a
-            // phone; the seal's effects may run off the bottom edge, which is only the screen's
-            // edge. Where exactly, and where the wheel goes, is Place's - it follows HUD & TOUCH.
-            float sealSize = ElementSeal.Size * ElementSeal.UnitsPerTexel;
-            _sealRt = UiKit.Rect(canvas, "seal", new Vector2(0.5f, 0), new Vector2(0.5f, 0),
-                -Vector2.one * sealSize * 0.5f, Vector2.one * sealSize * 0.5f);
-            ElementSeal.Build(_sealRt, player.Resource);
-            _crescents = HealthCrescents.Build(_sealRt);
+            // ---------- the corner cluster: the seal, armour, health, the phial, the art ----------
+            // Bottom left on keys and pad, top left under the touch overlay (Place).
+            _clusterRt = UiKit.Rect(canvas, "cluster", Vector2.zero, Vector2.zero, Vector2.zero, Vector2.zero);
+            _cluster = HudCluster.Build(_clusterRt, player);
 
-            // The weapon art wheel, meshed to the seal's left as the crescents hug its right - or,
-            // in the WHEEL layout, in the stick's corner (Place). It carries everything about what
-            // the attack button does: the art that fires next, the chain's basics, the rotation,
-            // and the perfect streak.
-            float wheelSize = RotationWheel.Size * RotationWheel.UnitsPerTexel;
-            _wheelRt = UiKit.Rect(canvas, "wheel", new Vector2(0.5f, 0), new Vector2(0.5f, 0),
-                -Vector2.one * wheelSize * 0.5f, Vector2.one * wheelSize * 0.5f);
-            _wheel = RotationWheel.Build(_wheelRt, player);
-
-            // The stick's knob, when the wheel IS the stick: its hub, bronze and see-through, so
-            // the chain's lamps still show under the thumb. Above the wheel, which this canvas
-            // draws over the touch overlay's own knob.
-            var knobGo = new GameObject("wheel.knob", typeof(Image));
-            knobGo.transform.SetParent(canvas, false);
-            _knob = (RectTransform)knobGo.transform;
-            _knob.anchorMin = _knob.anchorMax = Vector2.zero;
-            _knob.sizeDelta = Vector2.one * WheelKnobR * 2f;
-            var knobImg = knobGo.GetComponent<Image>();
-            knobImg.sprite = Spr.Circle;
-            knobImg.color = new Color(0.79f, 0.57f, 0.31f, 0.38f);
-            knobImg.raycastTarget = false;
-            Place();
-
-            // ---------- the hourglass, top-left (the Short Descent's run clock) ----------
-            // Top-left is the one clear corner: the boss bar holds the top centre, wave and GEAR /
-            // MENU the top right. It shows itself only when it has something to say (UI.Hourglass).
-            var glassRt = UiKit.Rect(canvas, "hourglass", new Vector2(0, 1), new Vector2(0, 1),
+            // ---------- the hourglass (the Short Descent's run clock) ----------
+            // Top left on keys and pad; top centre under the touch overlay, where the cluster takes the top left.
+            // It shows itself only when it has something to say (UI.Hourglass).
+            _glassRt = UiKit.Rect(canvas, "hourglass", new Vector2(0, 1), new Vector2(0, 1),
                 new Vector2(70, -260), new Vector2(370, -40));
-            Hourglass.Build(glassRt);
+            Hourglass.Build(_glassRt);
 
-            // ---------- wave / kills, top-right ----------
-            // Stepped left of GEAR and MENU, which sit in the corner on every device now.
-            var right = UiKit.Rect(canvas, "wave", new Vector2(1, 1), new Vector2(1, 1),
+            // ---------- the floor, top right ----------
+            // Left of GEAR and MENU while the touch overlay shows them; in the corner otherwise.
+            _waveRt = UiKit.Rect(canvas, "wave", new Vector2(1, 1), new Vector2(1, 1),
                 new Vector2(-768, -80), new Vector2(-380, -26));
-            _waveText = UiKit.Label(right, "", 24, new Color(0.8f, 0.83f, 0.9f), TextAnchor.UpperRight);
+            _waveText = UiKit.Label(_waveRt, "", 24, new Color(0.8f, 0.83f, 0.9f), TextAnchor.UpperRight);
             UiKit.Legible(_waveText);
 
-            // The gear-condition text block that used to sit bottom-right is gone: armour is now
-            // the bar above health, and weapon wear is switched off entirely (see Durability).
+            // What the controls line said now lives on the pause screen (ControlsHint).
+            ArtButtonLive = player != null && player.DepthActive;
+            Place();
+        }
 
-            var controls = UiKit.Rect(canvas, "controls", new Vector2(0.5f, 0), new Vector2(0.5f, 0),
-                new Vector2(-420, 10), new Vector2(420, 36));
-            _hint = UiKit.Legible(UiKit.Hint(controls,
-                "WASD move    -    LMB / SPACE attack    -    RMB / E element ability    -    [Q] guard    -    [F] phial    -    [TAB] lock on    -    [C] loadout    -    ESC pause / leave",
-                "stick to move    -    ATTACK    -    ABILITY    -    GUARD    -    GEAR for your loadout    -    MENU to leave the run",
-                15, new Color(0.45f, 0.48f, 0.56f), TextAnchor.LowerCenter,
-                UI.GamepadGlyphs.Move + " move    -    " + UI.GamepadGlyphs.Attack + " attack    -    "
-                + UI.GamepadGlyphs.Release + " element ability    -    " + UI.GamepadGlyphs.Guard + " guard    -    "
-                + UI.GamepadGlyphs.Interact + " use    -    " + UI.GamepadGlyphs.Menu + " menu    -    " + UI.GamepadGlyphs.Inventory + " loot"));
+        /// <summary>Whether the last HUD built has the weapon art on its own button (the combat depth prototype's
+        /// greatsword) - for the controls line the pause screen shows.</summary>
+        public static bool ArtButtonLive;
+
+        /// <summary>
+        /// THE CONTROLS LINE, for the pause screen (the user's pick, 2026-12-20: the run's screen no longer carries
+        /// it): every action and its key, per device - keys, touch, pad.
+        /// </summary>
+        public static Text ControlsHint(RectTransform rt, int size, Color colour)
+        {
+            bool art = ArtButtonLive;
+            return UiKit.Legible(UiKit.Hint(rt,
+                art ? "WASD move    -    LMB / SPACE attack (hold: heavy)    -    RMB weapon art    -    SHIFT / E element ability    -    [Q] guard    -    [F] phial    -    [TAB] lock on    -    [C] loadout"
+                    : "WASD move    -    LMB / SPACE attack    -    RMB / E element ability    -    [Q] guard    -    [F] phial    -    [TAB] lock on    -    [C] loadout",
+                art ? "stick to move    -    ATTACK (hold: heavy)    -    ART    -    ABILITY    -    GUARD    -    PHIAL"
+                    : "stick to move    -    ATTACK    -    ABILITY    -    GUARD    -    PHIAL",
+                size, colour, TextAnchor.MiddleCenter,
+                GamepadGlyphs.Move + " move    -    " + GamepadGlyphs.Attack + " attack    -    "
+                + (art ? GamepadGlyphs.Art + " weapon art    -    " : "")
+                + GamepadGlyphs.Release + " element ability    -    " + GamepadGlyphs.Guard + " guard    -    "
+                + GamepadGlyphs.Phial + " phial    -    " + GamepadGlyphs.Interact + " use    -    " + GamepadGlyphs.Inventory + " loot"));
         }
 
         /// <summary>
@@ -450,70 +423,55 @@ namespace Convergence.UI
 
         // ---------------------------------------------------------------- placement
 
-        RectTransform _sealRt, _wheelRt, _knob;
-        RotationWheel _wheel;
-        Text _hint;
+        RectTransform _clusterRt, _glassRt, _waveRt;
 
-        /// <summary>The seal's centre from bottom centre, per layout. CENTRED puts the whole
-        /// cluster - wheel, seal, numbers - about the middle; WHEEL has no wheel in it, so the
-        /// seal and its numbers alone are centred.</summary>
-        static readonly Vector2 SealCentred = new(-60f, 150f), SealAlone = new(-150f, 150f);
-
-        /// <summary>How much bigger the wheel draws as the stick: its teeth (OuterR, 78 units)
-        /// then reach the stick's travel (TouchControls.StickRadius, 150) to within a few units.</summary>
-        const float WheelStickScale = 2f;
-        const float WheelKnobR = 64f;
+        /// <summary>The cluster's corner gap, and the floor line's right edge with the pills up and without.</summary>
+        static readonly Vector2 ClusterInset = new(36f, 30f);
+        const float WaveRightPills = -380f, WaveRightBare = -40f;
 
         /// <summary>
-        /// Where the seal and the wheel sit, read every frame, since the device in hand, the
-        /// layout chosen for it and the stick under the thumb can all change at any moment. Cheap:
-        /// a handful of RectTransform writes.
-        ///
-        /// WHEEL: in the stick's corner, its centre on <see cref="Controls.StickBase"/> - the
-        /// stick's home, or wherever the thumb summoned it - and its hub following the knob while
-        /// a stick is drawn. With no stick (keys and pad, the overlay off) it rests at the home.
+        /// Where the cluster, the floor line and the hourglass sit, read every frame: the device in hand can change at
+        /// any moment. Under the touch overlay the cluster goes top left (the left thumb's stick zone is the bottom
+        /// left), the hourglass top centre under the boss bar's band, and the floor line steps left of GEAR and MENU.
         /// </summary>
         void Place()
         {
-            if (_sealRt == null) return;
-            bool corner = HudPrefs.Current == HudPrefs.Layout.Wheel;
-            _sealRt.anchoredPosition = corner ? SealAlone : SealCentred;
+            if (_clusterRt == null) return;
+            bool touch = Controls.OverlayTouch;
+            var corner = touch ? new Vector2(0f, 1f) : Vector2.zero;
+            _clusterRt.anchorMin = _clusterRt.anchorMax = _clusterRt.pivot = corner;
+            _clusterRt.anchoredPosition = touch ? new Vector2(ClusterInset.x, -ClusterInset.y) : ClusterInset;
 
-            if (corner)
+            if (_glassRt != null)
             {
-                _wheelRt.anchorMin = _wheelRt.anchorMax = Vector2.zero;
-                _wheelRt.anchoredPosition = Controls.StickBase;
-                _wheel.SetScale(WheelStickScale);
+                var a = touch ? new Vector2(0.5f, 1f) : new Vector2(0f, 1f);
+                _glassRt.anchorMin = _glassRt.anchorMax = a;
+                _glassRt.offsetMin = touch ? new Vector2(-150, -330) : new Vector2(70, -260);
+                _glassRt.offsetMax = touch ? new Vector2(150, -110) : new Vector2(370, -40);
             }
-            else
+            if (_waveRt != null)
             {
-                _wheelRt.anchorMin = _wheelRt.anchorMax = new Vector2(0.5f, 0f);
-                float gap = (ElementSeal.RimR + RotationWheel.OuterR + 4f) * ElementSeal.UnitsPerTexel;
-                _wheelRt.anchoredPosition = SealCentred - new Vector2(gap, 0f);
-                _wheel.SetScale(1f);
+                float right = touch ? WaveRightPills : WaveRightBare;
+                _waveRt.offsetMin = new Vector2(right - 388f, -80f);
+                _waveRt.offsetMax = new Vector2(right, -26f);
             }
-
-            bool knob = corner && Controls.StickShown;
-            if (_knob.gameObject.activeSelf != knob) _knob.gameObject.SetActive(knob);
-            if (knob) _knob.anchoredPosition = Controls.StickKnob;
-
-            // The key-hint line under the cluster says what the on-screen buttons already say.
-            bool hint = !Controls.OverlayTouch;
-            if (_hint != null && _hint.gameObject.activeSelf != hint) _hint.gameObject.SetActive(hint);
         }
 
         void LateUpdate() => Place();
 
+        /// <summary>The floor line: FLOOR alone (the user's pick, 2026-12-20 - the enemy count went, the last two off
+        /// screen get an edge arrow), and the gear left on the floor while there is any: the door leaves it behind.
+        /// Kills and the mastery XP earned are on the run sheet.</summary>
         public void SetFloorInfo(int floor, int alive, int kills, int gearOnFloor = 0)
         {
+            _alive = alive;
             if (!_waveText) return;
-            // Element mastery earned this run (floors + the reward card), banked at the run's end.
-            int xp = _pendingMastery != null ? _pendingMastery() : 0;
-            string xpLine = xp > 0 ? $"\n+{xp} mastery XP" : "";
-            // Dropped gear never times out, but the door leaves it behind - so it is counted here.
             string gearLine = gearOnFloor > 0 ? $"\n{gearOnFloor} gear on the floor" : "";
-            _waveText.text = $"FLOOR {floor}\nenemies {alive}    kills {kills}{xpLine}{gearLine}";
+            string text = $"FLOOR {floor}{gearLine}";
+            if (_waveText.text != text) _waveText.text = text;
         }
+
+        int _alive;
 
         void Update()
         {
@@ -525,21 +483,99 @@ namespace Convergence.UI
             if (_player == null || _player.Resource == null) return;
             TickOath();
 
-            // The crescents. The armour cost is read from the real multiplier rather than
-            // reconstructed from the condition, so it can never drift from what Health applies.
             var hp = _player.Health;
-            if (_crescents != null && _crescents.Phial == null && _player.Phial != null)
-            {
-                var pc = _player;
-                _crescents.Phial = () => pc != null && pc.Phial != null ? (pc.Phial.Charges, pc.Phial.MaxCharges) : (-1, 0);
-            }
-            if (hp && _crescents != null)
-                _crescents.Tick(hp.Current, hp.Max,
+            if (hp && _cluster != null)
+                _cluster.Tick(hp.Current, hp.Max,
                     _armorCondition != null ? _armorCondition() : 1f,
-                    _armorDamageMultiplier != null ? _armorDamageMultiplier() : 1f,
-                    _platingLeft != null ? _platingLeft() : 0f,
-                    _platingPerFloor != null ? _platingPerFloor() : 0f,
-                    _player.Resource != null && Core.Tuning.Alchemy.On ? _player.Resource.Arsenal.Toll : 0f);
+                    _player.Resource != null && Core.Tuning.Alchemy.On ? _player.Resource.Arsenal.Toll : 0f,
+                    _alive);
+            TickArrows();
+        }
+
+        // ---------------------------------------------------------------- the edge arrows
+
+        /// <summary>
+        /// THE LAST ENEMIES (the user's pick, 2026-12-20: the count went from the corner, so the stragglers point): with
+        /// <see cref="ArrowsFrom"/> or fewer alive, each off screen gets a small red arrow at the screen's edge, in its
+        /// direction.
+        /// </summary>
+        const int ArrowsFrom = 2;
+        const float ArrowInset = 44f, ArrowTexel = 3f;
+        readonly List<Image> _arrows = new();
+        static Sprite _arrowSprite;
+
+        void TickArrows()
+        {
+            var list = _enemies?.Invoke();
+            var cam = Camera.main;
+            int shown = 0;
+            if (list != null && cam != null && _root != null && list.Count > 0 && list.Count <= ArrowsFrom)
+            {
+                var root = (RectTransform)_root.transform;
+                Vector2 half = root.rect.size * 0.5f;
+                foreach (var e in list)
+                {
+                    if (e == null || !e.isActiveAndEnabled) continue;
+                    Vector3 vp = cam.WorldToViewportPoint(e.transform.position);
+                    if (vp.x >= 0f && vp.x <= 1f && vp.y >= 0f && vp.y <= 1f) continue;
+                    var d = new Vector2(vp.x - 0.5f, vp.y - 0.5f);
+                    if (d.sqrMagnitude < 1e-6f) continue;
+                    var to = new Vector2(d.x * half.x * 2f, d.y * half.y * 2f);
+                    // Out along the direction until the inset edge is met.
+                    float sx = (half.x - ArrowInset) / Mathf.Max(1e-3f, Mathf.Abs(to.x));
+                    float sy = (half.y - ArrowInset) / Mathf.Max(1e-3f, Mathf.Abs(to.y));
+                    var at = to * Mathf.Min(sx, sy);
+                    var img = Arrow(shown++);
+                    img.rectTransform.anchoredPosition = at;
+                    img.rectTransform.localEulerAngles = new Vector3(0f, 0f, Mathf.Atan2(to.y, to.x) * Mathf.Rad2Deg);
+                }
+            }
+            for (int i = 0; i < _arrows.Count; i++)
+                if (_arrows[i] != null && _arrows[i].gameObject.activeSelf != (i < shown)) _arrows[i].gameObject.SetActive(i < shown);
+        }
+
+        Image Arrow(int i)
+        {
+            while (_arrows.Count <= i)
+            {
+                var go = new GameObject("edge.arrow", typeof(Image));
+                go.transform.SetParent(_root.transform, false);
+                var img = go.GetComponent<Image>();
+                img.raycastTarget = false;
+                img.sprite = _arrowSprite != null ? _arrowSprite : _arrowSprite = ArrowSprite();
+                var rt = img.rectTransform;
+                rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
+                rt.sizeDelta = new Vector2(13f, 13f) * ArrowTexel;
+                _arrows.Add(img);
+            }
+            if (!_arrows[i].gameObject.activeSelf) _arrows[i].gameObject.SetActive(true);
+            return _arrows[i];
+        }
+
+        /// <summary>An 11-texel arrow pointing right, red with a dark outline, in a 13-texel square.</summary>
+        static Sprite ArrowSprite()
+        {
+            string[] rows =
+            {
+                "....X......", "....XX.....", "....XXX....", "....XXXX...", "XXXXXXXXX..", "XXXXXXXXXX.",
+                "XXXXXXXXX..", "....XXXX...", "....XXX....", "....XX.....", "....X......",
+            };
+            const int N = 13;
+            var tex = new Texture2D(N, N, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, hideFlags = HideFlags.HideAndDontSave, name = "edge.arrow" };
+            var px = new Color32[N * N];
+            bool On(int x, int y) => x >= 1 && y >= 1 && x <= 11 && y <= 11 && rows[11 - y][x - 1] == 'X';
+            var red = new Color32(0xe0, 0x5a, 0x4a, 255);
+            var dark = new Color32(0x14, 0x0c, 0x10, 255);
+            for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+            {
+                bool near = false;
+                for (int j = -1; j <= 1 && !near; j++) for (int k = -1; k <= 1; k++) if (On(x + k, y + j)) { near = true; break; }
+                px[y * N + x] = On(x, y) ? red : near ? dark : new Color32(0, 0, 0, 0);
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false);
+            return Sprite.Create(tex, new Rect(0, 0, N, N), new Vector2(0.5f, 0.5f), 1f);
         }
     }
 }

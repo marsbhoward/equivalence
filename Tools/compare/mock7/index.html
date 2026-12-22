@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minimal run HUD</title>
+<meta name="claude:search" content="A pick mock for a pixel-art arena roguelite's in-run HUD: the current screen beside three more minimal directions drawn over the same frozen fight, on desktop and on a phone with touch buttons, in a fight and between waves, with pick cards and a submit dock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@400;600&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:#0e0c12;--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 10px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.seg{display:inline-flex;border:1px solid #4a4255;border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:600 14px Inter;background:transparent;color:inherit;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8b640;color:#14110a}
+main .seg{border-color:var(--line)}
+.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+/* the stage: a 1920x1080 frame scaled to fit */
+.stage{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+.stage.phone{border-radius:28px;box-shadow:0 0 0 10px #0c0b10,0 0 0 11px #3a3442;margin:11px}
+.cv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.cv>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cv .h{position:absolute;transition:opacity .4s}
+.cv.calm .h.fade{opacity:.28}
+@media (prefers-reduced-motion:reduce){.cv .h{transition:none}}
+.cv svg{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:visible}
+.px{font-family:"Pixelify Sans",monospace;color:#f3ead8;text-shadow:3px 3px 0 #0a0a0e,-1px -1px 0 #0a0a0e,2px -1px 0 #0a0a0e,-1px 2px 0 #0a0a0e}
+.cap{font-family:Silkscreen,monospace;color:#d9cdb5;text-shadow:3px 3px 0 #0a0a0e,-1px -1px 0 #0a0a0e}
+.what{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin:12px 0 0}
+.what div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--cell);font-size:15px}
+.what b{display:block;font-size:16px;margin-bottom:2px}
+.what ul{margin:4px 0 0;padding-left:18px}
+.what li{margin:2px 0}
+/* the inventory */
+.inv{display:grid;gap:6px;margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:6px;font-size:14px}
+.row>*{border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--cell)}
+.row.head>*{background:transparent;border:0;font-weight:600;padding-block:2px}
+.row b{font-weight:600}
+.gone{color:var(--mute)}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr)}.row.head{display:none}.row>*:not(:first-child)::before{content:attr(data-l) ": ";font-weight:600}}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+.tag2{display:inline-block;font:600 12px Inter;color:var(--gold);margin-left:6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>A quieter run screen</h1>
+<p>The same frozen fight on floor 1 (greatsword, a heavy charging, three Brutes), with the HUD as it is now and three more minimal directions. Switch device and calm to see each one on a phone and between waves. Every direction keeps the same information; what changes is where it lives and how much text it carries.</p>
+</div></header>
+<main><div class="wrap">
+
+<section style="border:0;margin-top:0;padding-top:0">
+<div class="ctl">
+<div class="seg" id="vseg" role="group" aria-label="Direction">
+<button data-v="now" aria-pressed="false">Now</button><button data-v="a" aria-pressed="false">A · Trim</button><button data-v="b" aria-pressed="true">B · One corner</button><button data-v="c" aria-pressed="false">C · At the feet</button>
+</div>
+<div class="seg" id="dseg" role="group" aria-label="Device">
+<button data-d="desk" aria-pressed="true">Desktop</button><button data-d="phone" aria-pressed="false">Phone</button>
+</div>
+<div class="seg" id="cseg" role="group" aria-label="Moment">
+<button data-c="0" aria-pressed="true">In a fight</button><button data-c="1" aria-pressed="false">Between waves</button>
+</div>
+</div>
+<div class="stage" id="stage"><div class="cv" id="cv"></div></div>
+<div class="what" id="what"></div>
+<p class="small">Drawn in the page over a real capture with the HUD switched off; the pixel sizes are the game's at 1080p. "Now" is the real capture. The meter is shown full, so the art's button prompt is up.</p>
+</section>
+
+<section>
+<h2>Where each piece goes</h2>
+<p class="lede">Everything on the run screen today, and what each direction does with it.</p>
+<div class="inv" id="inv"></div>
+</section>
+
+<section>
+<h2>Picks</h2>
+<p class="lede">One card per choice. My picks are marked.</p>
+<div class="qs" id="qs"></div>
+</section>
+</div></main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+
+<script>
+{
+// ---------------------------------------------------------------- pixel icons (11x11)
+const ICON={
+sword:["..........X",".........X.","........X..",".......X...","..X...X....","...X.X.....","....X......","...X.X.....","..X...X....",".X.........","X.........."],
+shield:["XXXXXXXXXXX","X.........X","X....X....X","X...XXX...X","X....X....X","X.........X",".X.......X.","..X.....X..","...X...X...","....X.X....",".....X....."],
+fire:[".....X.....","....X.X....","....X.X....","...X...X...","...X...X...","..X.....X..","..X.....X..",".X.......X.",".X.......X.","X.........X","XXXXXXXXXXX"],
+down:[".....X.....",".....X.....",".....X.....",".....X.....","..XXXXXXX..","...XXXXX...","....XXX....",".....X.....","...........","XXXXXXXXXXX","..........."],
+thrust:["...........","...........","........X..","........XX.","XXXXXXXXXXX","........XX.","........X..","...........","XXX........","...........","..........."],
+slash:["..........X",".........X.","........X..",".......X...","......X....",".....X.....","....X......","...X.......","..X........",".X.......XX","X........XX"],
+phial:["....XXX....","....X.X....","....X.X....","...X...X...","..X.....X..",".X.......X.",".XXXXXXXXX.",".XXXXXXXXX.",".XXXXXXXXX.","..XXXXXXX..","..........."]
+};
+function pix(name,x,y,size,col){const g=ICON[name],n=g.length,s=size/n;let r="";
+ g.forEach((row,j)=>[...row].forEach((c,i)=>{if(c==="X")r+=`<rect x="${(x+i*s).toFixed(1)}" y="${(y+j*s).toFixed(1)}" width="${(s+.4).toFixed(1)}" height="${(s+.4).toFixed(1)}"/>`}));
+ return `<g fill="${col}" shape-rendering="crispEdges">${r}</g>`;}
+// ---------------------------------------------------------------- arcs (0 = up, clockwise)
+const P=(cx,cy,r,a)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
+function arc(cx,cy,r,a0,a1,col,w,cap="butt"){const [x0,y0]=P(cx,cy,r,a0),[x1,y1]=P(cx,cy,r,a1),big=Math.abs(a1-a0)>180?1:0,sw=a1>a0?1:0;
+ return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 ${big} ${sw} ${x1.toFixed(1)} ${y1.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="${cap}"/>`;}
+const C={bronze:"#a8743c",bronzeD:"#5e3e22",bronzeL:"#d9a866",body:"#16141c",lamp:"#f1e3c3",off:"#463d52",gold:"#ecc35c",hp:"#e0455a",arm:"#8fb4e8",fire:"#f2742f",green:"#86e07a"};
+// the art wheel, compact: the active socket up top, the next two smaller, the meter in the hub
+function wheel(cx,cy,R,banked,opts={}){let s=`<svg>`;
+ for(let k=0;k<18;k++){const [x,y]=P(cx,cy,R+5,k*20+10);s+=`<rect x="${x-4}" y="${y-4}" width="8" height="8" fill="${C.bronzeD}" transform="rotate(${k*20+10} ${x} ${y})"/>`;}
+ s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="${C.body}" stroke="${C.bronze}" stroke-width="6"/>`;
+ s+=`<polygon points="${cx-12},${cy-R-20} ${cx+12},${cy-R-20} ${cx},${cy-R-4}" fill="${C.bronzeL}"/>`;
+ const a=R*.5;s+=`<rect x="${cx-a/2}" y="${cy-R*.86}" width="${a}" height="${a}" fill="#1f1b26" stroke="${banked?C.gold:C.lamp}" stroke-width="4"/>`+pix("down",cx-a*.32,cy-R*.86+a*.18,a*.64,banked?C.gold:C.lamp);
+ const b=R*.34;[[-1,"thrust"],[1,"slash"]].forEach(([sd,g])=>{const x=cx+sd*R*.5-b/2,y=cy+R*.18;s+=`<rect x="${x}" y="${y}" width="${b}" height="${b}" fill="#1f1b26" stroke="#5d566a" stroke-width="3"/>`+pix(g,x+b*.18,y+b*.18,b*.64,"#7d7690");});
+ const hw=R*.56,hy=cy-R*.02;s+=`<rect x="${cx-hw/2}" y="${hy-6}" width="${hw}" height="12" fill="${C.off}"/><rect x="${cx-hw/2}" y="${hy-6}" width="${hw*.5}" height="12" fill="${C.lamp}"/><rect x="${cx-hw/2+hw*.5}" y="${hy-6}" width="${hw*0}" height="12" fill="${C.green}"/><rect x="${cx-hw/2+hw*.5-2}" y="${hy-10}" width="4" height="20" fill="${C.bronzeL}"/>`;
+ return s+`</svg>`;}
+// the element seal with its build-up, health and armour crescents on its right
+function seal(cx,cy,R,meter){let s=`<svg>`;
+ s+=`<circle cx="${cx}" cy="${cy}" r="${R}" fill="#1b1720" stroke="#3b2a28" stroke-width="${R*.16}"/>`+arc(cx,cy,R,0,meter*360,C.fire,R*.16);
+ s+=pix("fire",cx-R*.42,cy-R*.46,R*.84,"#e77a45");
+ s+=arc(cx,cy,R+R*.3,25,155,C.hp,R*.16)+arc(cx,cy,R+R*.52,30,150,C.arm,R*.07);
+ return s+`</svg>`;}
+// a touch button, icon only, thinner ring
+function tbtn(cx,cy,r,icon,opts={}){const dim=opts.dim,lit=opts.lit;
+ return `<svg><circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(18,16,24,.32)" stroke="rgba(255,255,255,${dim?.18:.42})" stroke-width="3"/>`+
+  (lit?`<circle cx="${cx}" cy="${cy}" r="${r-7}" fill="none" stroke="${C.gold}" stroke-width="3"/>`:"")+
+  pix(icon,cx-r*.36,cy-r*.36,r*.72,dim?"rgba(255,255,255,.35)":"#f4efe6")+(opts.badge?`<circle cx="${cx+r*.68}" cy="${cy-r*.68}" r="17" fill="#1b1720" stroke="${C.gold}" stroke-width="2"/><text x="${cx+r*.68}" y="${cy-r*.68+7}" text-anchor="middle" font-family="Pixelify Sans" font-size="22" fill="#f3ead8">${opts.badge}</text>`:"")+`</svg>`;}
+const H=(html,cls="")=>`<div class="h ${cls}" style="left:0;top:0">${html}</div>`;
+const T=(x,y,html,cls,st="")=>`<div class="h ${cls}" style="left:${x}px;top:${y}px;${st}">${html}</div>`;
+const feet=[958,605];
+// touch buttons per direction (phone)
+function touch(){return H(tbtn(1716,872,112,"sword")+tbtn(1480,930,66,"shield")+tbtn(1512,742,66,"down",{lit:1})+tbtn(1650,620,66,"fire")+tbtn(1822,672,46,"phial",{badge:3}),"fade");}
+function pips(x,y,n,of,col){let s="";for(let i=0;i<of;i++)s+=`<rect x="${x+i*22}" y="${y}" width="14" height="14" fill="${i<n?col:"#3a3444"}" stroke="#0a0a0e" stroke-width="2"/>`;return `<svg>${s}</svg>`;}
+function floorTag(x,y,align="right"){return T(x,y,`<div class="cap" style="font-size:26px;text-align:${align};line-height:1">FLOOR 1</div><svg style="position:static;width:auto;height:auto;display:block;margin-${align==="right"?"left":"right"}:auto" width="64" height="16">${[0,1,2].map(i=>`<rect x="${4+i*20}" y="4" width="10" height="10" fill="#c94a4a" stroke="#0a0a0e" stroke-width="2"/>`).join("")}</svg>`,"",`width:240px;transform:translateX(${align==="right"?"-240px":"0"})`);}
+function prompt(x,y,dev){return T(x,y,`<div class="cap" style="font-size:20px;background:#1b1720cc;border:2px solid ${C.gold};padding:2px 8px;color:${C.gold}">${dev==="phone"?"ART":"RMB"}</div>`);}
+
+const V={
+ a:{name:"A · Trim",what:[["Same places, less on them","The wheel and the seal stay where they are, smaller and without their words: no art name over the wheel (it shows for a beat when the wheel turns), no release name over the seal."],["Numbers cut to one","189 and three phial pips beside the seal. The armour, plating and damage-taken line moves to the GEAR sheet."],["Corners","FLOOR 1 with a dot per enemy left; kills go. No controls line; it lives in the pause menu."]],
+  draw(dev){let s="";
+   const wc=dev==="phone"?[230,850]:[200,905];
+   s+=H(wheel(wc[0],wc[1],dev==="phone"?100:104,true),"fade")+prompt(wc[0]+66,wc[1]-128,dev);
+   s+=H(seal(905,985,50,.42),"fade");
+   s+=T(990,950,`<span class="px" style="font-size:46px">189</span>`,"fade")+H(pips(994,1010,3,3,"#d6c2f0"),"fade");
+   s+=floorTag(1880,26);
+   if(dev==="phone")s+=touch();
+   return s;}},
+ b:{name:"B · One corner",what:[["Everything you track in one place","Bottom left on desktop: the seal, a health bar with armour as a thin line over it, phial pips, and the art: its glyph, the meter under it, the next two arts as small glyphs."],["The middle and right stay clear","Nothing at bottom centre; FLOOR 1 and enemy dots top right; no controls line."],["On a phone it moves up","Top left, out from under the left thumb. The touch buttons lose their words and thicker rings."]],
+  draw(dev){let s="";
+   const top=dev==="phone",bx=top?54:54,by=top?56:930;
+   s+=H(seal(bx+46,by+52,40,.42),"fade");
+   const x0=bx+120;
+   s+=H(`<svg><rect x="${x0}" y="${by+14}" width="340" height="6" fill="#1a1a24"/><rect x="${x0}" y="${by+14}" width="340" height="6" fill="${C.arm}"/><rect x="${x0}" y="${by+24}" width="340" height="18" fill="#2a1418" stroke="#0a0a0e" stroke-width="3"/><rect x="${x0}" y="${by+24}" width="340" height="18" fill="${C.hp}"/></svg>`,"fade");
+   s+=T(x0+350,by+4,`<span class="px" style="font-size:36px">189</span>`,"fade");
+   s+=H(pips(x0,by+52,3,3,"#d6c2f0"),"fade");
+   // the art row
+   const ay=by+84;
+   s+=H(`<svg><rect x="${x0}" y="${ay}" width="52" height="52" fill="#1f1b26" stroke="${C.gold}" stroke-width="4"/>${pix("down",x0+9,ay+9,34,C.gold)}
+     <rect x="${x0+64}" y="${ay+20}" width="200" height="12" fill="${C.off}" stroke="#0a0a0e" stroke-width="2"/><rect x="${x0+64}" y="${ay+20}" width="100" height="12" fill="${C.lamp}"/><rect x="${x0+162}" y="${ay+14}" width="4" height="24" fill="${C.bronzeL}"/>
+     ${pix("thrust",x0+276,ay+14,24,"#7d7690")}${pix("slash",x0+308,ay+14,24,"#7d7690")}</svg>`,"fade");
+   s+=prompt(x0+344,ay+12,dev);
+   s+=floorTag(1880,26);
+   if(dev==="phone")s+=touch();
+   return s;}},
+ c:{name:"C · At the feet",what:[["What you watch, under the body","Health and armour as arcs in the ground ring at the character's feet (the heavy's charge ring already lives there), the art meter as two diamonds beside it, the release's build-up as a short arc on the other side."],["Numbers only when they change","A hit floats the health number over the ring for a moment; at rest there is no number on screen."],["Corners nearly empty","The next art's glyph small at bottom left (with its button when paid for), FLOOR 1 top right."]],
+  draw(dev){let s="";const [fx,fy]=feet;
+   s+=H(`<svg><g transform="translate(${fx} ${fy}) scale(1 .62) translate(${-fx} ${-fy})">${arc(fx,fy,92,115,245,"#2a1418",12)}${arc(fx,fy,92,115,245,C.hp,12)}${arc(fx,fy,104,120,240,C.arm,5)}${arc(fx,fy,92,262,318,"#3a2b2b",10)}${arc(fx,fy,92,262,286,C.fire,10)}</g>
+     ${[0,1].map(i=>`<rect x="${fx+92+i*26}" y="${fy-12}" width="18" height="18" transform="rotate(45 ${fx+101+i*26} ${fy-3})" fill="${i<1?C.lamp:C.off}" stroke="#0a0a0e" stroke-width="3"/>`).join("")}</svg>`,"fade");
+   s+=T(fx-40,fy+70,`<span class="px" style="font-size:30px;opacity:.9">189</span>`,"fade");
+   const gx=dev==="phone"?60:60,gy=dev==="phone"?60:972;
+   s+=H(`<svg><rect x="${gx}" y="${gy}" width="56" height="56" fill="#1f1b26cc" stroke="${C.gold}" stroke-width="4"/>${pix("down",gx+10,gy+10,36,C.gold)}${pix("thrust",gx+70,gy+16,24,"#7d7690")}${pix("slash",gx+100,gy+16,24,"#7d7690")}</svg>`,"fade");
+   s+=prompt(gx+134,gy+12,dev);
+   s+=floorTag(1880,26);
+   if(dev==="phone")s+=touch();
+   return s;}}
+};
+const NOW={what:[["What's there today","The art wheel bottom left with the art's name; the element seal at bottom centre with the release's name, health and armour crescents, 189 / 189 · PHIAL 3/3, and ARMOR 100% · plating 4/4 · dmg taken x0.76 under it."],["Corners and edges","FLOOR 1 / enemies 3 kills 0 top right, MENU and GEAR pills, the controls line along the bottom."],["On a phone","Five labelled buttons with double rings: ATTACK, ART, GUARD, ABILITY, PHIAL."]]};
+
+const $=id=>document.getElementById(id),cv=$("cv"),stage=$("stage");
+let st={v:"b",d:"desk",c:"0"};
+function render(){
+ const now=st.v==="now";
+ cv.className="cv"+(st.c==="1"?" calm":"");
+ stage.className="stage"+(st.d==="phone"?" phone":"");
+ cv.innerHTML=`<img src="img/${now?(st.d==="phone"?"now_phone":"now_desk"):"clean"}.jpg" alt="${now?"The run screen as it is now":"The fight with the HUD switched off"}">`+(now?"":V[st.v].draw(st.d));
+ $("what").innerHTML=(now?NOW:V[st.v]).what.map(([b,t])=>`<div><b>${b}</b>${t}</div>`).join("")+(st.c==="1"&&!now?`<div><b>Between waves</b>Everything but the floor fades to a quarter until something changes: a hit, a pickup, the meter filling, an enemy appearing.</div>`:"");
+ fit();}
+function fit(){cv.style.transform=`scale(${stage.clientWidth/1920})`;}
+const ro=new ResizeObserver(fit);ro.observe(stage);
+function seg(id,key,attr){$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st[key]=b.dataset[attr];
+ $(id).querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));render();});}
+seg("vseg","v","v");seg("dseg","d","d");seg("cseg","c","c");
+render();
+
+// ---------------------------------------------------------------- the inventory
+const INV=[
+ ["Art wheel (rotation, sockets, art name, meter, streak pips)","Smaller, no name over it","Glyph + meter bar + the next two glyphs","Glyph + next two, bottom left; meter as diamonds at the feet"],
+ ["Element seal and the release's name","Seal kept, name off","Small seal in the corner, name off","Short arc in the feet ring"],
+ ["Health and armour crescents","Kept on the seal","Health bar, armour a line over it","Arcs in the feet ring"],
+ ["189 / 189 · PHIAL 3/3","189 and phial pips","189 and phial pips","189 floats up only on a change; phial on its button / key"],
+ ["ARMOR % · plating · dmg taken","GEAR sheet","GEAR sheet","GEAR sheet"],
+ ["FLOOR 1 / enemies 3 kills 0","FLOOR 1 and enemy dots","FLOOR 1 and enemy dots","FLOOR 1 and enemy dots"],
+ ["MENU and GEAR pills","Phone only","Phone only","Phone only"],
+ ["Controls line","Pause menu","Pause menu","Pause menu"],
+ ["Touch buttons","Icons only, one thin ring","Icons only, one thin ring","Icons only, one thin ring"],
+ ["Perfect streak pips and +% crit","Round the small wheel","A row under the art","Round the art glyph"],
+];
+$("inv").innerHTML=`<div class="row head"><span>Now</span><span>A · Trim</span><span>B · One corner</span><span>C · At the feet</span></div>`+
+ INV.map(r=>`<div class="row"><b>${r[0]}</b>${r.slice(1).map((c,i)=>`<span data-l="${["A","B","C"][i]}"${/sheet|menu|Phone only/i.test(c)?' class="gone"':""}>${c}</span>`).join("")}</div>`).join("");
+addEventListener("claude:export",e=>e.detail.setRows("#inv",INV.map(r=>({Now:r[0],"A · Trim":r[1],"B · One corner":r[2],"C · At the feet":r[3]}))));
+}
+</script>
+<script>
+const QS=[
+ {"id":"ui-dir","t":"Direction","place":"Layout","m":"b","d":"Which way to take the run screen. A mix is fine: say which parts in the note.","o":[["a","A · Trim"],["b","B · One corner"],["c","C · At the feet"],["now","Keep it as it is"]]},
+ {"id":"ui-stats","t":"The armour line","place":"Numbers","m":"sheet","d":"ARMOR 100% · plating 4/4 · dmg taken x0.76 under the health numbers.","o":[["sheet","GEAR sheet only"],["hold","Show while a key is held"],["keep","Keep it on screen"]]},
+ {"id":"ui-hint","t":"The controls line","place":"Edges","m":"first","d":"WASD move - LMB / SPACE attack ... along the bottom.","o":[["menu","Pause menu only"],["first","First few runs, then the pause menu"],["keep","Keep it"]]},
+ {"id":"ui-floor","t":"Top right","place":"Edges","m":"dots","d":"FLOOR 1 / enemies 3 kills 0.","o":[["dots","FLOOR 1 + a dot per enemy"],["floor","FLOOR 1 only"],["keep","Keep the text"]]},
+ {"id":"ui-calm","t":"Between waves","place":"Behaviour","m":"fade","d":"Fade the HUD to a quarter when nothing is happening, back to full on any change.","o":[["fade","Fade when calm"],["full","Always full"]]},
+ {"id":"ui-touch","t":"Touch buttons","place":"Phone","m":"icons","d":"Words and double rings on every button, or icons and one thin ring.","o":[["icons","Icons, one thin ring"],["keep","Keep the words"]]},
+ {"id":"ui-pills","t":"MENU and GEAR pills on desktop","place":"Edges","m":"phone","d":"Esc and C already open them on a keyboard.","o":[["phone","Phone only"],["keep","Keep on desktop"]]},
+ {"id":"ui-next","t":"Next step","place":"After this","m":"mock2","d":"Another round on the chosen direction (the wheel's small form, the streak), or straight into the game behind a switch.","o":[["mock2","One more mock round"],["build","Build it behind a switch"]]}
+];
+</script>
+<script>
+{
+const QUESTIONS=QS.map(q=>({id:q.id,title:q.place+": "+q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("qs").innerHTML=QS.map(q=>`<article class="q"><h4>${esc(q.t)}<span class="tag2">${esc(q.place)}</span></h4><p>${esc(q.d)}</p><div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`).join("");
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="ui1",ROUND_NAME="Minimal run HUD, round 1 (ui1)";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+prog();
+addEventListener("claude:export",e=>e.detail.setRows("#qs",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

@@ -444,8 +444,10 @@ namespace Convergence.Enemies
             // Longest wins rather than newest, so a Heavy cannot be shortened by a Light landing
             // a fraction of a second later.
             _flinchTimer = Mathf.Max(_flinchTimer, seconds);
+            StepBackFlinched();
 
             // The interrupt itself: whatever it was winding up does not happen.
+            _coverUntil = -10f;
             CancelTelegraph();
             _cooldown = Mathf.Max(_cooldown, seconds);
             // Stopped in its tracks - unless the hit that flinched it shoved it this frame. The
@@ -758,6 +760,11 @@ namespace Convergence.Enemies
                 // skates across it rather than stopping where it was hit.
                 _lungeTimer = 0f;
                 _rb.linearVelocity = Vector2.Lerp(_rb.linearVelocity, Vector2.zero, Mathf.Min(0.35f, grip));
+                return;
+            }
+            if (SteppingBack)   // EnemyRetreat drives the body; a root holds it
+            {
+                if (_status && _status.MoveMultiplier <= 0.01f) { _retreat.Stop(); _rb.linearVelocity = Vector2.zero; }
                 return;
             }
             if (TickLunge()) return;
@@ -1490,7 +1497,9 @@ namespace Convergence.Enemies
             // forget it - the whole value of a flinch is that the attack does not happen, and one
             // path that kept running would be one enemy that ignored it.
             TickFlinch();
+            WatchArmour();
             if (Flinched) return;
+            if (TickStepBack()) return;
             TickRecover();
 
             // UNAWARE or startled: nothing is acted on (see the Idle partial).
@@ -1759,8 +1768,8 @@ namespace Convergence.Enemies
             // LEADING (Tuning.EnemyAi.LeadEvery): every Nth shot, and an elite's every shot, is
             // aimed where the player will be - still frozen here, still drawn as the line.
             _missileTell = false;
-            _leadTell = NextShotLeads();
-            Vector2 aimAt = _leadTell
+            _leadTell = CoverShot || NextShotLeads();   // a shot into the gap isn't at the player: the led colour
+            Vector2 aimAt = CoverShot ? _coverAt : _leadTell
                 ? LeadPoint(RangedMuzzle, TelegraphDuration, ProjectileSpeed)
                 : (Vector2)_target.position;
             _aimDir = (aimAt - RangedMuzzle).normalized;
@@ -1857,7 +1866,7 @@ namespace Convergence.Enemies
             // ELITE - Volley: a spread instead of a single bolt. Fanned around the SAME frozen
             // aim the telegraph drew, so the line the player read is still the middle of what
             // arrives - a volley aimed somewhere else would make the telegraph a lie.
-            int bolts = (ElitePattern == ElitePattern.Volley && ElitePatternDue()
+            int bolts = CoverShot ? 1 : (ElitePattern == ElitePattern.Volley && ElitePatternDue()
                 ? Tuning.Enemy.VolleyBolts : 1) + Exchange.LedgerWorld.ExtraBolts;   // Volley, a cost
 
             for (int i = 0; i < bolts; i++)
@@ -2075,12 +2084,13 @@ namespace Convergence.Enemies
             // Aimed HERE, at the moment this shell leaves, and never again - in a barrage each
             // shell takes the player's position at its own moment, so a player who keeps moving
             // leaves a trail of fuses behind them rather than standing in all three.
-            var at = Arena.Clamp(_target.position, 0.3f);
+            bool cover = CoverShot;
+            var at = cover ? _coverAt : Arena.Clamp(_target.position, 0.3f);
             // From the drawn jaws, as the head comes up (the glob's own frame - MortarArt).
             var jaws = MortarJaws(MortarFrame.Lob, at.x - transform.position.x);
             // LEADING (Tuning.EnemyAi.LeadEvery): every Nth shell, an elite's every shell, lands
             // where the player is going. The landing ring still shows it from the moment it leaves.
-            if (NextShotLeads()) at = LeadPoint(jaws, 0f, Tuning.Enemy.MortarShellSpeed);
+            if (!cover && NextShotLeads()) at = LeadPoint(jaws, 0f, Tuning.Enemy.MortarShellSpeed);
             var shell = MortarShell.Launch(jaws, at, transform.parent, _target, Damage, MortarArt.Accent);
             if (AtBand(Tuning.EnemyBands.ShellBounceFromBand)) shell.Bounces(Tuning.EnemyBands.ShellBounceDistance);
             MortarLobbedAt = Time.time;
@@ -2261,6 +2271,11 @@ namespace Convergence.Enemies
             // The wind-up: the heart swelling. Scaled with depth the way the arming is (the
             // factory scaled TelegraphDuration off the arming's own base), never under the floor.
             // The cross shot swells the same.
+            BeginBombGather(cross);
+        }
+
+        void BeginBombGather(bool cross)
+        {
             _bombArming = false;
             _bombCross = cross;
             _telegraphTimer = Mathf.Max(Tuning.Enemy.TelegraphMinSeconds,
@@ -2376,7 +2391,7 @@ namespace Convergence.Enemies
             Convergence.Audio.Sfx.Play(Convergence.Audio.Sound.Flame, transform.position);
             CancelTelegraph();
             _bombCross = false;
-            _crossThrowsLeft = AtBand(Tuning.EnemyBands.HeartCrossTwoThrowsFromBand) ? 2 : 1;
+            _crossThrowsLeft = !CoverShot && AtBand(Tuning.EnemyBands.HeartCrossTwoThrowsFromBand) ? 2 : 1;
             _crossThrow = 0;
             _crossThrowTimer = 0f;
         }
@@ -2402,7 +2417,7 @@ namespace Convergence.Enemies
         void ThrowBombCross(int throwIndex)
         {
             Vector2 from = transform.position;
-            Vector2 at = AtBand(Tuning.EnemyBands.HeartCrossLeadFromBand)
+            Vector2 at = CoverShot ? _coverAt : AtBand(Tuning.EnemyBands.HeartCrossLeadFromBand)
                 ? LeadPoint(from, 0f, Tuning.Enemy.BombCrossSpeed) : (Vector2)_target.position;
             var to = at - from;
             float dist = Mathf.Max(0.5f, to.magnitude);

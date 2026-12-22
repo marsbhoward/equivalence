@@ -489,6 +489,18 @@ namespace Convergence.Core
                 return $"FLOOR {_floor} / {RunFormat.EndFloor}        TIME {t / 60}:{t % 60:00}        "
                      + $"{ScreenElement().ToString().ToUpperInvariant()}  -  {weapon.ToUpperInvariant()}";
             };
+            // Its second line: the armour, the plating and what a blow costs, and what the run has earned - off the
+            // run's screen since the minimal HUD (the user's picks, 2026-12-20).
+            CharacterScreen.ArmourLine = () =>
+            {
+                if (_player == null || _profile == null) return "";
+                float armour = _profile.Wear.Condition01(_profile.Gear, Art.Gear.SlotKind.Armor, _player.Stats.Armor);
+                int plates = Mathf.CeilToInt(_plating - 0.001f), full = Mathf.CeilToInt(PlatingPerFloor - 0.001f);
+                string plating = full > 0 ? $"        PLATING {Mathf.Max(0, plates)}/{full}" : "";
+                string xp = _pendingMastery > 0 ? $"        +{_pendingMastery} MASTERY XP" : "";
+                return $"ARMOR {Mathf.RoundToInt(armour * 100f)}%{plating}        DMG TAKEN x{_player.IncomingReadout:0.00}"
+                     + $"        KILLS {_player.Kills}{xp}";
+            };
             FloorRewardScreen = gameObject.AddComponent<UI.FloorRewardScreen>();
             MasteryScreen = gameObject.AddComponent<UI.MasteryScreen>();
             TransmutationScreen = gameObject.AddComponent<UI.TransmutationScreen>();
@@ -579,11 +591,26 @@ namespace Convergence.Core
                 Tuning.Alchemy.On && _player != null && _player.Resource != null && _player.Resource.Arsenal != null
                     ? _player.Resource.Arsenal.Spell : (MetalKind?)null;
 
+            // The minimal HUD's "becoming pressable" pings: the release at full, the phial while health is low.
+            Controls.ReleaseFull = () => _player != null && _player.Resource != null
+                                         && _player.Resource.CanFireAny && _player.Resource.Fill01 >= 0.999f;
+            Controls.PhialUrgent = () => _player != null && _player.Health != null && _player.Phial != null
+                                         && _player.Phial.Charges > 0 && _player.Health.Max > 0f
+                                         && _player.Health.Current / _player.Health.Max < 0.3f;
+
             // Same wiring, for the chest's defensive ability (GUARD).
             Controls.GuardReady = () => _player != null && _player.DefenseReady;
 
-            // Whether a drag on the touch ATTACK button aims a weapon art right now.
-            Controls.ArtAimable = () => _player != null && _player.ArtAimPossible;
+            // Whether a drag on the touch ATTACK button aims a weapon art right now - never while the art has its own
+            // button (the combat depth prototype), where ATTACK's hold is the heavy and the ART button aims.
+            Controls.ArtAimable = () => _player != null && !_player.DepthActive && _player.ArtAimPossible;
+            Controls.ArtOnButton = () => _player != null && _player.DepthActive;
+            Controls.ArtReady = () => _player != null && _player.DepthActive && _player.ArtBanked;
+            Controls.ArtProgress01 = () => _player != null && _player.DepthActive && _player.NextArtCost > 0f
+                ? Mathf.Clamp01(_player.ArtMeter / _player.NextArtCost) : 1f;
+            Controls.ArtButtonAimable = () => _player != null && _player.DepthActive && _player.ArtAimPossible;
+            Controls.ArtIcon = () => _player != null && _player.ActiveMoveset != null
+                ? Combat.Glyphs.Get(_player.ActiveMoveset.FinisherGlyph) : null;
 
             // The rings on those same buttons - how long, where the flags above only say whether.
             // Each one hands back a number somebody else already owns; none of them keeps a
@@ -3502,12 +3529,11 @@ namespace Convergence.Core
             Chain.Service.Telemetry.WatchPlayer(_player.Health);
 
             _hud = gameObject.AddComponent<Hud>();
-            _hud.SetWearSource(
-                () => _profile.Wear.Condition01(_profile.Gear, Art.Gear.SlotKind.Armor, _player.Stats.Armor),
-                () => _player.IncomingReadout,
-                () => _pendingMastery);
-            _hud.SetPlatingSource(() => _plating, () => PlatingPerFloor);
+            _hud.SetWearSource(() => _profile.Wear.Condition01(_profile.Gear, Art.Gear.SlotKind.Armor, _player.Stats.Armor));
+            _hud.SetEnemySource(() => _alive);
             _hud.SetOathSource(OathLine);
+            // The button names show for a character's first runs (HudPrefs.NamesShown).
+            HudPrefs.RunsPlayed = _profile != null ? _profile.TotalRuns : 0;
             _hud.Build(_player, _canvas.transform);
         }
 

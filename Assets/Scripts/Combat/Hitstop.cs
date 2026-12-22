@@ -100,6 +100,14 @@ namespace Convergence.Combat
         /// landing one, so there's no Damaged event to hook.</summary>
         public static void TriggerParry() => Trigger(Tuning.Hitstop.ParrySeconds);
 
+        /// <summary>The light combo's last hit landed (COMBAT-DEPTH.md): a finisher's freeze, and no camera kick - the
+        /// user's pick off mock ender2, 2026-12-21 (a kick toward the target snapped the picture back against the step).</summary>
+        public static void TriggerLightEnder()
+        {
+            if (_player == null) return;
+            Trigger(Tuning.Hitstop.FinisherSeconds);
+        }
+
         /// <summary>Called by a melee clash (Combat.Clash) - two blows meeting, neither landing.</summary>
         public static void TriggerClash() => Trigger(Tuning.Clash.HitstopSeconds);
 

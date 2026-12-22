@@ -147,6 +147,10 @@ namespace Convergence.UI
                 GamepadGlyphs.Cancel);
             esc.fontStyle = FontStyle.Bold;
 
+            // The controls line, here since the run's screen dropped it (the minimal HUD, the user's pick 2026-12-20).
+            Hud.ControlsHint(UiKit.Rect(full, "controls", new Vector2(0, 0), new Vector2(1, 0),
+                new Vector2(0, 50), new Vector2(0, 80)), 16, Prompt);
+
             UiKit.Hint(UiKit.Rect(full, "h", new Vector2(0, 0), new Vector2(1, 0),
                 new Vector2(0, 14), new Vector2(0, 44)),
                 "[ESC] RESUME    ·    [ 1 - 4 ] OR CLICK A RING",

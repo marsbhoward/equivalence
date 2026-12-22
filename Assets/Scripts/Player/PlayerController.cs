@@ -457,6 +457,9 @@ namespace Convergence.Player
 
         void ActivateDefensiveAbility()
         {
+            CancelHeavyCharge();   // the prototype's heavy (PlayerController.Depth)
+            CancelEnder();         // ...and its light combo's last hit, if it has not landed yet
+            _moveShotSerial++;     // ...and a moving shot's own travel, if it has not started (Depth)
             float cdMul = Art.Gear.StatPercents.ReductionFactor(Stats.AbilityCooldownReduction)
                           * Mods.DefenseCooldownMul;   // Encumbered
             // The board's Sal Ammoniac stretches the protection and the parry window, never the
@@ -838,7 +841,8 @@ namespace Convergence.Player
         public Moveset ActiveMoveset => Slots[RotationIndex % Slots.Count] ?? MovesetLibrary.Default;
 
         /// <summary>True when the next swing is the finisher rather than a basic.</summary>
-        public bool FinisherNext => ComboIndex >= BasicsPerChain || Tuning.Testing.EverySwingIsFinisher;
+        public bool FinisherNext => DepthActive ? _depthArtPending   // the art button's (PlayerController.Depth)
+                                  : ComboIndex >= BasicsPerChain || Tuning.Testing.EverySwingIsFinisher;
 
         /// <summary>
         /// True while a finisher is committing the character: no walking, no turning.
@@ -957,6 +961,7 @@ namespace Convergence.Player
                 // long the ledger makes the chain: it is authored to end where its finisher
                 // starts, so Anvil's one-swing chain is just the lead-in, and Leaking's extra
                 // swings go BETWEEN the opener and it (Basics[2]) rather than after it.
+                if (DepthActive) return DepthLight(ms);   // the light combo (PlayerController.Depth)
                 int i = LeadInNext ? 1 : ComboIndex == 0 ? 0 : 2;
                 if (DevBasicsRendition > 0 && Weapon == Art.Gear.WeaponClass.Greatsword)
                     return DevBasic(DevBasicsRendition, i == 1 ? 1 : 0);
@@ -1062,7 +1067,8 @@ namespace Convergence.Player
         }
 
         /// <summary>True when the next swing is the chain's last basic - its finisher's lead-in.</summary>
-        public bool LeadInNext => !FinisherNext && ComboIndex >= BasicsPerChain - 1;
+        public bool LeadInNext => DepthActive ? !FinisherNext && ComboIndex % 3 == 1   // the light combo's second
+                                 : !FinisherNext && ComboIndex >= BasicsPerChain - 1;
 
         /// <summary>Icon for the pending swing: a generic basic, or this finisher's own glyph.</summary>
         public Combat.Glyph NextGlyph =>
@@ -1110,6 +1116,7 @@ namespace Convergence.Player
         public System.Func<float> LifestealFraction;
 
         float _comboTimer;
+        bool _comboDashed;   // a dash ran while the prototype's combo was live: refill its window as it ends
         float _lockTimer;
 
         /// <summary>
@@ -1176,7 +1183,7 @@ namespace Convergence.Player
         public bool AimingArt => _artAim.HasValue && (_artHolding || _barLive);
 
         /// <summary>Whether an art the hand can aim is pending - a touch drag aims only then.</summary>
-        public bool ArtAimPossible => FinisherNext && AimsArt(ActiveMoveset?.Finisher);
+        public bool ArtAimPossible => ArtBanked && AimsArt(ActiveMoveset?.Finisher);
 
         void UpdateArtAim()
         {
@@ -1206,7 +1213,7 @@ namespace Convergence.Player
         {
             fp = default;
             var art = ActiveMoveset?.Finisher;
-            if (art == null || !FinisherNext) return false;
+            if (art == null || !ArtBanked) return false;
             if (art.ThrowsWeapon)
                 fp = new ArtFootprint(art.ThrowDistance, ThrownBladeWidth, ThrownBladeWidth, true);
             else if (art.MagnumOpus)
@@ -1323,7 +1330,7 @@ namespace Convergence.Player
             // The bow has one cadence but it is deliberately the slowest in the game - see
             // Tuning.Bow.AttackIntervalMul's own note on why it must clear the disc's melee.
             float classMul = Weapon == Art.Gear.WeaponClass.Disc
-                ? (ThrowsInsteadOfSwinging ? Tuning.Disc.ThrowIntervalMul : Tuning.Disc.MeleeIntervalMul)
+                ? (DiscThrowCadence ? Tuning.Disc.ThrowIntervalMul : Tuning.Disc.MeleeIntervalMul)
                 : Weapon == Art.Gear.WeaponClass.Bow ? Tuning.Bow.AttackIntervalMul
                 : 1f;
 
@@ -1493,6 +1500,8 @@ namespace Convergence.Player
             _shoved = false;   // Shove sets it after this
             _hopBack = false;  // HopBack too
             if (_rb != null) _rb.linearDamping = 0f;
+            Rig?.SetDashBodyShare(1f);   // the bow's moving shots lower it, after this (Depth)
+            Rig?.HoldLegsToAim(0f);
         }
 
         float _dampingBeforeDash;
@@ -1957,6 +1966,7 @@ namespace Convergence.Player
         /// <summary>Held where you stand: no moving, no turning, no attacking (Recoil, Lapsus).</summary>
         public void Stun(float seconds)
         {
+            CancelHeavyCharge();
             _lockFreesAfterStrike = false;   // held is held: no turning either
             _settleIsFree = false;
             _lockTimer = Mathf.Max(_lockTimer, seconds);
@@ -2049,7 +2059,8 @@ namespace Convergence.Player
             // ComboResetSeconds. A BANKED finisher (FinisherNext) deliberately keeps the combat
             // grip even though it never expires - the player is holding a loaded shot, and the
             // character standing at ease would say the opposite.
-            Rig?.SetGripShouldered(ComboIndex == 0 && !AttackLocked);
+            Rig?.SetGripShouldered(DepthActive ? _comboTimer <= 0f && !_charging && !AttackLocked && !_depthArtPending
+                                               : ComboIndex == 0 && !AttackLocked);
 
             // ---- combo chain decays if you stop swinging, but a READY finisher never does ----
             //
@@ -2059,7 +2070,26 @@ namespace Convergence.Player
             // should reward - lining the shot up, waiting for the pack to close, backing off to
             // heal first - and silently dropped the player back to basics with no tell. It also
             // made a charged finisher impossible, since the wind-up outlasts the timer.
-            if (ComboIndex > 0 && !FinisherNext)
+            if (DepthActive)
+            {
+                // The prototype: the light combo and the heavy combo lapse together (PlayerController.Depth).
+                // ANY dash of the player's own (the defensive, a hop back, a release's, a lunge; not a shove) holds the
+                // window and refills it as the dash ends, so a light combo, a dash and the heavy still make the string
+                // - and the discs can close in after a thrown combo (the user, 2026-12-21).
+                bool dashing = _dashSeconds > 0f && !_shoved;
+                if (dashing) _comboDashed = true;
+                else if (_comboDashed)
+                {
+                    _comboDashed = false;
+                    if (_comboTimer > 0f) _comboTimer = Mathf.Max(_comboTimer, ComboResetSeconds * Mods.ComboTimeMul);
+                }
+                if (_comboTimer > 0f && !_charging && !dashing)
+                {
+                    _comboTimer -= Time.deltaTime;
+                    if (_comboTimer <= 0f) { ComboIndex = 0; _heavyIndex = 0; }
+                }
+            }
+            else if (ComboIndex > 0 && !FinisherNext)
             {
                 _comboTimer -= Time.deltaTime;
                 if (_comboTimer <= 0f) ComboIndex = 0;
@@ -2094,11 +2124,13 @@ namespace Convergence.Player
             TickStreak();
             bool attackHeld = Core.Controls.AttackHeld;
             bool attackTapped = Core.Controls.AttackTapped;
+            bool artTapped = DepthActive && Core.Controls.ArtTapped;
 
             // The finisher timing bar gets first refusal on a tap: while a strike is pending,
             // the first press after the bar appears is ITS press and nothing else. Consumed here,
             // before the buffer below, so a judged tap can never come back out as a swing.
-            if (TickStrike(attackTapped)) attackTapped = false;
+            // (The prototype's art button judges it too.)
+            if (TickStrike(attackTapped || artTapped)) attackTapped = artTapped = false;
 
             // A press that arrives before any gate is open is remembered rather than dropped.
             // The buffer covers input jitter and nothing more - see Tuning.Combo.TapBufferSeconds.
@@ -2119,6 +2151,12 @@ namespace Convergence.Player
                 // as a swing on the frame the blade returns to the hand, from a tap the player
                 // spent on something else entirely.
                 _tapBuffer = 0f;
+            }
+            else if (DepthActive)
+            {
+                // THE COMBAT DEPTH PROTOTYPE: tap, hold and the art button (PlayerController.Depth).
+                _tapBuffer = 0f;
+                UpdateDepth(attackTapped, attackHeld, artTapped);
             }
             else if (_artHolding)
             {
@@ -2144,7 +2182,7 @@ namespace Convergence.Player
             }
             else if (_cooldown <= 0f && tapPending)
                 FireSwing();
-            if (_artHolding) Core.Controls.HoldingArt(ArtAimShown);
+            if (_artHolding && !DepthActive) Core.Controls.HoldingArt(ArtAimShown);
 
             // ---- element ability / blade blink ----
             //
@@ -2412,7 +2450,9 @@ namespace Convergence.Player
             float tilt = input.magnitude;
             float tiltShare = tilt <= 0.0001f ? 0f
                 : Mathf.Lerp(Tuning.Player.AnalogWalkMinShare, 1f, Mathf.InverseLerp(0f, Tuning.Player.AnalogWalkFullTilt, tilt));
-            if (BasicRooted) tiltShare *= Tuning.Combo.BasicStrikeMoveShare;
+            if (_charging && DepthActive)   // a heavy charging: slowed, or planted for the bow's full draw (the user, 2026-12-21)
+                tiltShare *= Weapon == Art.Gear.WeaponClass.Bow ? Tuning.CombatDepth.BowChargeMoveShare : Tuning.CombatDepth.ChargeMoveShare;
+            else if (BasicRooted) tiltShare *= Tuning.Combo.BasicStrikeMoveShare;
             var target = input.normalized * tiltShare
                          * (BaseMoveSpeed * Art.Gear.StatPercents.Apply(1f, MoveSpeedPointsNow)
                             * mods.MoveSpeedMul * timed * terrain
@@ -2941,6 +2981,9 @@ namespace Convergence.Player
             // The lead-in is always staged as the alt-swing, wherever the chain's length puts
             // it, because its end pose is what the finisher was matched against.
             bool alt = step.AltVariant ^ (!isFinisher && (LeadInNext || (ComboIndex & 1) == 1));
+            _lastSwingMotion = step.Motion;
+            _lastSwingAlt = alt;
+            if (DepthActive && !isFinisher) DepthLightStarted(step);
 
             Resource?.OnAttackStarted();
 
@@ -3147,7 +3190,10 @@ namespace Convergence.Player
             // or an arc at all, so none of the machinery below applies.
             if (Weapon == Art.Gear.WeaponClass.Bow)
             {
-                if (step.KneelRoll || step.RecoilHop) BowRollStrike(step, swingWindow);   // a move, not a shot
+                // A roll or hop is a move, not a shot - in the prototype's light combo it fills nothing, and the
+                // string's shots carry its charge between them (LightShare; the user, 2026-12-21).
+                if (BowMiddleNow(step)) MovingShot(step, swingWindow);   // the prototype's moving shot (Depth)
+                else if (step.KneelRoll || step.RecoilHop) BowRollStrike(step, swingWindow);
                 else FireArrow(step, isFinisher, swingWindow);
                 AdvanceCombo(isFinisher);
                 return;
@@ -3229,7 +3275,9 @@ namespace Convergence.Player
                 return;
             }
 
-            if (!isFinisher && ThrowsInsteadOfSwinging)
+            // The prototype splits the disc by BUTTON: every light throws (the heavies swing, PlayerController.Depth).
+            // Discs only: a greatsword's light is a swing.
+            if (!isFinisher && (ThrowsInsteadOfSwinging || (DepthActive && Weapon == Art.Gear.WeaponClass.Disc)))
             {
                 ThrowDisc(step, swingWindow);
                 AdvanceCombo(false);
@@ -3396,6 +3444,14 @@ namespace Convergence.Player
                 _cooldown = Mathf.Max(Core.Tuning.Flurry.Seconds / AttackMotions.FillFraction,
                                       AttackMotions.CooldownFor(swingWindow));
                 StartCoroutine(FlurryStrike(step, isFinisher));
+                AdvanceCombo(isFinisher);
+                return;
+            }
+
+            // The prototype's light combo ends on a weighted hit (PlayerController.Depth, EnderStrike).
+            if (EnderNow(isFinisher))
+            {
+                StartEnder(step, swingWindow, alt);
                 AdvanceCombo(isFinisher);
                 return;
             }
@@ -5956,6 +6012,9 @@ namespace Convergence.Player
             var motion = step.ThrowMotion;
             Rig?.SetSwingHop(step.ThrowHop);
             Rig?.PlayAttack(motion, swingWindow, false);
+            // The prototype's light combo ends on BOTH discs, the throwing pose held (PlayerController.Depth).
+            bool twin = DiscEnderNow;
+            if (twin) Rig?.WeighSwing(0f, 1f, 1f, Tuning.Smear.HeldFinishSeconds);
             float release = Rig != null
                 ? Mathf.Max(0f, Rig.StrikeDrawnSeconds(motion, swingWindow) - step.ThrowReleaseEarly)
                 : 0f;
@@ -5965,14 +6024,15 @@ namespace Convergence.Player
                 Dash(dir, step.ThrowRun / release, release);
             }
             if (whiffed) return;
-            StartCoroutine(ReleaseDisc(step.ThrowOffhand, release));
+            StartCoroutine(ReleaseDisc(step.ThrowOffhand, release, twin));
         }
 
-        IEnumerator ReleaseDisc(bool offhand, float after)
+        IEnumerator ReleaseDisc(bool offhand, float after, bool twin = false)
         {
             if (after > 0f) yield return new WaitForSeconds(after);
+            if (twin) { ReleaseDiscPair(); yield break; }
             if (offhand) Rig?.ThrowFromOffhandNext();
-            BasicDiscThrow();
+            LightDiscThrow();
         }
 
         /// <summary>
@@ -5996,7 +6056,7 @@ namespace Convergence.Player
             if (after > 0f) yield return new WaitForSeconds(after);
             var ring = Combat.DiscOrbit.Current;
             if (ring == null) yield break;
-            ring.Knock(Facing, BasicDiscThrow);
+            ring.Knock(Facing, LightDiscThrow);
         }
 
         /// <summary>
@@ -6035,9 +6095,9 @@ namespace Convergence.Player
         }
 
         /// <summary>One ordinary basic disc throw along the facing (the hand is the rig's next).</summary>
-        ThrownDisc BasicDiscThrow()
+        ThrownDisc BasicDiscThrow(float damageMul = 1f)
         {
-            float dmg = (BaseDamage + Mods.BonusDamage)
+            float dmg = (BaseDamage + Mods.BonusDamage) * damageMul
                         * Tuning.Disc.ThrowDamagePerThrow
                         * (DamageDealtMultiplier?.Invoke() ?? 1f);
 
@@ -6703,6 +6763,7 @@ namespace Convergence.Player
 
             Rig?.SetSwingHop(0f);
             Rig?.PlayAttack(step.Motion, animSeconds, false);
+            if (!isFinisher) ArmBowEnder();   // the prototype's last shot: held, and its landing freezes (Depth)
 
             if (whiffed)
             {
@@ -6714,7 +6775,9 @@ namespace Convergence.Player
             Combat.HiveLoose.For(this).Draw(animSeconds);
             // A SNAP shot leaves early; the rest of the swing is follow-through.
             float release = step.Motion == AttackMotion.SnapDraw ? animSeconds * Tuning.Bow.SnapRelease : animSeconds;
-            StartCoroutine(ReleaseArrow(step, isFinisher, release));
+            int ender = isFinisher ? 0 : _bowEnderArming;
+            StartCoroutine(ReleaseArrow(step, isFinisher, release, depthFeed: DepthActive && !isFinisher ? 1 : 0,
+                                        depthShare: _lightShare, depthEnder: ender));
         }
 
         /// <summary>
@@ -6752,8 +6815,11 @@ namespace Convergence.Player
         /// were when it started. A target that died or ran out of range during the draw should
         /// spoil the shot, not be hit anyway on stale information.
         /// </summary>
-        IEnumerator ReleaseArrow(AttackStep step, bool isFinisher, float delaySeconds)
+        IEnumerator ReleaseArrow(AttackStep step, bool isFinisher, float delaySeconds, int depthFeed = 0,
+                                 float depthShare = 0f, int depthEnder = 0, bool onTheMove = false,
+                                 float reachBonus = 0f)
         {
+            float Reach() => CurrentRange + reachBonus;   // a shot that carried the archer off keeps the target it had
             var watch = new DrawWatch();
             yield return WatchDraw(watch, delaySeconds);
             var nockedAt = Rig?.LooseArrow();   // the rig held full draw until now
@@ -6765,7 +6831,7 @@ namespace Convergence.Player
             var target = step.ParryCounter ? _counterTarget : Targeting != null ? Targeting.Target : null;
             if (step.ParryCounter) _counterTarget = null;
             if (target == null || target.IsDead
-                || Vector2.Distance(transform.position, target.transform.position) > CurrentRange)
+                || Vector2.Distance(transform.position, target.transform.position) > Reach())
             {
                 loose?.Release(null);   // nothing to loose at: the Hive's nocked arrow goes home
                 yield break;
@@ -6777,16 +6843,19 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(isFinisher, out bool crit);
             if (isFinisher) dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
-            if (!step.ParryCounter) dmg *= watch.DamageMul;   // plant to fire (a parry's counter shot is full damage)
+            if (!step.ParryCounter && !onTheMove) dmg *= watch.DamageMul;   // plant to fire (a parry's counter shot, and the prototype's moving shot, are full damage)
 
             var arrow = ThrownArrow.Fire(gameObject, target, Facing, dmg,
                              Resource?.Element ?? ElementType.Fire,
-                             CurrentRange, Tuning.Bow.NearFraction, isFinisher, crit,
+                             Reach(), Tuning.Bow.NearFraction, isFinisher, crit,
                              from: nockedAt);   // off the string, where the drawn arrow lay
             arrow.SplashFraction = SplashFraction;
             arrow.PierceFraction = PierceFraction;   // Fletching and Broadhead add run Pierce
             arrow.Knockback = HeavyKnockback(step, isFinisher);
             arrow.BasicsWorth = step.BasicsWorth;
+            arrow.DepthFeed = depthFeed;   // the prototype's meter: 1 a light, 2 the full draw (PlayerController.Depth)
+            arrow.DepthShare = depthShare;
+            arrow.DepthEnder = depthEnder;   // the prototype's last shot: its landing freezes (Depth)
             if (step.ParryCounter) arrow.WinClashes();   // a parry's counter always wins its clash
             bool planted = watch.Moving <= 0.02f;
             if (!isFinisher) Effects?.ArmArrow(arrow, planted);   // Patient String, Long Ember
@@ -7561,7 +7630,8 @@ namespace Convergence.Player
                 float dmg = (BaseDamage + mods.BonusDamage)
                             * step.DamageMultiplier;
                 dmg *= roll * critMul;
-                if (isFinisher) dmg *= mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
+                if (isFinisher) dmg *= mods.FinisherDamageMul * FinisherPowerMul * _strikeMul
+                                       * (DepthActive ? _artOverMul : 1f);   // the prototype's overcharge
 
                 // A shadow echo swings at a fraction of the finisher it borrowed. Applied here,
                 // on the same line as every other multiplier, rather than by pre-scaling the
@@ -7749,6 +7819,7 @@ namespace Convergence.Player
                     enemy?.Flinch(Core.Tuning.Finisher.FlinchSeconds,
                                   step.Weight == FinisherWeight.Heavy);
                 }
+                DepthFlinch(hp);   // the prototype's heavy: unarmoured enemies only
 
                 // A REAL push (Sunder): every body the circle caught slides out past its rim. A
                 // knockback is one impulse into heavy damping - 0.43 units, measured - so the
@@ -7775,7 +7846,8 @@ namespace Convergence.Player
             // weapon art (Cohobation); an AREA weapon art draws the crowd in and salts the ground
             // (Borax, Fermentation) round its blast.
             // The hop back: a basic that landed, with the stick pulled away from the swing.
-            if (landed && !isFinisher && !_echoing && !_arcRepeat)
+            if (landed && DepthActive && !_echoing && !_arcRepeat) DepthLanded(isFinisher);   // the art meter
+            if (landed && !isFinisher && !_echoing && !_arcRepeat && !_heavyResolving)
             {
                 bool locked = Targeting != null && Targeting.HeldLock;
                 if (!HopBack(ArcFacing, locked) && locked) { _hopBackUntil = Time.time + Tuning.Combo.HopBackWindow; _hopBackSwing = ArcFacing; }
@@ -7895,10 +7967,13 @@ namespace Convergence.Player
             if (firedFinisher)
             {
                 ComboIndex = 0;
+                _depthArtPending = false;   // the prototype's art is out (PlayerController.Depth)
+                _heavyIndex = 0;
                 RotationIndex = (RotationIndex + 1) % Slots.Count;   // next slot's finisher
                 // Golden Chain: every third weapon art comes with no basics before it.
                 if (Effects != null && Effects.OnArtCompleted()) RefundFinisher();
             }
+            else if (DepthActive) ComboIndex = ComboIndex % 3 + 1;   // the light combo: 1, 2, 3, then 1 again
             else ComboIndex++;
         }
 

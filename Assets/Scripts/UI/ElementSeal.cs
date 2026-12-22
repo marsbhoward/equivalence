@@ -139,6 +139,21 @@ namespace Convergence.UI
             return s;
         }
 
+        /// <summary>
+        /// The seal in the corner cluster (UI/HudCluster, the minimal run HUD 2026-12-20): the picture alone - no
+        /// release name over it, no live note, no key at its foot (the cluster's key cap and the touch ABILITY button
+        /// say those). Returns itself for chaining off <see cref="Build"/>.
+        /// </summary>
+        public ElementSeal Compact()
+        {
+            foreach (var n in new[] { "name", "tag", "key" })
+            {
+                var t = transform.Find(n);
+                if (t != null) t.gameObject.SetActive(false);
+            }
+            return this;
+        }
+
         static void Shadowed(Text t)
         {
             var o = t.gameObject.AddComponent<UnityEngine.UI.Outline>();

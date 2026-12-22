@@ -74,7 +74,7 @@ namespace Convergence.UI
 
         // ------------------------------------------------------------------ ui
 
-        const float RowW = 640f, RowH = 62f, RowGap = 12f, FirstRowTop = -200f;
+        const float RowW = 640f, RowH = 50f, RowGap = 8f, FirstRowTop = -180f;
 
         void Build(Transform canvas)
         {
@@ -91,7 +91,10 @@ namespace Convergence.UI
                 new Vector2(-360, -150), new Vector2(360, -70)),
                 "CONTROLLER CONFIGURATION", 32, new Color(0.90f, 0.91f, 0.96f), TextAnchor.MiddleCenter);
 
-            var actions = GamepadBindings.AllActions;
+            // The weapon art's row only while its button is read at all (the combat depth prototype, COMBAT-DEPTH.md).
+            var actions = new List<GamepadAction>();
+            foreach (var a in GamepadBindings.AllActions)
+                if (a != GamepadAction.Art || Tuning.CombatDepth.On) actions.Add(a);
             for (int i = 0; i < actions.Count; i++)
             {
                 var action = actions[i];

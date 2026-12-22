@@ -14,7 +14,11 @@ namespace Convergence.Core
             /// it always has; on, the release button belongs to the one spell carried. Not a const, so the
             /// Editor menu and evals can flip it; removed when the arsenal retires (Phase 8).
             /// </summary>
+#if EQ_PERFTEST
+            public static bool On = true;   // the phone test build (WebBuild.BuildWebPerfTest) plays what is being tested
+#else
             public static bool On = false;
+#endif
 
             // ---- THE METER COSTS HEALTH (the user, 2026-12-15) ----
             /// <summary>A full bar's spend costs this share of max health; a part spends its part.</summary>

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minimal run HUD, round 3</title>
+<meta name="claude:search" content="A playable animation mock for a pixel-art arena roguelite's in-run HUD, round three: the one-corner cluster and the touch buttons drawn texel by texel and animated, with buttons to land hits, take damage, cast a spell, fill and fire the weapon art and drink the phial, a play-a-fight sequence, a button-names setting, pick cards and a submit dock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&family=Pixelify+Sans:wght@400;600&family=Silkscreen&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:#0e0c12;--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 10px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.seg{display:inline-flex;border:1px solid #4a4255;border-radius:6px;overflow:hidden;flex-wrap:wrap}
+.seg button{font:600 14px Inter;background:transparent;color:inherit;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8b640;color:#14110a}
+main .seg{border-color:var(--line)}
+.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}
+/* the stage: a 1920x1080 frame scaled to fit */
+.stage{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+.stage.phone{border-radius:28px;box-shadow:0 0 0 10px #0c0b10,0 0 0 11px #3a3442;margin:11px}
+.cv{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
+.cv>img{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cv .h{position:absolute;transition:opacity .4s}
+.cv.calm .h.fade{opacity:.28}
+@media (prefers-reduced-motion:reduce){.cv .h{transition:none}}
+.cv svg{position:absolute;left:0;top:0;width:1920px;height:1080px;overflow:visible}
+.px{font-family:"Pixelify Sans",monospace;color:#f3ead8;text-shadow:3px 3px 0 #0a0a0e,-1px -1px 0 #0a0a0e,2px -1px 0 #0a0a0e,-1px 2px 0 #0a0a0e}
+.cap{font-family:Silkscreen,monospace;color:#d9cdb5;text-shadow:3px 3px 0 #0a0a0e,-1px -1px 0 #0a0a0e}
+.what{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px;margin:12px 0 0}
+.what div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--cell);font-size:15px}
+.what b{display:block;font-size:16px;margin-bottom:2px}
+.what ul{margin:4px 0 0;padding-left:18px}
+.what li{margin:2px 0}
+/* the inventory */
+.inv{display:grid;gap:6px;margin-top:8px}
+.row{display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:6px;font-size:14px}
+.row>*{border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--cell)}
+.row.head>*{background:transparent;border:0;font-weight:600;padding-block:2px}
+.row b{font-weight:600}
+.gone{color:var(--mute)}
+@media(max-width:760px){.row{grid-template-columns:minmax(0,1fr)}.row.head{display:none}.row>*:not(:first-child)::before{content:attr(data-l) ": ";font-weight:600}}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+.tag2{display:inline-block;font:600 12px Inter;color:var(--gold);margin-left:6px}
+</style>
+<style>
+.play{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:860px){.play{grid-template-columns:minmax(0,1fr)}}
+.scr{border-radius:8px;overflow:hidden;background:#000;position:relative}
+.scr canvas{display:block;width:100%;height:auto}
+.scr .lbl{position:absolute;left:10px;top:8px;font:600 13px Inter;color:#fff;background:#000a;padding:2px 8px;border-radius:4px}
+#cl{image-rendering:pixelated}
+.ev{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.ev button{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.ev button.go{background:#e8b640;border-color:#e8b640;color:#14110a}
+.ev button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#log{font-size:14px;color:var(--mute);min-height:1.5em}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin-top:10px}
+.rules div{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--cell);font-size:14px}
+.rules b{display:block;font-size:15px;margin-bottom:2px}
+.rules .now{font-size:13px;color:var(--mute);margin-top:4px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Alive when it matters</h1>
+<p>Round two's picks are in: the first three runs keep button names, with a setting to choose (below); no long-press, since a held ATTACK is the heavy; edge arrows for the last two enemies; the white chunk, kept apart from Alchemy's toll. This round moves: the corner cluster and the touch buttons, drawn texel by texel, carrying over the HUD's animations for what is ready to press.</p>
+</div></header>
+<main><div class="wrap">
+
+<section style="border:0;margin-top:0;padding-top:0">
+<div class="ev" id="ev">
+<button class="go" data-e="fight">Play a fight</button>
+<button data-e="light">Land a light</button><button data-e="heavy">Land a heavy</button><button data-e="art">Fire the art</button>
+<button data-e="perfect">Perfect timing</button><button data-e="miss">Miss the timing</button>
+<button data-e="hit">Take a hit</button><button data-e="spell">Cast a spell</button><button data-e="release">Release</button>
+<button data-e="guard">Guard</button><button data-e="phial">Drink</button><button data-e="reset">Reset</button>
+</div>
+<div class="ctl">
+<span class="small">Button names</span>
+<div class="seg" id="nseg" role="group" aria-label="Button names">
+<button data-n="1" aria-pressed="true">Runs 1-3</button><button data-n="0" aria-pressed="false">Run 4 on</button><button data-n="a" aria-pressed="false">Always</button><button data-n="x" aria-pressed="false">Never</button>
+</div>
+</div>
+<div class="play">
+<div class="scr"><span class="lbl">Desktop corner, 2x</span><canvas id="cl" width="1040" height="288" aria-label="The corner cluster, animated"></canvas></div>
+<div class="scr"><span class="lbl">Phone buttons</span><canvas id="tc" width="1120" height="1080" aria-label="The touch buttons, animated"></canvas></div>
+</div>
+<p id="log" aria-live="polite"></p>
+<p class="small">The toll comes back at the real rate (2 s wait, then 1% of max health a second). Numbers are the game's or round two's; the elements other than Fire keep their own build-ups (tide, tremor, gale), drawn the same way.</p>
+</section>
+
+<section>
+<h2>What moves, and why</h2>
+<p class="lede">One rule runs through it: a thing that becomes pressable announces it once, then holds a slow pulse until it is used. Everything not pressable is still.</p>
+<div class="rules" id="rules"></div>
+</section>
+
+<section>
+<h2>Picks</h2>
+<p class="lede">One card per choice. My picks are marked.</p>
+<div class="qs" id="qs"></div>
+</section>
+</div></main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+
+<script>
+{
+const RULES=[
+ ["Art ready","The glyph box flashes white, then pulses gold; the name pops for 1.5 s; the RMB cap glints once. On a phone the ART button pings and its gold lining pulses.","Now: the wheel's top socket gilds and pulses, the name turns gold."],
+ ["Art fired","The meter drains, the glyph slides out and the next one slides in with a small overshoot.","Now: the wheel clicks round a slot with an overshoot."],
+ ["Meter filling","Each landed hit fills its share with a white edge that fades; past the price the overcharge shimmers green.","Now: the hub's bar, no fill animation."],
+ ["Health hit","The lost part flashes white, holds 0.4 s, drains. Armour plates that break flash white and drop shards.","Now: the crescent's pale chip, plates flashing."],
+ ["Alchemy's toll","Spent health is rose and striped, the stripes drifting toward the fill; after 2 s it pours back. Never white, so it never reads as damage.","Now: a pale rose over the track - close to the chip."],
+ ["Low health","Under 30% the bar's frame throbs red, the number turns pink, the phial pips pulse with their key; on a phone PHIAL pings every 1.6 s.","Now: the crescent's frame throbs, the number turns pink."],
+ ["The seal","Fire's embers rise off the rim, more each rung; five rungs flash the ring white, then a halo pulses and a dashed ring turns. ABILITY pings on a phone.","Now: the same, at the bottom centre."],
+ ["Streak","A new pip pops; at ten they pulse green; a miss flashes them red and drains them.","Now: the wheel's pips, the same."],
+ ["Cooldowns","GUARD dims and a white ring fills round it; ready, it pings and its gold lining returns.","Now: the same rings."],
+ ["Calm","3 s with nothing happening, the cluster fades to a quarter; anything wakes it. Health below full never fades.","New."]
+];
+document.getElementById("rules").innerHTML=RULES.map(r=>`<div><b>${r[0]}</b>${r[1]}<div class="now">${r[2]}</div></div>`).join("");
+
+const G={
+down:[".....X.....",".....X.....",".....X.....",".....X.....","..XXXXXXX..","...XXXXX...","....XXX....",".....X.....","...........","XXXXXXXXXXX","..........."],
+thrust:["...........","...........","........X..","........XX.","XXXXXXXXXXX","........XX.","........X..","...........","XXX........","...........","..........."],
+slash:["..........X",".........X.","........X..",".......X...","......X....",".....X.....","....X......","...X.......","..X........",".X.......XX","X........XX"],
+fire:[".....X.....","....X.X....","....X.X....","...X...X...","...X...X...","..X.....X..","..X.....X..",".X.......X.",".X.......X.","X.........X","XXXXXXXXXXX"],
+sword:["..........X",".........X.","........X..",".......X...","..X...X....","...X.X.....","....X......","...X.X.....","..X...X....",".X.........","X.........."],
+shield:["XXXXXXXXXXX","X.........X","X....X....X","X...XXX...X","X....X....X","X.........X",".X.......X.","..X.....X..","...X...X...","....X.X....",".....X....."],
+phial:["....XXX....","....X.X....","....X.X....","...X...X...","..X.....X..",".X.......X.",".XXXXXXXXX.",".XXXXXXXXX.",".XXXXXXXXX.","..XXXXXXX..","..........."]
+};
+const NAMES=["OVERHAND","IMPALE","CLEAVE"],ARTS=["down","thrust","slash"];
+const MAX=189,PRICE=1,CAP=2;
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const img=new Image();img.src="img/clean.jpg";
+// ---------------------------------------------------------------- state
+let S;
+function fresh(){return{t:0,hp:MAX,hpShow:MAX,toll:0,tollAt:-9,chip:0,chipAt:-9,healAt:-9,plates:10,breaks:[],m:0,mShow:0,fillAt:-9,bankedAt:-9,banked:false,art:0,turnAt:-9,
+ streak:0,popAt:-9,brokeAt:-9,broke:0,rungs:0,fullAt:-9,relAt:-9,phial:3,drinkAt:-9,guardAt:-99,last:-99,alpha:1,pings:{},press:{},q:[]};}
+S=fresh();
+let names="1";
+const $=id=>document.getElementById(id),log=t=>$("log").textContent=t;
+function wake(){S.last=S.t;}
+function ping(k){S.pings[k]=S.t;}
+function press(k){S.press[k]=S.t;}
+function setMeter(v){const was=S.m>=PRICE-1e-6;S.m=Math.min(CAP,v);S.fillAt=S.t;const now=S.m>=PRICE-1e-6;if(!was&&now){S.bankedAt=S.t;ping("art");}}
+const EV={
+ light(){press("atk");setMeter(S.m+1/3);if(S.rungs<5){S.rungs++;if(S.rungs===5){S.fullAt=S.t;ping("abl");}}log("A light lands: a third of the meter, and a rung on the seal.");},
+ heavy(){press("atk");setMeter(S.m+.75);if(S.rungs<5){S.rungs++;if(S.rungs===5){S.fullAt=S.t;ping("abl");}}log("A heavy lands: three quarters of the meter.");},
+ art(){if(S.m<PRICE-1e-6){log("The art needs the meter at its price (the tick).");return;}press("art");S.m=0;S.fillAt=S.t;S.turnAt=S.t;S.art=(S.art+1)%3;log("The art fires: the meter empties and the next art slides in.");},
+ perfect(){if(S.streak<10){S.streak++;S.popAt=S.t;}log("A perfect release: a streak pip pops.");},
+ miss(){if(S.streak){S.broke=S.streak;S.streak=0;S.brokeAt=S.t;}log("A missed timing: the streak flashes red and drains.");},
+ hit(){const d=Math.min(S.hp-1,38);S.chip=(S.t-S.chipAt<.4?S.chip:0)+d;S.chipAt=S.t;S.hp-=d;if(S.plates>0){S.plates--;S.breaks.push({i:S.plates,at:S.t});}log("A hit: the lost health flashes white and drains; a plate breaks.");},
+ spell(){const d=Math.min(S.hp-1,Math.round(MAX*.1));S.hp-=d;S.toll+=d;S.tollAt=S.t;press("abl");log("A spell: 10% of max health goes to the toll, striped rose; it pours back after 2 s.");},
+ release(){if(S.rungs<5){log("The seal needs its five rungs.");return;}press("abl");S.rungs=0;S.relAt=S.t;log("The release: the ring empties in a burst.");},
+ guard(){if(S.t-S.guardAt<3){log("GUARD is still cooling down.");return;}press("grd");S.guardAt=S.t;log("A guard: the button dims and its ring fills back over 3 s.");},
+ phial(){if(!S.phial||S.hp>=MAX){log(S.phial?"Already at full health.":"No phial left.");return;}press("phl");S.phial--;S.drinkAt=S.t;S.hp=Math.min(MAX,S.hp+Math.round(MAX*.35));S.healAt=S.t;log("A drink: a pip empties and the bar flashes.");},
+ reset(){S=fresh();log("");},
+ fight(){S=fresh();S.t=0;S.last=-99;const k=(at,e)=>S.q.push([at,e]);
+  [[1.2,"light"],[1.8,"light"],[2.4,"light"],[3,"perfect"],[3.6,"hit"],[4.6,"spell"],[5.6,"heavy"],[6.4,"perfect"],[6.6,"art"],[7.6,"light"],[8.2,"light"],[9,"hit"],[9.6,"hit"],[10.2,"hit"],[11.6,"phial"],[12.4,"guard"],[13.6,"release"],[14.4,"miss"]].forEach(([a,e])=>k(a,e));
+  log("Playing a fight: lights, a hit, a spell, a heavy, the art, low health, the phial, a guard, the release, then calm.");}
+};
+$("ev").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.e;if(k!=="fight"&&k!=="reset")S.q=[];EV[k]();if(k!=="reset")wake();});
+$("nseg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;names=b.dataset.n;$("nseg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));});
+const namesOn=()=>names==="1"||names==="a";
+// ---------------------------------------------------------------- helpers
+const mix=(a,b,k)=>{const p=x=>[parseInt(x.slice(1,3),16),parseInt(x.slice(3,5),16),parseInt(x.slice(5,7),16)];const A=p(a),B=p(b);return `rgb(${A.map((v,i)=>Math.round(v+(B[i]-v)*Math.max(0,Math.min(1,k)))).join(",")})`;};
+const since=a=>S.t-a,ease=x=>1-(1-x)**3,back=x=>{const c=1.7;return 1+(c+1)*(x-1)**3+c*(x-1)**2;};
+const W=260,Hh=72,U=4;   // the cluster: texels, 4 backing px each
+const cl=$("cl"),c=cl.getContext("2d");c.imageSmoothingEnabled=false;
+function R(x,y,w,h,col){c.fillStyle=col;c.fillRect(Math.round(x)*U,Math.round(y)*U,Math.round(w)*U,Math.round(h)*U);}
+function glyph(g,x,y,col,a=1){c.globalAlpha*=a;c.fillStyle=col;G[g].forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==="X")c.fillRect((x+i)*U,(y+j)*U,U,U);}));c.globalAlpha/=a;}
+function text(s,x,y,size,col,font="Pixelify Sans"){c.font=`${size*U}px "${font}"`;c.fillStyle="#0a0a0e";c.fillText(s,x*U+U,y*U+U);c.fillStyle=col;c.fillText(s,x*U,y*U);}
+function key(s,x,y,lit,glint){c.font=`${7*U}px Silkscreen`;const w=Math.ceil(c.measureText(s).width/U)+6;R(x,y,w,11,"#1b1720");R(x,y,w,1,lit?"#ecc35c":"#6b6078");R(x,y+10,w,1,lit?"#ecc35c":"#6b6078");R(x,y,1,11,lit?"#ecc35c":"#6b6078");R(x+w-1,y,1,11,lit?"#ecc35c":"#6b6078");R(x,y+11,w,1,"#0a0a0e");
+ c.fillStyle=lit?"#ecc35c":"#d9cdb5";c.fillText(s,(x+3)*U,(y+8.5)*U);
+ if(glint>=0&&glint<1){const gx=x+glint*(w+6)-3;for(let j=0;j<11;j++)R(gx+j*.4,y+j,1,1,"#ffffff");}return w;}
+// ---------------------------------------------------------------- the cluster
+function drawCluster(){const t=S.t;
+ c.clearRect(0,0,cl.width,cl.height);
+ if(img.complete&&img.naturalWidth)c.drawImage(img,40,922,W*2,Hh*2,0,0,cl.width,cl.height);
+ const calm=S.t-S.last>3;S.alpha+=((calm?.28:1)-S.alpha)*Math.min(1,(reduce?1:.12));
+ const hurt=S.hp<MAX||S.toll>0;
+ // ---- the seal (Fire): ring of five rungs, embers, full halo
+ c.globalAlpha=S.alpha;
+ const cx=30,cy=36;
+ const full=S.rungs===5,fl=Math.max(0,1-since(S.fullAt)/.25),pulse=.55+.45*Math.sin(t*4);
+ for(let y=-24;y<=24;y++)for(let x=-24;x<=24;x++){const d=Math.hypot(x+.5,y+.5),a=(Math.atan2(x+.5,-(y+.5))*180/Math.PI+360)%360;
+  if(d<15)R(cx+x,cy+y,1,1,"#1b1720");
+  else if(d<19){const seg=Math.floor(a/72),gap=(a%72)<3;let col=gap?"#0a0a0e":seg<S.rungs?"#f2742f":"#3b2a28";if(!gap&&seg<S.rungs&&fl>0)col=mix("#f2742f","#ffffff",fl*.9);if(d>=18||d<16)col=gap?"#0a0a0e":seg<S.rungs?"#c44f1c":"#2a1d1d";R(cx+x,cy+y,1,1,col);}
+  else if(full&&d<24&&!reduce){c.globalAlpha=S.alpha*(1-(d-19)/5)**2*.6*pulse;R(cx+x,cy+y,1,1,"#ffb070");c.globalAlpha=S.alpha;}
+ }
+ if(full){const rot=t*60;for(let k=0;k<12;k++){const a=(k*30+rot)*Math.PI/180;for(let s=0;s<3;s++){const aa=a+s*.04;R(cx+Math.sin(aa)*22-.5,cy-Math.cos(aa)*22-.5,1,1,"#ffd0a0");}}}
+ glyph("fire",cx-5,cy-6,full?mix("#e77a45","#ffe0b0",pulse*.6):"#e77a45");
+ if(!reduce)for(let k=0;k<S.rungs*2;k++){const ph=(t*(.6+k*.07)+k*.37)%1,ang=(k*53%360)*Math.PI/180;const x=cx+Math.sin(ang)*14,y=cy-17-ph*14;c.globalAlpha=S.alpha*(1-ph);R(x,y,1,1,ph<.4?"#ffd27a":"#f2742f");}
+ c.globalAlpha=S.alpha;
+ const rel=since(S.relAt);if(rel<.4){c.globalAlpha=S.alpha*(1-rel/.4);const rr=19+rel*40;for(let k=0;k<64;k++){const a=k/64*Math.PI*2;R(cx+Math.sin(a)*rr,cy-Math.cos(a)*rr,1,1,"#ffffff");}c.globalAlpha=S.alpha;}
+ if(namesOn())key("SHIFT",cx-13,cy+22,false,-1);
+ // ---- health, armour, toll, chip
+ const hA=hurt?1:S.alpha;c.globalAlpha=hA;
+ const x0=60,bw=130,low=S.hp/MAX<.3;
+ S.hpShow+=(S.hp-S.hpShow)*Math.min(1,.2);
+ const plW=12;for(let i=0;i<10;i++){const px=x0+1+i*13;const br=S.breaks.find(b=>b.i===i);const bt=br?since(br.at):9;
+  if(i<S.plates)R(px,9,plW,3,"#8fb4e8");else{R(px,9,plW,3,"#22222e");R(px+4,10,1,1,"#4a4a5e");R(px+7,9,1,1,"#4a4a5e");
+   if(bt<.35){R(px,9,plW,3,mix("#8fb4e8","#ffffff",1-bt/.35));for(let s=0;s<3;s++)R(px+2+s*4,12+bt*30*(s+1)/2,1,1,"#cfe0ff");}}}
+ const throb=low?.5+.5*Math.sin(t*9):0;
+ R(x0,14,bw+2,10,mix("#0a0a0e","#ff3a4a",throb));R(x0+1,15,bw,8,"#2a1418");
+ const fw=Math.round(bw*S.hp/MAX),heal=Math.max(0,1-since(S.healAt)/.3);
+ R(x0+1,15,fw,8,mix("#e0455a","#ffffff",heal*.7));R(x0+1,15,fw,2,mix("#ff7a86","#ffffff",heal*.7));
+ // the toll: rose, striped, the stripes drifting toward the fill; pours back after 2 s
+ if(S.toll>0){const tw=Math.max(1,Math.round(bw*S.toll/MAX));for(let x=0;x<tw;x++)for(let y=0;y<8;y++){const on=((x+y+Math.floor(t*6))%4)<2;R(x0+1+fw+x,15+y,1,1,on?"#f0a6b4":"#9c5a6a");}}
+ // the chip: white, holds 0.4 s, drains
+ if(S.chip>0){const ct=since(S.chipAt);const cw=Math.round(bw*S.chip/MAX);const tw=Math.round(bw*S.toll/MAX);R(x0+1+fw+tw,15,cw,8,ct<.08?"#ffffff":"#f4f0ea");}
+ text(String(Math.round(S.hpShow)),x0+bw+7,25,13,low?"#ff8aa0":"#f3ead8");
+ // ---- phial pips, glowing when low: they stay up with health while hurt
+ c.globalAlpha=hA;
+ for(let i=0;i<3;i++){const has=i<S.phial,dr=since(S.drinkAt),going=i===S.phial&&dr<.3;const gx=x0+1+i*7;
+  if(low&&has){c.globalAlpha=(.5+.5*Math.sin(t*6));R(gx-1,27,7,7,"#ecc35c");c.globalAlpha=hA;}
+  R(gx,28,5,5,"#0a0a0e");R(gx+1,29,3,3,has?"#d6c2f0":going?mix("#d6c2f0","#3a3444",dr/.3):"#3a3444");}
+ if(namesOn()||low){c.globalAlpha=low?1:S.alpha;key("F",x0+24,25,low,-1);}
+ c.globalAlpha=S.alpha;
+ // ---- the art: glyph box, meter, streak, next glyphs, name, key
+ const ay=40,bx=x0,banked=S.m>=PRICE-1e-6;
+ S.mShow+=(S.m-S.mShow)*Math.min(1,S.m<S.mShow?.25:.3);
+ const bf=Math.max(0,1-since(S.bankedAt)/.2),gp=.5+.5*Math.sin(t*6);
+ const edge=banked?(bf>0?"#ffffff":mix("#b8913a","#ffd76a",reduce?1:gp)):"#f1e3c3";
+ if(banked&&!reduce){c.globalAlpha=S.alpha*(.25+.35*gp);R(bx-1,ay-1,17,17,"#ecc35c");c.globalAlpha=S.alpha;}
+ R(bx,ay,15,15,edge);R(bx+1,ay+1,13,13,"#1f1b26");
+ const tt=since(S.turnAt),turning=tt<.32&&!reduce;
+ if(turning){const k=tt/.32;const prev=ARTS[(S.art+2)%3];c.save();c.beginPath();c.rect((bx+1)*U,(ay+1)*U,13*U,13*U);c.clip();
+  glyph(prev,bx+2-ease(k)*14,ay+2,"#f1e3c3",1-k);glyph(ARTS[S.art],bx+2+(1-back(k))*12,ay+2,banked?edge:"#f1e3c3");c.restore();}
+ else glyph(ARTS[S.art],bx+2,ay+2,banked?edge:"#f1e3c3");
+ // the meter
+ const mx=bx+20,mw=80,my=ay+4;R(mx-1,my-1,mw+2,7,"#0a0a0e");R(mx,my,mw,5,"#463d52");
+ const fill=Math.round(mw*Math.min(S.mShow,CAP)/CAP),pr=Math.round(mw*PRICE/CAP);
+ R(mx,my,Math.min(fill,pr),5,"#f1e3c3");
+ if(fill>pr)for(let x=pr;x<fill;x++){const sh=reduce?0:((x-Math.floor(t*20))%6+6)%6;R(mx+x,my,1,5,sh<2?"#b8f5a8":"#86e07a");}
+ const ff=since(S.fillAt);if(ff<.25&&S.m>0&&!reduce){c.globalAlpha=S.alpha*(1-ff/.25);R(mx+fill-2,my-1,3,7,"#ffffff");c.globalAlpha=S.alpha;}
+ R(mx+pr-1,my-2,2,9,"#d9a866");
+ // streak
+ const bt=since(S.brokeAt);
+ for(let i=0;i<10;i++){const px=mx+i*5,py=my+9;let col="#3a3444";
+  if(bt<.6&&i<S.broke){col=bt<.25?"#ff4a4a":(i<S.broke*(1-(bt-.25)/.35)?"#c03a3a":"#3a3444");}
+  else if(i<S.streak){col=S.streak>=10?mix("#86e07a","#ffffff",reduce?0:.25*(.5+.5*Math.sin(t*5))):"#9ad7ff";if(i===S.streak-1&&since(S.popAt)<.18){R(px-1,py-1,4,4,"#ffffff");continue;}}
+  R(px,py,2,2,col);}
+ // next arts
+ glyph(ARTS[(S.art+1)%3],mx+mw+6,ay+2,"#7d7690");glyph(ARTS[(S.art+2)%3],mx+mw+20,ay+2,"#5d566a");
+ // the art's key and its name
+ const kx=mx+mw+34;if(banked||namesOn()){const g=since(S.bankedAt);c.globalAlpha=banked?1:S.alpha*.8;key("RMB",kx,ay+2,banked,g<.35&&!reduce?g/.35:-1);c.globalAlpha=S.alpha;}
+ const np=since(S.bankedAt);if(banked&&np<1.9){const a=np<.15?np/.15:np>1.5?1-(np-1.5)/.4:1;c.globalAlpha=a;text(NAMES[S.art],mx,ay-2-(np<.15?(1-np/.15)*3:0),9,"#ecc35c");}
+ c.globalAlpha=1;
+}
+// ---------------------------------------------------------------- touch buttons
+const tc=$("tc"),d=tc.getContext("2d");
+const BTN={atk:[356,332,112,"sword","ATTACK"],grd:[120,390,66,"shield","GUARD"],art:[152,202,66,"down","ART"],abl:[290,80,66,"fire","ABILITY"],phl:[462,132,46,"phial","PHIAL"]};
+function ico(g,cx,cy,size,col){const n=11,s=size/n;d.fillStyle=col;G[g].forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==="X")d.fillRect(cx-size/2+i*s,cy-size/2+j*s,s+.5,s+.5);}));}
+function drawTouch(){const t=S.t,k=2;d.setTransform(1,0,0,1,0,0);d.clearRect(0,0,tc.width,tc.height);
+ if(img.complete&&img.naturalWidth)d.drawImage(img,1360,540,560,540,0,0,tc.width,tc.height);
+ d.setTransform(k,0,0,k,0,0);
+ const low=S.hp/MAX<.3;if(low&&!reduce&&(t%1.6)<.02)ping("phl");
+ const st={atk:{ready:1},grd:{ready:t-S.guardAt>=3,prog:Math.min(1,(t-S.guardAt)/3)},art:{ready:S.m>=PRICE-1e-6,prog:Math.min(1,S.m/PRICE)},abl:{ready:S.rungs===5,prog:S.rungs/5},phl:{ready:S.phial>0}};
+ if(st.grd.ready&&S.guardAt>-50&&!S.pings.grdDone){ping("grd");S.pings.grdDone=1;}
+ if(!st.grd.ready)S.pings.grdDone=0;
+ const fade=t-S.last>3&&!low?.45:1;
+ for(const [id,[x,y,r,g,nm]] of Object.entries(BTN)){const s=st[id];const pr=since(S.press[id]??-9),sc=pr<.12?.92:1;
+  d.save();d.translate(x,y);d.scale(sc,sc);d.globalAlpha=fade;
+  d.beginPath();d.arc(0,0,r,0,7);d.fillStyle="rgba(18,16,24,.32)";d.fill();d.lineWidth=3;d.strokeStyle=`rgba(255,255,255,${s.ready?.42:.2})`;d.stroke();
+  if(s.prog!==undefined&&s.prog<1){d.beginPath();d.arc(0,0,r+10,-Math.PI/2,-Math.PI/2+Math.PI*2*s.prog);d.lineWidth=4;d.strokeStyle="rgba(255,255,255,.85)";d.stroke();}
+  if(s.ready&&id!=="atk"){const lp=reduce?1:.6+.4*Math.sin(t*4);d.beginPath();d.arc(0,0,r-7,0,7);d.lineWidth=4;d.strokeStyle=`rgba(236,195,92,${(id==="art"||id==="abl"||(id==="phl"&&low))?lp:.75})`;d.stroke();}
+  const pg=since(S.pings[id]??-9);if(pg<.5&&!reduce){d.beginPath();d.arc(0,0,r+pg*60,0,7);d.lineWidth=4*(1-pg/.5)+1;d.strokeStyle=`rgba(255,226,150,${1-pg/.5})`;d.stroke();}
+  const on=namesOn();ico(g,0,on?-r*.14:0,r*.72,s.ready?"#f4efe6":"rgba(244,239,230,.35)");
+  if(on){d.font=`${r>90?24:17}px Silkscreen`;d.textAlign="center";d.fillStyle=s.ready?"#e8c56a":"rgba(232,197,106,.4)";d.fillText(nm,0,r*.6);}
+  if(id==="phl"){d.beginPath();d.arc(r*.68,-r*.68,17,0,7);d.fillStyle="#1b1720";d.fill();d.lineWidth=2;d.strokeStyle="#ecc35c";d.stroke();d.font="22px 'Pixelify Sans'";d.textAlign="center";d.fillStyle="#f3ead8";d.fillText(String(S.phial),r*.68,-r*.68+7);}
+  d.restore();}
+}
+// ---------------------------------------------------------------- the loop
+function step(dt){if(S.toll>0&&S.t-S.tollAt>2&&S.t-S.chipAt>2){const back=Math.min(S.toll,MAX*.01*dt);S.toll-=back;S.hp+=back;}
+ if(S.chip>0&&S.t-S.chipAt>.4)S.chip=Math.max(0,S.chip-MAX*.6*dt);}
+let prev=performance.now();
+function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;S.t+=dt;
+ while(S.q.length&&S.q[0][0]<=S.t){const [,e]=S.q.shift();EV[e]();wake();}
+ step(dt);
+ drawCluster();drawTouch();requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+}
+</script>
+<script>
+const QS=[
+ {"id":"u3-act","t":"Becoming pressable","place":"Rule","m":"both","d":"What a thing does when it becomes ready to use: the art, the release, GUARD back from cooldown, the phial at low health.","o":[["both","Ping once, then a slow pulse"],["ping","Ping only"],["pulse","Pulse only"]]},
+ {"id":"u3-toll","t":"Toll against damage","place":"Health","m":"drawn","d":"Spent health rose and striped, drifting, pouring back after 2 s; damage a white chunk that drains.","o":[["drawn","As drawn"],["gold","Toll in gold instead"]]},
+ {"id":"u3-turn","t":"Art fired","place":"Art","m":"slide","d":"The glyph slides out and the next slides in with an overshoot, as the wheel's click did.","o":[["slide","Slide"],["swap","Swap at once"]]},
+ {"id":"u3-seal","t":"The seal's build-up, small","place":"Element","m":"keep","d":"Embers, tide, tremor or gale round the small seal, as the big one has.","o":[["keep","Keep them"],["ring","Ring only"]]},
+ {"id":"u3-plates","t":"Armour","place":"Health","m":"plates","d":"Ten plates on the thin line, each flashing and shedding shards as it breaks.","o":[["plates","Plates that break"],["line","A plain line"]]},
+ {"id":"u3-calm","t":"Calm fade","place":"Behaviour","m":"3","d":"How long with nothing happening before the cluster fades to a quarter.","o":[["3","3 s"],["6","6 s"],["10","10 s"]]},
+ {"id":"u3-names","t":"Button names setting","place":"Settings","m":"three","d":"The setting's choices.","o":[["three","First runs / Always / Never"],["two","On / Off"]]},
+ {"id":"u3-next","t":"Next step","place":"After this","m":"build","d":"Build B with this motion behind a switch (Convergence/Dev) for you to play, or another round.","o":[["build","Build it behind a switch"],["more","Another round"]]}
+];
+</script>
+<script>
+{
+const QUESTIONS=QS.map(q=>({id:q.id,title:q.place+": "+q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("qs").innerHTML=QS.map(q=>`<article class="q"><h4>${esc(q.t)}<span class="tag2">${esc(q.place)}</span></h4><p>${esc(q.d)}</p><div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`).join("");
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="ui3",ROUND_NAME="Minimal run HUD, round 3 (ui3)";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+prog();
+addEventListener("claude:export",e=>e.detail.setRows("#qs",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

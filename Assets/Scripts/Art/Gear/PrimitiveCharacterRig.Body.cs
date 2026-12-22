@@ -208,6 +208,52 @@ namespace Convergence.Art.Gear
             return 360f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - Core.Tuning.Disengage.TakeoffAt) / (Core.Tuning.Disengage.FlipEnd - Core.Tuning.Disengage.TakeoffAt)));
         }
 
+        // The bow's forward ROLL (BowRoll, round bow5): a dip, the tuck turned once forward low to the
+        // ground, then up onto the knee.
+        const float BowRollTuckAt = 0.14f, BowRollUpAt = 0.78f;
+        /// <summary>How short the tuck draws the figure along its length (1 = full height).</summary>
+        const float BowRollTuck = 0.6f;
+        /// <summary>Half the figure's thickness across its length, rig units: what lies on the ground side-on.</summary>
+        const float BowRollHalfThick = 0.09f;
+        /// <summary>The share of the spin shot (SpinDraw) spent turning; the rest is aimed.</summary>
+        const float SpinDrawTurnEnd = 0.62f;
+        /// <summary>Where in the spin shot the draw starts: the arrow comes out of the quiver as the body comes
+        /// back round to the target, not while it faces away (it floated point-up beside the bow).</summary>
+        const float SpinDrawDrawFrom = 0.5f;
+        static float SpinDrawK(float k) => Mathf.Clamp01((k - SpinDrawDrawFrom) / (1f - SpinDrawDrawFrom));
+
+        static float BowRollDegrees(float k) =>
+            360f * Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - BowRollTuckAt) / (BowRollUpAt - BowRollTuckAt)));
+
+        /// <summary>The roll's squash along the figure's length: into the tuck, held round the turn, out of it.</summary>
+        float BowRollSquash
+        {
+            get
+            {
+                if (_motion != AttackMotion.BowRoll || _attackTimer <= 0f) return 1f;
+                float k = SwingKNow;
+                float into = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(k / BowRollTuckAt));
+                float outOf = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((k - BowRollUpAt) / (1f - BowRollUpAt)));
+                return Mathf.Lerp(1f, BowRollTuck, into * (1f - outOf));
+            }
+        }
+
+        /// <summary>How far the turning, tucked figure is moved up (negative: down) so its lowest point stays on the
+        /// ground: a roll, not a flip in the air. The root turns about the player's origin, between the soles and
+        /// the crown.</summary>
+        float BowRollLift
+        {
+            get
+            {
+                if (_motion != AttackMotion.BowRoll || _attackTimer <= 0f) return 0f;
+                float a = (Tumbling ? _tumbleZ : BowRollDegrees(SwingKNow)) * Mathf.Deg2Rad, s = BowRollSquash * (Tumbling ? _tumbleLength : 1f);
+                float sole = PixelSprite.Px(0f, Proportions.SoleYCells).y, top = PixelSprite.Px(0f, Proportions.CrownYCells).y;
+                float c = Mathf.Cos(a);
+                float low = Mathf.Min(c * sole * s, c * top * s) - BowRollHalfThick * Mathf.Abs(Mathf.Sin(a));
+                return sole - low;
+            }
+        }
+
         /// <summary>The share of the recoil hop spent in the air.</summary>
         const float RecoilAirEnd = 0.45f;
         /// <summary>The bow arm's angle at the recoil - pulled in, the bow close and low.</summary>
@@ -358,6 +404,24 @@ namespace Convergence.Art.Gear
                     var sunk = BowRecoil + new SwingBody(0.025f, 0f, 0f, 2f);
                     return land < 0.35f ? SwingBody.Lerp(BowRecoil * 0.5f, sunk, Mathf.SmoothStep(0f, 1f, land / 0.35f))
                                         : SwingBody.Lerp(sunk, BowRecoil, Mathf.SmoothStep(0f, 1f, (land - 0.35f) / 0.65f));
+                }
+                case AttackMotion.BowRoll:
+                {
+                    // Dip into a tight tuck (knees up to the chest), held round the turn, then open
+                    // out onto the knee.
+                    var tuck = new SwingBody(0.06f, 0.02f, 0f, -8f);
+                    if (k < BowRollTuckAt) return SwingBody.Lerp(default, tuck, Mathf.SmoothStep(0f, 1f, k / BowRollTuckAt));
+                    if (k < BowRollUpAt) return tuck;
+                    return SwingBody.Lerp(tuck, BowKneel, Mathf.SmoothStep(0f, 1f, (k - BowRollUpAt) / (1f - BowRollUpAt)));
+                }
+                case AttackMotion.SpinDraw:
+                {
+                    // Low and wide through the turn, up into the archer's stance for the pull.
+                    var turning = new SwingBody(0.04f, 0.05f, 0f, 0f);
+                    float u = Mathf.Clamp01(k / SpinDrawTurnEnd);
+                    var spin = SwingBody.Lerp(default, turning, Mathf.Sin(u * Mathf.PI * 0.5f));
+                    return k < SpinDrawTurnEnd ? spin
+                        : SwingBody.Lerp(turning, DrawStrike, Mathf.SmoothStep(0f, 1f, (k - SpinDrawTurnEnd) / (1f - SpinDrawTurnEnd)));
                 }
                 case AttackMotion.BowKneelRoll:
                 {

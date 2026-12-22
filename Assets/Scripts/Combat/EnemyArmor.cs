@@ -36,10 +36,44 @@ namespace Convergence.Combat
             a.Max = max;
             a.Current = max;
             a.BarSize = barSize;
+            a.Regrows = Core.Tuning.CombatDepth.On;   // only enemies carry this pool, never a boss
 
             var health = go.GetComponent<Health>();
             if (health != null) health.ModifyIncoming = a.Absorb;
             return a;
+        }
+
+        // ---- regrowth (COMBAT-DEPTH.md, "Enemies answer it") ----
+
+        /// <summary>Lost bars come back after a time without a blow. On for every enemy with the combat depth switch (Attach).</summary>
+        public bool Regrows;
+        /// <summary>0..1 through the cue before the first bar starts back; -1 outside it.</summary>
+        public float Cue { get; private set; } = -1f;
+        /// <summary>0..1 through the bar being built; -1 when none is. The pool only grows when it is whole.</summary>
+        public float Building { get; private set; } = -1f;
+        float _quiet;
+        Health _health;
+
+        void Start()
+        {
+            _health = GetComponent<Health>();
+            // The event rather than Absorb: it knows a burn's or a bleed's tick, which doesn't hold the armour off.
+            if (_health != null) _health.Damaged += info => { if (!info.Tick) _quiet = 0f; };
+        }
+
+        void Update()
+        {
+            Cue = Building = -1f;
+            if (!Regrows || Current >= Max || (_health != null && _health.IsDead)) { _quiet = 0f; return; }
+            _quiet += Time.deltaTime;
+            float wait = Core.Tuning.CombatDepth.ArmourRegrowDelay, cue = Core.Tuning.CombatDepth.ArmourRegrowCue;
+            if (_quiet < wait) { if (_quiet > wait - cue) Cue = (_quiet - wait + cue) / cue; return; }
+            float k = (_quiet - wait) / Core.Tuning.CombatDepth.ArmourRegrowBarSeconds;
+            if (k < 1f) { Building = k; return; }
+            // A whole bar more, and the chipped one it stands beside made good.
+            Current = Mathf.Min(Max, (BarsRemaining + 1) * BarSize);
+            _quiet = wait;
+            if (Current < Max) Building = 0f;
         }
 
         /// <summary>

@@ -129,8 +129,15 @@ namespace Convergence.Enemies
         /// <summary>Which way it is drawn facing.</summary>
         public bool FacingLeft => _faceLeft;
 
+        int _posed = -1;
+        bool _posedLeft;
+
+        /// <summary>A frame held over whatever the driver picks (EnemyRetreat), until -1.</summary>
+        public void Pose(int frame, bool left) { _posed = frame; _posedLeft = left; }
+
         protected void Show(int i)
         {
+            if (_posed >= 0) { i = _posed; _faceLeft = _posedLeft; }
             var frames = Frames;
             if (i < 0 || i >= frames.Length) return;
             _sr.flipX = _faceLeft;

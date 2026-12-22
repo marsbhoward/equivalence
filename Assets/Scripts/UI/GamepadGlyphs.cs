@@ -32,6 +32,8 @@ namespace Convergence.UI
     ///     Alt              Alt            (RB)  - the hub's edit / pick up
     ///     Confirm          Confirm        (A)   - a menu's click
     ///     Cancel           Cancel         (B)   - a menu's back
+    ///     Art              Art            (RB)  - the weapon art in a fight (combat depth)
+    ///     Phial            Phial          (v)   - D-pad down
     ///     Menu / Loadout   fixed          Start - the pause menu in a run, the loadout in the hub
     ///     Settings         fixed          Select (View) - hub; the carried loot in a run
     ///     Zoom             fixed          (LT) / (RT), inside the boards that zoom
@@ -47,6 +49,8 @@ namespace Convergence.UI
         public static string Alt => GamepadBindings.Label(GamepadBindings.Get(GamepadAction.Alt));
         public static string Confirm => GamepadBindings.Label(GamepadBindings.Get(GamepadAction.Confirm));
         public static string Cancel => GamepadBindings.Label(GamepadBindings.Get(GamepadAction.Cancel));
+        public static string Art => GamepadBindings.Label(GamepadBindings.Get(GamepadAction.Art));
+        public static string Phial => GamepadBindings.Label(GamepadBindings.Get(GamepadAction.Phial));
 
         /// <summary>The pause menu in a run, the loadout in the hub - fixed, as Settings is.</summary>
         public const string Menu = "(Start)";

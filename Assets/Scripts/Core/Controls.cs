@@ -42,6 +42,13 @@ namespace Convergence.Core
         /// to aim a weapon art (see <see cref="Aim"/>).</summary>
         public static Vector2 VirtualAim;
         public static bool VirtualAttack;
+        /// <summary>The combat depth prototype's art button, pressed on the touch overlay's ART button.</summary>
+        public static bool VirtualArt;
+        /// <summary>DEV: the attack and art buttons held from a test driver (Editor/DepthDriver) - the touch overlay
+        /// writes VirtualAttack and VirtualArt every frame, so a scripted hold cannot ride on them.</summary>
+        public static bool DevAttack, DevArt, DevGuard;
+        /// <summary>DEV (Editor/DepthDriver): a held stick, added to the move like the touch stick's.</summary>
+        public static Vector2 DevMove;
         public static bool VirtualRelease;
         public static bool VirtualSecondAbility;
         public static bool VirtualInteract;
@@ -87,6 +94,11 @@ namespace Convergence.Core
         /// </summary>
         public static System.Func<bool> ReleaseReady;
 
+        /// <summary>The minimal run HUD's "becoming pressable" signals (the user's pick, 2026-12-20: ping once, then a
+        /// slow pulse): the release at FULL (ReleaseReady can be true from a fifth of a charge, so it cannot carry
+        /// the pulse), and the phial while health is low and a drink is left. Wired by GameBootstrap.</summary>
+        public static System.Func<bool> ReleaseFull, PhialUrgent;
+
         /// <summary>The spell the run carries (Alchemy on), for the ability button's sign; null without Alchemy or a
         /// run - the button shows the element's triangle then. Set by whoever owns the run, like ReleaseReady.</summary>
         public static System.Func<MetalKind?> CarriedMetal;
@@ -103,6 +115,16 @@ namespace Convergence.Core
         /// button aims only then (PlayerController.ArtAimPossible). Wired by GameBootstrap like
         /// the Ready flags above.</summary>
         public static System.Func<bool> ArtAimable;
+
+        /// <summary>THE ART BUTTON (COMBAT-DEPTH.md, the combat depth prototype): whether the weapon art has its own
+        /// button right now (the greatsword with the prototype on) - right mouse then fires the art, not the
+        /// release; whether one is paid for (the touch ART button's dimming, the wheel's prompt); whether a drag on
+        /// the touch ART button aims it; and the next art's glyph for that button. Wired by GameBootstrap.</summary>
+        public static System.Func<bool> ArtOnButton, ArtReady, ArtButtonAimable;
+        /// <summary>The meter toward the next art's price, 0 to 1, for the ART button's ring (the minimal run HUD).</summary>
+        public static System.Func<float> ArtProgress01;
+        public static System.Func<Sprite> ArtIcon;
+        static bool ArtButtonLive => Tuning.CombatDepth.On && (ArtOnButton?.Invoke() ?? false);
 
         /// <summary>The character's position on screen, in pixels - written by the player each
         /// frame so the MOUSE can aim from it (<see cref="Aim"/>). Null with no player.</summary>
@@ -340,6 +362,8 @@ namespace Convergence.Core
         static bool _hang, _hangPrev, _turnLeft, _turnLeftPrev, _turnRight, _turnRightPrev;
         static bool _guard, _guardPrev;
         static bool _phial, _phialPrev;
+        /// <summary>The COMBAT DEPTH prototype's art button (Tuning.CombatDepth.On) - R, or RB.</summary>
+        static bool _art, _artPrev;
         static bool _pagePrev, _pagePrevPrev, _pageNext, _pageNextPrev;
         static bool _tabPrev, _tabPrevPrev, _tabNext, _tabNextPrev;
         static bool _menu, _menuPrev;
@@ -640,15 +664,17 @@ namespace Convergence.Core
                 if (kb.dKey.isPressed || kb.rightArrowKey.isPressed) keys.x += 1;
             }
             if (pad != null) keys += ApplyDeadzone(pad.leftStick.ReadValue(), StickDeadzone);
-            _move = Vector2.ClampMagnitude(keys + VirtualMove, 1f);
+            _move = Vector2.ClampMagnitude(keys + VirtualMove + DevMove, 1f);
 
             // ---- aim: a DIRECTION or nothing - the right stick, a touch drag, then the mouse ----
+            bool artLive = ArtButtonLive;
             Vector2 aim = VirtualAim;
             if (pad != null) aim += pad.rightStick.ReadValue();
             _aim = aim.sqrMagnitude > AimDeadzone * AimDeadzone ? aim.normalized : (Vector2?)null;
             if (mouse != null && mouse.delta.ReadValue().sqrMagnitude > 1f) _mouseMovedAt = Time.unscaledTime;
             if (_aim == null && !_touchMode && !_gamepadMode && mouse != null && AimOriginScreen.HasValue
-                && ((Time.frameCount - _artAimShownFrame <= 1 && mouseLeft && mouse.leftButton.isPressed) || Time.unscaledTime - _mouseMovedAt < MouseAimIdleSeconds))
+                && ((Time.frameCount - _artAimShownFrame <= 1 && mouseLeft && (mouse.leftButton.isPressed || (artLive && mouse.rightButton.isPressed)))
+                    || Time.unscaledTime - _mouseMovedAt < MouseAimIdleSeconds))
             {
                 Vector2 fromBody = mouse.position.ReadValue() - AimOriginScreen.Value;
                 if (fromBody.sqrMagnitude > MouseAimMinPixels * MouseAimMinPixels) _aim = fromBody.normalized;
@@ -668,6 +694,8 @@ namespace Convergence.Core
             var altBtn = GamepadBindings.Control(pad, GamepadBindings.Get(GamepadAction.Alt));
             var confirmBtn = GamepadBindings.Control(pad, GamepadBindings.Get(GamepadAction.Confirm));
             var cancelBtn = GamepadBindings.Control(pad, GamepadBindings.Get(GamepadAction.Cancel));
+            var artBtn = GamepadBindings.Control(pad, GamepadBindings.Get(GamepadAction.Art));
+            var phialBtn = GamepadBindings.Control(pad, GamepadBindings.Get(GamepadAction.Phial));
 
             // INSIDE A MENU, THE MENU'S TWO BUTTONS ARE THE MENU'S. By default A is both Interact
             // and a menu's click, and B is Guard, View and a menu's back - shared on purpose,
@@ -678,27 +706,29 @@ namespace Convergence.Core
             // "A menu is up" is a screen having registered focus candidates last frame - every
             // modal does, every frame.
             bool menuLive = CandidatesLive;
+            // And a menu's D-pad moves its focus, so an action bound to the D-pad (the phial's default) waits.
             bool World(UnityEngine.InputSystem.Controls.ButtonControl b)
                 => b != null && b.isPressed
-                   && !(menuLive && (b == confirmBtn || b == cancelBtn));
+                   && !(menuLive && (b == confirmBtn || b == cancelBtn || (pad != null && b.parent == pad.dpad)));
 
             Edge(ref _attack, ref _attackPrev,
                  (mouseLeft && mouse.leftButton.isPressed) || (kb != null && kb.spaceKey.isPressed)
                  || World(attackBtn)
-                 || VirtualAttack);
+                 || VirtualAttack || DevAttack);
 
             // The element release. Its own pad button, never Interact's: on keyboard both still
             // ride E, but on a pad the ability is a trigger and the A button is the action.
             // E is USE, not the release, while something in reach answers it (ArenaUse - a lit
             // circle, a Rift, a drop, a blink; the user's call, 2026-11-07): a press that starts
             // there stays USE until E is let go, so walking out of reach holding it fires nothing.
-            // Shift and the right button still release.
+            // Shift and the right button still release - right mouse not while the weapon art has its own button
+            // (ArtOnButton: the user picked right mouse for the art, 2026-12-20), Shift and E then.
             bool e = kb != null && kb.eKey.isPressed;
             if (!e) _eIsUse = false;
             else if (!_eWasDown && ArenaUse != null) _eIsUse = true;
             _eWasDown = e;
             Edge(ref _release, ref _releasePrev,
-                 (mouseRight && mouse.rightButton.isPressed)
+                 (mouseRight && !artLive && mouse.rightButton.isPressed)
                  || (e && !_eIsUse)
                  || (kb != null && kb.leftShiftKey.isPressed)
                  || World(abilityBtn)
@@ -801,12 +831,20 @@ namespace Convergence.Core
 
             Edge(ref _guard, ref _guardPrev,
                  (kb != null && kb.qKey.isPressed) || World(guardBtn)
-                 || VirtualAlt);
+                 || VirtualAlt || DevGuard);
 
-            // The phial. D-pad down only while no menu is up - a menu's D-pad moves its focus.
+            // The phial: F, or its pad binding (D-pad down by default; World holds a D-pad bind while a menu is up).
             Edge(ref _phial, ref _phialPrev,
-                 (kb != null && kb.fKey.isPressed) || (pad != null && !menuLive && pad.dpad.down.isPressed)
+                 (kb != null && kb.fKey.isPressed) || World(phialBtn)
                  || VirtualPhial);
+
+            // THE ART BUTTON (COMBAT-DEPTH.md): the weapon art off the attack chain, on its own button - only while
+            // it has one (ArtButtonLive: the prototype on, every class), so nothing changes otherwise. Right mouse
+            // (the user's pick, 2026-12-20) or R, the pad's Art binding (RB by default - a menu's next page and the
+            // hub's pick up, neither read in a fight; rebindable on the controller screen), and the touch ART button.
+            Edge(ref _art, ref _artPrev, artLive
+                 && ((mouseRight && mouse.rightButton.isPressed) || (kb != null && kb.rKey.isPressed)
+                     || (artBtn != null && !menuLive && artBtn.isPressed) || VirtualArt || DevArt));
 
             // Opens the hub's settings menu. Escape specifically, not the Cancel action (which
             // also fires on the gamepad's B and on touch's virtual cancel) - a settings menu is
@@ -825,12 +863,13 @@ namespace Convergence.Core
                  || VirtualInventory);
 
             // ---- a first-run hint holds the world still (see WorldBlocked) ----
-            _worldPressed = _attack || _release || _guard || _interact || _secondAbility || _alt;
+            _worldPressed = _attack || _release || _guard || _interact || _secondAbility || _alt || _art;
             if (WorldBlocked)
             {
                 _attack = _attackPrev = _release = _releasePrev = _guard = _guardPrev = false;
                 _interact = _interactPrev = _secondAbility = _secondAbilityPrev = _alt = _altPrev = false;
                 _phial = _phialPrev = false;
+                _art = _artPrev = false;
             }
 
             // ---- a weapon art held to aim: another press cancels it, and is swallowed ----
@@ -1047,6 +1086,9 @@ namespace Convergence.Core
 
         public static bool AttackHeld { get { Sync(); return _attack; } }
         public static bool AttackTapped { get { Sync(); return _attack && !_attackPrev; } }
+        /// <summary>The combat depth prototype's art button (Tuning.CombatDepth).</summary>
+        public static bool ArtTapped { get { Sync(); return _art && !_artPrev; } }
+        public static bool ArtHeld { get { Sync(); return _art; } }
         public static bool ReleaseTapped { get { Sync(); return _release && !_releasePrev; } }
         public static bool SecondAbilityTapped { get { Sync(); return _secondAbility && !_secondAbilityPrev; } }
         public static bool InteractTapped { get { Sync(); return _interact && !_interactPrev; } }

@@ -181,8 +181,14 @@ namespace Convergence.UI
             var cloth = UiKit.Panel(b.Lift, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.white).GetComponent<Image>();
             cloth.sprite = MetalArt.Banner(m);
             // The sheen: a streak in the metal's light, swept across the highlighted banner (masked to it).
-            var mask = UiKit.Rect(b.Lift, "sheen", Vector2.zero, Vector2.one, Vector2.zero, new Vector2(0, -BannerH * 0.1f));
-            mask.gameObject.AddComponent<RectMask2D>();
+            // Masked to the cloth's own shape (its picture as a stencil), so the streak runs the full height, top edge
+            // to tails, and never into the notch - a rectangle cut short of the top left a hard line across the banner.
+            var mask = UiKit.Panel(b.Lift, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, Color.white);
+            mask.name = "sheen";
+            var maskImg = mask.GetComponent<Image>();
+            maskImg.sprite = cloth.sprite;
+            maskImg.raycastTarget = false;
+            mask.gameObject.AddComponent<Mask>().showMaskGraphic = false;
             var streak = UiKit.Panel(mask, Centre, Centre, new Vector2(-BannerW * 0.45f, -BannerH * 0.7f), new Vector2(BannerW * 0.45f, BannerH * 0.7f),
                 new Color(Mathf.Lerp(col.r, 1f, 0.6f), Mathf.Lerp(col.g, 1f, 0.6f), Mathf.Lerp(col.b, 1f, 0.6f), 0.16f)).GetComponent<Image>();
             streak.sprite = MetalArt.Streak;

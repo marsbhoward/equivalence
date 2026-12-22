@@ -6,7 +6,7 @@ using Convergence.Core;
 namespace Convergence.UI
 {
     /// <summary>
-    /// HUD &amp; TOUCH - the on-screen controls and where the run HUD sits (<see cref="HudPrefs"/>).
+    /// HUD &amp; TOUCH - the on-screen controls and the button names (<see cref="HudPrefs"/>).
     /// Reached from SETTINGS the way CONTROLLER CONFIGURATION is: settings closes, this opens, and
     /// BACK (or Escape) closes this and reopens settings - GameBootstrap owns the hand-off, it
     /// never nests.
@@ -24,8 +24,8 @@ namespace Convergence.UI
         int _openedFrame = -1;
         System.Action _onBack;
 
-        RectTransform _overlayRect, _touchRect, _deskRect, _sizeRect, _handRect, _keysRect, _hintsRect, _ringRect, _backRect;
-        Text _overlayText, _touchText, _deskText, _sizeText, _handText, _keysText, _hintsText, _ringText, _about;
+        RectTransform _overlayRect, _namesRect, _sizeRect, _handRect, _keysRect, _hintsRect, _ringRect, _backRect;
+        Text _overlayText, _namesText, _sizeText, _handText, _keysText, _hintsText, _ringText, _about;
         readonly List<RectTransform> _focus = new();
 
         public void Open(Transform canvas, System.Action onBack)
@@ -45,8 +45,8 @@ namespace Convergence.UI
             GamePause.Release(this);
             if (_root) Destroy(_root);
             _root = null;
-            _overlayRect = _touchRect = _deskRect = _sizeRect = _handRect = _keysRect = _hintsRect = _ringRect = _backRect = null;
-            _overlayText = _touchText = _deskText = _sizeText = _handText = _keysText = _hintsText = _about = null;
+            _overlayRect = _namesRect = _sizeRect = _handRect = _keysRect = _hintsRect = _ringRect = _backRect = null;
+            _overlayText = _namesText = _sizeText = _handText = _keysText = _hintsText = _about = null;
             _onBack = null;
         }
 
@@ -70,18 +70,16 @@ namespace Convergence.UI
             var bg = new Color(0.10f, 0.12f, 0.17f, 1f);
             var fg = new Color(0.86f, 0.89f, 0.96f);
             _overlayRect = Row(full, -2, bg, fg, out _overlayText);
-            _touchRect = Row(full, -1, bg, fg, out _touchText);
-            _deskRect = Row(full, 0, bg, fg, out _deskText);
-            _sizeRect = Row(full, 1, bg, fg, out _sizeText, half: -1);
-            _handRect = Row(full, 1, bg, fg, out _handText, half: 1);
-            _keysRect = Row(full, 2, bg, fg, out _keysText, half: -1);
-            _hintsRect = Row(full, 2, bg, fg, out _hintsText, half: 1);
-            _ringRect = Row(full, 3, bg, fg, out _ringText);
-            _backRect = Row(full, 4, bg, fg, out var back);
+            _namesRect = Row(full, -1, bg, fg, out _namesText);
+            _sizeRect = Row(full, 0, bg, fg, out _sizeText, half: -1);
+            _handRect = Row(full, 0, bg, fg, out _handText, half: 1);
+            _keysRect = Row(full, 1, bg, fg, out _keysText, half: -1);
+            _hintsRect = Row(full, 1, bg, fg, out _hintsText, half: 1);
+            _ringRect = Row(full, 2, bg, fg, out _ringText);
+            _backRect = Row(full, 3, bg, fg, out var back);
             back.text = "BACK";
 
-            // What the touch layout means, between the title and the rows - a dial's one word
-            // cannot say that the wheel BECOMES the stick.
+            // What the button names setting means, between the title and the rows.
             _about = UiKit.Label(UiKit.Rect(full, "about", new Vector2(0.5f, 1), new Vector2(0.5f, 1),
                 new Vector2(-560, -146), new Vector2(560, -120)),
                 "", 17, new Color(0.62f, 0.65f, 0.74f), TextAnchor.MiddleCenter);
@@ -117,8 +115,12 @@ namespace Convergence.UI
                 HudPrefs.Overlay.Off => "OFF",
                 _ => "AUTO",
             });
-            _touchText.text = Dial("HUD ON TOUCH", Name(HudPrefs.TouchLayout, touch: true));
-            _deskText.text = Dial("HUD ON KEYS & PAD", Name(HudPrefs.DeskLayout, touch: false));
+            _namesText.text = Dial("BUTTON NAMES", HudPrefs.ButtonNames switch
+            {
+                HudPrefs.Names.Always => "ALWAYS",
+                HudPrefs.Names.Never => "NEVER",
+                _ => "FIRST RUNS",
+            });
             _sizeText.text = $"SIZE  {HudPrefs.SizeNames[HudPrefs.Size]}";
             _handText.text = HudPrefs.LeftHanded ? "LEFT-HANDED" : "RIGHT-HANDED";
             _keysText.text = $"KEY HINTS  {(HudPrefs.KeyHints ? "ON" : "OFF")}";
@@ -127,13 +129,13 @@ namespace Convergence.UI
 
             _about.text = HudPrefs.OnScreen == HudPrefs.Overlay.Off
                 ? "With the on-screen controls off, a phone has no stick or buttons at all."
-                : HudPrefs.TouchLayout == HudPrefs.Layout.Wheel
-                    ? "On touch the rotation wheel is the movement stick: drag its hub to move."
-                    : "On touch the plain stick moves you, and the wheel sits beside the seal.";
+                : HudPrefs.ButtonNames switch
+                {
+                    HudPrefs.Names.Always => "Buttons and the corner's keys always show their names.",
+                    HudPrefs.Names.Never => "Buttons show their icons alone.",
+                    _ => $"Buttons show their names for a character's first {HudPrefs.NamesForRuns} runs, then their icons alone.",
+                };
         }
-
-        static string Name(HudPrefs.Layout l, bool touch)
-            => l == HudPrefs.Layout.Centred ? "CENTRED" : touch ? "WHEEL STICK" : "WHEEL LEFT";
 
         static string Dial(string name, string value) => $"<   {name}  {value}   >";
 
@@ -145,7 +147,7 @@ namespace Convergence.UI
             if (Time.frameCount == _openedFrame) return;
 
             _focus.Clear();
-            _focus.Add(_overlayRect); _focus.Add(_touchRect); _focus.Add(_deskRect);
+            _focus.Add(_overlayRect); _focus.Add(_namesRect);
             _focus.Add(_sizeRect); _focus.Add(_handRect); _focus.Add(_keysRect); _focus.Add(_hintsRect); _focus.Add(_ringRect); _focus.Add(_backRect);
             Controls.SetFocusCandidates(_focus);
 
@@ -156,8 +158,7 @@ namespace Convergence.UI
             if (!Controls.Tapped(out var p)) return;
             if (Hit(_backRect, p)) { Back(); return; }
             if (Hit(_overlayRect, p)) HudPrefs.OnScreen = (HudPrefs.Overlay)Step((int)HudPrefs.OnScreen, 3, _overlayRect, p);
-            else if (Hit(_touchRect, p)) HudPrefs.TouchLayout = (HudPrefs.Layout)Step((int)HudPrefs.TouchLayout, 2, _touchRect, p);
-            else if (Hit(_deskRect, p)) HudPrefs.DeskLayout = (HudPrefs.Layout)Step((int)HudPrefs.DeskLayout, 2, _deskRect, p);
+            else if (Hit(_namesRect, p)) HudPrefs.ButtonNames = (HudPrefs.Names)Step((int)HudPrefs.ButtonNames, 3, _namesRect, p);
             else if (Hit(_sizeRect, p)) HudPrefs.Size = Step(HudPrefs.Size, 3, _sizeRect, p);
             else if (Hit(_handRect, p)) HudPrefs.LeftHanded = !HudPrefs.LeftHanded;
             else if (Hit(_keysRect, p)) HudPrefs.KeyHints = !HudPrefs.KeyHints;

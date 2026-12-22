@@ -25,6 +25,8 @@ namespace Convergence.Core
         Alt,            // the hub's edit mode / pick up a frame
         Confirm,        // a menu's click on the focused entry
         Cancel,         // backs out of a menu
+        Art,            // the weapon art off the attack chain (COMBAT-DEPTH.md) - only read while Controls.ArtButtonLive
+        Phial,          // drink the phial (D-pad down by default)
     }
 
     /// <summary>Where an action is read. Two actions may share a button only when they never
@@ -40,6 +42,9 @@ namespace Convergence.Core
         South, North, East, West,
         LeftShoulder, RightShoulder,
         LeftTrigger, RightTrigger,
+        // Appended 2026-12-20 for the phial (saved as ints - append only). Read only while no menu is up, since a
+        // menu's D-pad moves its focus (Controls.World).
+        DpadUp, DpadDown, DpadLeft, DpadRight,
     }
 
     /// <summary>
@@ -70,11 +75,14 @@ namespace Convergence.Core
             { GamepadAction.Alt,           GamepadButtonId.RightShoulder },
             { GamepadAction.Confirm,       GamepadButtonId.South },
             { GamepadAction.Cancel,        GamepadButtonId.East },
+            { GamepadAction.Art,           GamepadButtonId.RightShoulder },
+            { GamepadAction.Phial,         GamepadButtonId.DpadDown },
         };
 
         public static GamepadContext ContextOf(GamepadAction action) => action switch
         {
-            GamepadAction.Attack or GamepadAction.Ability or GamepadAction.Guard => GamepadContext.Arena,
+            GamepadAction.Attack or GamepadAction.Ability or GamepadAction.Guard or GamepadAction.Art
+                or GamepadAction.Phial => GamepadContext.Arena,
             GamepadAction.Interact => GamepadContext.Arena | GamepadContext.Hub,
             GamepadAction.SecondAbility or GamepadAction.Mastery or GamepadAction.Alt => GamepadContext.Hub,
             _ => GamepadContext.Menu,
@@ -89,14 +97,48 @@ namespace Convergence.Core
         {
             if (_map != null) return;
             _map = new Dictionary<GamepadAction, GamepadButtonId>(Defaults);
+            var unsaved = new List<GamepadAction>();
             foreach (var action in Defaults.Keys)
             {
                 string key = PrefPrefix + action;
-                if (!PlayerPrefs.HasKey(key)) continue;
+                if (!PlayerPrefs.HasKey(key)) { unsaved.Add(action); continue; }
                 int raw = PlayerPrefs.GetInt(key);
                 if (System.Enum.IsDefined(typeof(GamepadButtonId), raw))
                     _map[action] = (GamepadButtonId)raw;
             }
+
+            // An action appended after a player saved a layout (the weapon art) arrives on its default, which that
+            // layout may already give to something in the same context - a player who moved Attack to RB. The
+            // saved choice wins; the newcomer takes the first button its context leaves free.
+            foreach (var action in unsaved)
+                if (Clashes(action, _map[action])) MoveToFree(action);
+
+            // A layout saved under the old swap rule may hold a clash (below, Set): the later action in the list
+            // moves to a free button, and the repair is saved.
+            bool repaired = false;
+            var placed = new List<GamepadAction>();
+            foreach (var action in Defaults.Keys)
+            {
+                foreach (var p in placed)
+                    if (_map[p] == _map[action] && (ContextOf(p) & ContextOf(action)) != 0)
+                    { MoveToFree(action); repaired = true; break; }
+                placed.Add(action);
+            }
+            if (repaired) Save();
+        }
+
+        static void MoveToFree(GamepadAction action)
+        {
+            foreach (var id in AllButtons)
+                if (!Clashes(action, id)) { _map[action] = id; return; }
+        }
+
+        static bool Clashes(GamepadAction action, GamepadButtonId button)
+        {
+            var ctx = ContextOf(action);
+            foreach (var kv in _map)
+                if (kv.Key != action && kv.Value == button && (ContextOf(kv.Key) & ctx) != 0) return true;
+            return false;
         }
 
         public static GamepadButtonId Get(GamepadAction action)
@@ -109,8 +151,10 @@ namespace Convergence.Core
         /// Binds <paramref name="action"/> to <paramref name="button"/>. Any action read in the
         /// same context that already reads that button SWAPS to this one's old button rather than
         /// both silently reading the same press. Actions in other contexts keep it - sharing
-        /// across contexts is what lets B guard in a fight and back out of a menu. Each context
-        /// held the button at most once, so every holder can take the old button without a clash.
+        /// across contexts is what lets B guard in a fight and back out of a menu. A holder that
+        /// reaches further than the action does (Use is read in the fight AND the hub) can find
+        /// the old button taken in its other context - weapon art to A pushed Use onto RB, the
+        /// hub's Edit (2026-12-20) - and then takes the first button free in all of its contexts.
         /// </summary>
         public static void Set(GamepadAction action, GamepadButtonId button)
         {
@@ -125,7 +169,11 @@ namespace Convergence.Core
 
             var previous = _map[action];
             _map[action] = button;
-            foreach (var h in holders) _map[h] = previous;
+            foreach (var h in holders)
+            {
+                _map[h] = previous;
+                if (Clashes(h, previous)) MoveToFree(h);
+            }
 
             Save();
         }
@@ -147,12 +195,13 @@ namespace Convergence.Core
             new List<GamepadAction>(Defaults.Keys);
 
         /// <summary>Every button this project offers up for remapping - the pool a capture polls
-        /// and the rebind screen lists as a target.</summary>
+        /// and the rebind screen lists as a target. The D-pad joined with the phial (2026-12-20).</summary>
         public static readonly GamepadButtonId[] AllButtons =
         {
             GamepadButtonId.South, GamepadButtonId.North, GamepadButtonId.East, GamepadButtonId.West,
             GamepadButtonId.LeftShoulder, GamepadButtonId.RightShoulder,
             GamepadButtonId.LeftTrigger, GamepadButtonId.RightTrigger,
+            GamepadButtonId.DpadUp, GamepadButtonId.DpadDown, GamepadButtonId.DpadLeft, GamepadButtonId.DpadRight,
         };
 
         /// <summary>The live Unity control a button id refers to on the given pad, or null if
@@ -171,6 +220,10 @@ namespace Convergence.Core
                 GamepadButtonId.RightShoulder => pad.rightShoulder,
                 GamepadButtonId.LeftTrigger => pad.leftTrigger,
                 GamepadButtonId.RightTrigger => pad.rightTrigger,
+                GamepadButtonId.DpadUp => pad.dpad.up,
+                GamepadButtonId.DpadDown => pad.dpad.down,
+                GamepadButtonId.DpadLeft => pad.dpad.left,
+                GamepadButtonId.DpadRight => pad.dpad.right,
                 _ => null,
             };
         }
@@ -186,6 +239,10 @@ namespace Convergence.Core
             GamepadButtonId.RightShoulder => "(RB)",
             GamepadButtonId.LeftTrigger => "(LT)",
             GamepadButtonId.RightTrigger => "(RT)",
+            GamepadButtonId.DpadUp => "(^)",
+            GamepadButtonId.DpadDown => "(v)",
+            GamepadButtonId.DpadLeft => "(<)",
+            GamepadButtonId.DpadRight => "(>)",
             _ => "(?)",
         };
 
@@ -201,6 +258,10 @@ namespace Convergence.Core
             GamepadButtonId.RightShoulder => "Right Bumper",
             GamepadButtonId.LeftTrigger => "Left Trigger",
             GamepadButtonId.RightTrigger => "Right Trigger",
+            GamepadButtonId.DpadUp => "D-Pad Up",
+            GamepadButtonId.DpadDown => "D-Pad Down",
+            GamepadButtonId.DpadLeft => "D-Pad Left",
+            GamepadButtonId.DpadRight => "D-Pad Right",
             _ => "?",
         };
 
@@ -215,6 +276,8 @@ namespace Convergence.Core
             GamepadAction.Alt => "Edit / Pick Up (hub)",
             GamepadAction.Confirm => "Menu Select",
             GamepadAction.Cancel => "Menu Back",
+            GamepadAction.Art => "Weapon Art",
+            GamepadAction.Phial => "Phial",
             _ => action.ToString(),
         };
     }

@@ -435,6 +435,9 @@ namespace Convergence.Combat
 
             _player?.Resource?.OnHitLanded(h, info);
             _player?.NotifyThrownHit(h, info, t, first);
+            // The combat depth prototype's meter: a light throw fills once, on its first body.
+            if (DepthFeed != 0 && first) { _player?.DepthThrownLanded(h, DepthFeed == 2, DepthShare); DepthFeed = 0; }
+            if (DepthEnder != 0 && first) { _player?.DepthEnderLanded(DepthEnder); DepthEnder = 0; }
 
             TexelFx.Hit(where, _element, _travel);
             _damage *= Falloff;
@@ -787,5 +790,29 @@ namespace Convergence.Combat
 
         /// <summary>Called once, when the disc is home (or gone) - Carom re-splits the pair.</summary>
         public System.Action Landed;
+
+        /// <summary>The combat depth prototype (PlayerController.Depth): 1 when this is the player's own light
+        /// throw, filling the art meter on its first body; 0 for everything else (an art's volley, a counter).</summary>
+        public int DepthFeed;
+        /// <summary>That light's share of a charge (PlayerController.LightShare), taken at the throw.</summary>
+        public float DepthShare;
+        /// <summary>The light combo's last throw (both discs at once): its throw's serial, so the first of the pair to
+        /// land freezes the game once (PlayerController.DepthEnderLanded); 0 for every other disc.</summary>
+        public int DepthEnder;
+
+        /// <summary>
+        /// The prototype's heavy charge calls the player's discs home (COMBAT-DEPTH.md): every basic disc of
+        /// <paramref name="owner"/>'s still out turns for the hand now - an art's discs finish their work.
+        /// </summary>
+        public static void RecallFor(GameObject owner)
+        {
+            foreach (var d in FindObjectsByType<ThrownDisc>())
+            {
+                if (d == null || d._owner != owner || d._isFinisher || d._returning) continue;
+                d._returning = true;
+                d._seeking = null;
+                d._hopsLeft = 0;
+            }
+        }
     }
 }

@@ -29,6 +29,10 @@ namespace Convergence.UI
         /// <summary>The run's floor, clock and element, for the header - set by GameBootstrap.</summary>
         public System.Func<string> RunLine;
 
+        /// <summary>The header's second line: armour, plating, damage taken, kills, the mastery XP earned - the numbers
+        /// the run's screen used to carry (the minimal HUD, 2026-12-20). Set by GameBootstrap.</summary>
+        public System.Func<string> ArmourLine;
+
         RectTransform _runFull, _tabBody, _pane, _paneContent, _runTabRect, _loadoutTabRect;
         Image _reorderPlate;
         Texture2D _plateTex;
@@ -62,6 +66,9 @@ namespace Convergence.UI
             string line = RunLine?.Invoke() ?? "";
             UiKit.Label(At(full, ListL, 390, -250, 426),
                 line + $"        GEAR POWER {p.Gear.TotalPower():0}", 17, StatDim, TextAnchor.MiddleLeft);
+            string armour = ArmourLine?.Invoke() ?? "";
+            if (armour.Length > 0)
+                UiKit.Label(At(full, ListL, 364, -250, 390), armour, 15, StatFaint, TextAnchor.MiddleLeft);
 
             _runTabRect = TabButton(full, -230f, "RUN");
             _loadoutTabRect = TabButton(full, 10f, "LOADOUT");

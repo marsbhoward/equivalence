@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Heavy strikes and the art meter</title>
+<meta name="claude:search" content="A pick mock for a pixel-art arena roguelite's combat redesign: three candidate greatsword heavy combos as video, the heavy's charge ring and perfect release, and an interactive art meter, with a submit dock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141118);--ink:light-dark(#1b1722,#ece7f2);--mute:light-dark(#5f5869,#a9a1b4);--line:light-dark(#e3dfe8,#2c2733);--band:#0e0c12;--bandink:#f3eef8;--red:light-dark(#c9271c,#ff5a4a);--gold:light-dark(#a87400,#e8b640);--cell:light-dark(#faf9fb,#1b1720)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:90px}
+header{background:var(--band);color:var(--bandink);padding:22px 16px 18px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(28px,4.2vw,44px)/1.05 Cinzel,serif;margin:0 0 8px}
+header p{margin:0 0 10px;max-width:80ch;color:#cfc7da}
+main{padding:16px}
+section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}
+h2{font:700 24px/1.15 Cinzel,serif;margin:0 0 8px}
+.lede{color:var(--mute);max-width:80ch;margin:0 0 12px}
+/* compare */
+.cmp{position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:16/9}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cmp .after{clip-path:inset(0 0 0 var(--cut,50%))}
+.cmp .line{position:absolute;top:0;bottom:0;left:var(--cut,50%);width:2px;background:#fff;box-shadow:0 0 6px #000}
+.cmp .tag{position:absolute;top:10px;font:600 13px Inter;color:#fff;background:#000a;padding:3px 8px;border-radius:4px}
+.cmp .tag.l{left:10px}.cmp .tag.r{right:10px}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0 0}
+.ctl input[type=range]{flex:1 1 240px;accent-color:#e8b640;min-height:44px}
+.seg{display:inline-flex;border:1px solid #4a4255;border-radius:6px;overflow:hidden}
+.seg button{font:600 14px Inter;background:transparent;color:inherit;border:0;padding:8px 14px;min-height:44px;cursor:pointer}
+.seg button[aria-pressed=true]{background:#e8b640;color:#14110a}
+main .seg{border-color:var(--line)}
+/* steps */
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 10px}
+.steps button{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.stage{display:grid;grid-template-columns:minmax(0,2.1fr) minmax(0,1fr);gap:14px;align-items:start}
+@media(max-width:860px){.stage{grid-template-columns:minmax(0,1fr)}}
+.stage figure{margin:0;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.stage figure img{display:block;width:100%;height:auto}
+.note h3{font:600 18px Inter;margin:0 0 6px}
+.note p{margin:0 0 8px;font-size:15px}
+.note .from{font-size:14px;color:var(--mute);border-left:3px solid var(--gold);padding-left:10px}
+/* refs */
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
+.refs figure{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.refs img{display:block;width:100%;height:auto}
+.refs figcaption{padding:8px 10px;font-size:14px}
+.finds{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.finds li{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:6px;padding:10px 12px;background:var(--cell)}
+.finds b{display:block}
+/* picks */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:10px;margin-top:12px}
+.q{border:1px solid var(--line);border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.q h4{font:600 16px Inter;margin:0}
+.q p{margin:0;font-size:14px;color:var(--mute)}
+.opts{display:flex;gap:4px;flex-wrap:wrap}
+.opt{font:500 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:5px;padding:8px 12px;min-height:44px;cursor:pointer}
+.opt .mine{font-size:12px;opacity:.8;margin-left:4px}
+.opt[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.opt:focus-visible,textarea:focus-visible,#submit:focus-visible,.steps button:focus-visible,.seg button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+textarea{font:16px/1.35 Inter;width:100%;min-height:44px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink);padding:8px;resize:vertical}
+.small{font-size:13px;color:var(--mute)}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--band);color:var(--bandink);padding:10px 16px;box-shadow:0 -4px 16px #0004}
+.dock .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+#submit{font:600 16px Inter;background:#ff5a4a;color:#fff;border:0;border-radius:6px;padding:10px 22px;min-height:44px;cursor:pointer}
+#dbstatus,#prog{color:#cfc7da;font-size:13px}#submitted{font-size:13px;flex:1 1 300px}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:8px 0 12px}
+.card{font:inherit;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--cell);color:var(--ink);padding:10px 12px;cursor:pointer;min-height:44px}
+.card b{display:block;font-size:15px}.card span{font-size:13px;color:var(--mute)}
+.card[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.card:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.sheet{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#30221e}
+.sheet img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.sheet figcaption{padding:6px 10px;font-size:13px;color:#e6dccf;background:#1c1412}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+
+.place{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0}
+@media(max-width:760px){.place{grid-template-columns:minmax(0,1fr)}}
+.place figure,.wide{margin:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--cell)}
+.place img,.wide img{display:block;width:100%;height:auto}
+.place figcaption,.wide figcaption{padding:6px 10px;font-size:13px;color:var(--mute)}
+.wide{margin:8px 0}
+.q .pic{border-radius:6px;overflow:hidden;background:#222;display:flex;justify-content:center;align-items:end;min-height:140px}
+.q .pic img{display:block;max-width:100%;max-height:220px;height:auto;image-rendering:pixelated}
+.tag2{display:inline-block;font:600 12px Inter;color:var(--gold);margin-left:6px}
+.snd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:8px;margin:8px 0}.snd figure{margin:0;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--cell)}.snd figcaption{font-size:14px;margin-bottom:6px}.snd audio{width:100%}
+video{display:block;width:100%;height:auto;background:#4c4f59;border-radius:8px;image-rendering:pixelated}
+.strips figure{margin:0 0 10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#4c4f59}
+.strips img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.strips figcaption{padding:6px 10px;font-size:13px;color:#e8e4ee;background:#2e3038}
+.meterbox{border:1px solid var(--line);border-radius:8px;padding:14px;background:var(--cell)}
+.rot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;font-size:14px}
+.rot .art{border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-width:92px;text-align:center}
+.rot .art.next{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);font-weight:600}
+.bar{position:relative;height:34px;border-radius:6px;background:light-dark(#e9e6ee,#26222c);overflow:hidden;margin:6px 0 4px}
+.fill{position:absolute;left:0;top:0;bottom:0;background:#e8b640;transition:width .25s}
+.over{position:absolute;top:0;bottom:0;background:#fff3c4;transition:left .25s,width .25s}
+.tick{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.55}
+.cost{position:absolute;top:-2px;bottom:-2px;width:3px;background:#ff5a4a}
+.scale{position:relative;height:18px;font-size:12px;color:var(--mute)}
+.scale span{position:absolute;transform:translateX(-50%)}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.btns button{font:600 14px Inter;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:8px 12px;min-height:44px;cursor:pointer}
+.btns button.fire{background:var(--ink);color:var(--bg)}
+#log{font-size:14px;margin-top:8px;min-height:2.6em}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Heavy strikes, round 7</h1>
+<p>Your note on round 6: the sword came up too soon. The character should step into the spin off the previous strike, and the spin's momentum should sling the blade round the body vertically into the downstroke.</p>
+<p>Now the character steps forward into the turn. The blade stays low and trails behind for about three quarters of the turn. In the last quarter it whips up the back and over, arriving overhead just before the perfect window. The spin now takes most of the charge (0.5 s, was 0.32 s), so the overhead hold is only a beat. The release is the crash, as before.</p>
+</div></header>
+<main><div class="wrap">
+<section>
+<h2>The combo</h2>
+<p class="lede">The heavy combo (the Drive, then the spin charge and the crash), then a light combo straight into the spin charge and the crash.</p>
+<video src="img/heavy7_full.mp4" autoplay loop muted playsinline controls width="1020" height="720" style="max-width:640px"></video>
+<p class="small">At a third of the speed:</p>
+<video src="img/heavy7_slow.mp4" loop muted playsinline controls preload="none" width="1020" height="720" style="max-width:640px"></video>
+</section>
+<section class="strips">
+<h2>Frame by frame</h2>
+<figure><img src="img/strip7_spin.png" alt="Step in, the low trailing spin, the sling up the back, the short hold, the crash" loading="lazy"><figcaption>After the Drive: the step in, the low trailing turn, the sling up the back and over, a beat overhead, the perfect window (white), the crash</figcaption></figure>
+<figure><img src="img/strip7_mix.png" alt="After the light combo: the low spin, the sling, the crash" loading="lazy"><figcaption>After the light combo: the third cut flows into the low turn, the sling, then the crash</figcaption></figure>
+<p class="small">Round 6, for comparison (the blade rises from the start of the turn):</p>
+<figure><img src="img/strip6_spin.png" alt="Round 6's spin" loading="lazy"><figcaption>Round 6</figcaption></figure>
+</section>
+<section>
+<h2>Try the art meter</h2>
+<p class="lede">The rules from the design: a light hit is a third of a charge, a heavy hit three quarters, and a light combo followed by a heavy (all four landing) earns a quarter more. The meter holds two charges. The next art in the rotation sets the price: Light 1, Medium 1.5, Heavy 2. Firing spends the whole meter, and anything past the cost is overcharge.</p>
+<div class="meterbox">
+<div class="rot" id="rot"></div>
+<div class="bar" id="bar"><div class="fill" id="fill"></div><div class="over" id="over"></div><div class="tick" style="left:50%"></div><div class="tick" style="left:75%"></div><div class="cost" id="cost"></div></div>
+<div class="scale"><span style="left:0;transform:none">0</span><span style="left:50%">1</span><span style="left:75%">1.5</span><span style="left:100%;transform:translateX(-100%)">2</span></div>
+<div class="btns">
+<button data-a="l">Light hit</button><button data-a="h">Heavy hit</button><button data-a="lc">Light combo</button><button data-a="hc">Heavy combo</button><button data-a="mix">Light combo + heavy</button><button data-a="fire" class="fire">Fire art</button><button data-a="reset">Reset</button>
+</div>
+<div id="log" aria-live="polite"></div>
+</div>
+</section>
+<section>
+<h2>Picks</h2>
+<p class="lede">One card per choice. My picks are marked.</p>
+<div class="qs" id="qs"></div>
+</section>
+</div></main>
+<div class="dock"><div class="wrap">
+<button id="submit">Submit picks</button>
+<span id="prog"></span>
+<span id="dbstatus">Connecting to the pick store…</span>
+<span id="submitted" aria-live="polite"></span>
+</div></div>
+<script>
+const QS=[{"id": "hv7-spin", "t": "The low spin and the sling", "place": "Greatsword", "img": "strip7_spin.png", "m": "yes", "d": "Step in, the blade dragged low through most of the turn, then slung up the back and over into the crash.", "o": [["yes", "Take"], ["later", "Sling later still"], ["earlier", "Sling a little earlier"]]}, {"id": "hv7-next", "t": "Next step", "place": "Greatsword", "img": null, "m": "proto", "d": "The two-sided wind-ups (so the spin charge starts cleanly off any light combo's third hit), then the greatsword prototype behind a switch, for you to play.", "o": [["proto", "Wind-ups, then the prototype"], ["more", "Another motion round first"]]}];
+</script>
+<script>
+{
+const COST={Light:1,Medium:1.5,Heavy:2},ROT=["Light","Medium","Heavy","Light"];let m=0,ri=0;const $=id=>document.getElementById(id);
+const r2=x=>Math.round(x*100)/100;
+function draw(){const next=ROT[ri%ROT.length],c=COST[next];$("fill").style.width=(Math.min(m,c)/2*100)+"%";
+ const ov=Math.max(0,m-c);$("over").style.left=(c/2*100)+"%";$("over").style.width=(ov/2*100)+"%";$("cost").style.left="calc("+(c/2*100)+"% - 1px)";
+ $("rot").innerHTML="Rotation: "+[0,1,2].map(k=>{const a=ROT[(ri+k)%ROT.length];return `<span class="art${k?"":" next"}">${k?"":"Next: "}${a} (${COST[a]})</span>`}).join("");}
+function add(x,why){const was=m;m=Math.min(2,m+x);$("log").textContent=`${why}: +${r2(x)}, the meter at ${r2(m)}${m>=2&&was+x>2?" (capped at 2)":""}.`;draw();}
+document.querySelector(".btns").addEventListener("click",e=>{const a=e.target.dataset.a;if(!a)return;
+ if(a==="l")add(1/3,"A light hit");else if(a==="h")add(.75,"A heavy hit");else if(a==="lc")add(1,"A light combo");
+ else if(a==="hc")add(1.5,"A heavy combo");else if(a==="mix")add(2,"A light combo, then a heavy, all landing (1 + 3/4 + 1/4)");
+ else if(a==="reset"){m=0;ri=0;$("log").textContent="";draw();}
+ else if(a==="fire"){const next=ROT[ri%ROT.length],c=COST[next];
+  if(m+1e-6<c){$("log").textContent=`The ${next} art needs ${c}; the meter holds ${r2(m)}. It waits.`;return;}
+  const ov=r2(m-c);$("log").textContent=`The ${next} art fires`+(ov>0?`, with ${ov} overcharge: extra damage, and what deals add to an overcharged art.`:".");m=0;ri++;draw();}});
+draw();
+}
+</script>
+<script>
+{
+const QUESTIONS=QS.map(q=>({id:q.id,title:q.place+": "+q.t,opts:q.o}));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+$("qs").innerHTML=QS.map(q=>`<article class="q"><h4>${esc(q.t)}<span class="tag2">${esc(q.place)}</span></h4>${q.img?`<div class="pic"><img src="img/${q.img}" alt="${esc(q.t)}" loading="lazy"></div>`:""}<p>${esc(q.d)}</p><div class="opts">${q.o.map(x=>`<button class="opt" data-q="${q.id}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===q.m?'<span class="mine">· my pick</span>':""}</button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on ${esc(q.t)}"></textarea></article>`).join("");
+const picks={};let db=null;
+function prog(){const n=QUESTIONS.filter(q=>picks[q.id]?.choice||picks[q.id]?.note).length;$("prog").textContent=`${n} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));}
+function setStatus(t){$("dbstatus").textContent=t;}
+async function save(q){const ta=$("note-"+q);picks[q]={...(picks[q]||{}),note:ta?ta.value:(picks[q]?.note||"")};prog();
+ if(!db)return;try{await db.doc("picks/"+q).set({choice:picks[q].choice||null,note:picks[q].note,at:new Date().toISOString()});setStatus("Saved.");}
+ catch(e){setStatus("Couldn't save that pick ("+(e&&e.code||"error")+"). Your choice still shows here.");}}
+document.addEventListener("click",e=>{
+ const o=e.target.closest(".opt");if(!o)return;const q=o.dataset.q,v=o.dataset.v;
+ picks[q]={...(picks[q]||{}),choice:picks[q]?.choice===v?null:v};paint(q);save(q);});
+const tmr={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tmr[q]);tmr[q]=setTimeout(()=>save(q),600);});
+let comments=null;
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch(e){comments=null;}})();
+const ROUND="heavy7",ROUND_NAME="Greatsword heavy strikes, round 7 (heavy7)";
+function summary(all){const lines=[ROUND_NAME+" submitted. Picks:"];
+ for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);lines.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.note?" | note: "+v.note:""));}
+ let t=lines.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{
+ const btn=e.currentTarget,out=$("submitted");
+ for(const q of QUESTIONS){const ta=$("note-"+q.id);if(ta)picks[q.id]={...(picks[q.id]||{}),note:ta.value};}
+ const at=new Date(),all={};
+ for(const q of QUESTIONS)if(picks[q.id]&&(picks[q.id].choice||picks[q.id].note))all[q.id]={choice:picks[q.id].choice||null,note:picks[q.id].note||""};
+ let told=" Claude can't be reached from the page in this view. Say \"submitted\" in your chat and it reads them from the pick store.";
+ if(comments){try{const can=await comments.canSendToClaude();
+   if(can==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude: its reply comes in the comment thread.";}
+   else told=" Claude can't be reached from the page right now ("+can+"). Say \"submitted\" in your chat and it reads them from the pick store.";
+  }catch(err){told=" Claude wasn't told ("+(err&&err.code||"error")+"). Say \"submitted\" in your chat and it reads them from the pick store.";}}
+ if(!db){out.textContent="Picks can't be saved from this view."+told;return;}
+ try{for(const [id,v] of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});
+  await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}. Send again to replace them.`+told;
+ }catch(err){out.textContent="Couldn't save ("+(err&&err.code||"error")+"). Try again."+told;}
+});
+(async()=>{
+ const timer=setTimeout(()=>setStatus("The pick store didn't answer. Picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;
+  if(!db){clearTimeout(timer);setStatus("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(snap=>{clearTimeout(timer);setStatus("Picks save as you choose.");
+   for(const d of snap.docs){const data=d.data()||{};if(!QUESTIONS.find(q=>q.id===d.id))continue;picks[d.id]={choice:data.choice,note:data.note||""};
+    const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=String(data.note||"");paint(d.id);}
+   prog();
+  },e=>{clearTimeout(timer);setStatus("Couldn't read saved picks ("+(e&&e.code||"error")+").");});
+ }catch(e){clearTimeout(timer);setStatus("Picks aren't saved in this view.");}
+})();
+prog();
+addEventListener("claude:export",e=>e.detail.setRows("#qs",QUESTIONS.map(q=>({Question:q.title,Pick:(q.opts.find(x=>x[0]===picks[q.id]?.choice)||[,""])[1],Note:picks[q.id]?.note||""}))));
+}
+</script>
+</body>
+</html>

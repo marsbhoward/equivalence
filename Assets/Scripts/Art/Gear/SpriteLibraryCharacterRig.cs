@@ -283,6 +283,10 @@ namespace Convergence.Art.Gear
 
         /// <summary>An authored controller has no way to be held on a clip's first frame, so the
         /// timing bar's wind-up shows the controller's charge state instead, when it has one.</summary>
+        public void WeighSwing(float gatherSeconds, float gatherRate, float strikeRate, float heldSeconds) { }
+        public void SetDashBodyShare(float share) { }
+        public void HoldLegsToAim(float seconds) { }
+
         public void HoldSwingStart(Combat.AttackMotion motion, bool alt, float seconds)
             => PlayCharge(seconds);
 

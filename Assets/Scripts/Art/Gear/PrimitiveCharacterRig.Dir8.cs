@@ -38,6 +38,7 @@ namespace Convergence.Art.Gear
             var v = Body != null ? Body.linearVelocity : Vector2.zero;
             if (DevTravelOwn.HasValue) _travelDir = DevTravelOwn.Value.normalized;   // a sheet's figure, its own way
             else if (DevTravel.HasValue) _travelDir = DevTravel.Value.normalized;
+            else if (_legsToAim > 0f && aim.sqrMagnitude > 1e-6f) _travelDir = aim.normalized;   // the bow's moving shots (HoldLegsToAim)
             else if (v.sqrMagnitude > TravelFacingSpeed * TravelFacingSpeed) _travelDir = v.normalized;
             if (HeldBow) return aim;
             if (_attackTimer > 0f && _attackHold <= 0f) return aim;
@@ -218,7 +219,10 @@ namespace Convergence.Art.Gear
                 return;
             }
             // The legs face the travel for a bow (the torso aims), the body's turn for everything else.
-            float angle = HeldBow ? Mathf.Atan2(_travelDir.y, _travelDir.x) * Mathf.Rad2Deg : _aimAngle;
+            // The bow's SPIN shot turns the whole body, legs too (the user's report on mock bow5: legs held side-on
+            // under a turning torso, flipping mirror halfway round, looked glitchy).
+            bool legsTurn = Tumbling || (_motion == Combat.AttackMotion.SpinDraw && _attackTimer > 0f);
+            float angle = HeldBow && !legsTurn ? Mathf.Atan2(_travelDir.y, _travelDir.x) * Mathf.Rad2Deg : _aimAngle;
             if (_facingLeft) angle = 180f - angle;                      // drawn into the mirrored frame
             int dir = Mathf.RoundToInt(Mathf.Repeat(angle, 360f) / 45f) % 8;
             // HELD until the angle is clearly past the border (the user's report, 2026-11-20: running near a

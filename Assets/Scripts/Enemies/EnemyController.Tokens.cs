@@ -136,7 +136,7 @@ namespace Convergence.Enemies
         bool Rusher => Kind is EnemyKind.Chaser or EnemyKind.Dasher;
 
         /// <summary>The player has a weapon art banked and ready.</summary>
-        bool ArtLoaded => _targetController != null && _targetController.FinisherNext && !InPunishWindow;
+        bool ArtLoaded => _targetController != null && _targetController.ArtBanked && !InPunishWindow;
 
         /// <summary>The player's last weapon art was done less than PunishSeconds ago.</summary>
         bool InPunishWindow => _targetController != null

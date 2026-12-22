@@ -47,6 +47,22 @@ namespace Convergence.Art.Gear
         void HoldSwingStart(AttackMotion motion, bool alt, float seconds);
 
         /// <summary>
+        /// Give the swing just started (<see cref="PlayAttack"/>) WEIGHT - the light combo's last hit (COMBAT-DEPTH.md,
+        /// the user's picks off mocks ender1/ender2, 2026-12-21): at the top of the wind-up its clock all but stops for
+        /// <paramref name="gatherSeconds"/> (runs at <paramref name="gatherRate"/>), the strike is drawn at
+        /// <paramref name="strikeRate"/> of its speed, and the last frame holds <paramref name="heldSeconds"/> (the held
+        /// finish - let go by the next swing or by moving). The next PlayAttack clears all of it.
+        /// </summary>
+        void WeighSwing(float gatherSeconds, float gatherRate, float strikeRate, float heldSeconds);
+
+        /// <summary>How much of the dash's body pose a dash shows (1 = a dash's own; the bow's moving shot, less).</summary>
+        void SetDashBodyShare(float share);
+
+        /// <summary>Eight directions: a bow's legs face the travel; for this long they face the AIM instead, and stay
+        /// there until the player next walks (the bow's moving shots - a hop away is not a turn away). 0 lets go.</summary>
+        void HoldLegsToAim(float seconds);
+
+        /// <summary>
         /// Hide or show the held weapon. The blade throw needs the hand to actually be empty while
         /// the weapon is in flight, or the move reads as spawning a second sword.
         /// </summary>
