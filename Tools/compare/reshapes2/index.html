@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Disc and bow reshapes</title>
+<meta name="claude:search" content="A pick page for a pixel-art arena roguelite: thirteen proposed ways to change the light and heavy attacks of the dual discs and the bow, each shown as a small looping top-down diagram with its rule. The viewer keeps or drops each one, leaves notes and submits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* torch on slate, as the door and effect pages: one weapon a section, each card a moving diagram over its rule */
+:root{color-scheme:dark;--bg:#17151c;--panel:#201d27;--line:#383342;--ink:#efeaf2;--mute:#b3abbe;--torch:#f0a94a;--steel:#a9bdd6;--red:#d8463c;
+--head:Cinzel,Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);padding-bottom:130px;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 0}
+h1{font:700 clamp(28px,4.4vw,42px)/1.1 var(--head);margin:0 0 10px;text-wrap:balance}
+h2{font:700 30px/1.15 var(--head);margin:0 0 6px}
+h3{font:700 20px/1.2 var(--head);margin:22px 0 10px;color:var(--steel)}
+p{margin:0 0 8px;max-width:66ch}
+.mute{color:var(--mute)}
+section{padding:38px 0 0}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,350px),1fr));gap:16px}
+.set.four{grid-template-columns:repeat(auto-fill,minmax(min(100%,265px),1fr))}
+.fx{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
+.fx canvas{width:100%;aspect-ratio:176/104;image-rendering:pixelated;display:block;background:#24202c}
+.in{padding:14px;display:flex;flex-direction:column;flex:1}
+.in b{font:700 20px/1.2 var(--head)}
+.d{margin:6px 0 12px}
+dl{margin:0 0 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:16px}
+dt{color:var(--mute)}dd{margin:0}
+.look{color:var(--torch)}
+.k{margin-top:auto;display:flex;gap:8px}
+.fx.keep{border-color:var(--torch)}
+.fx.drop canvas,.fx.drop .d,.fx.drop dl,.fx.drop b{opacity:.45}
+button{font:600 15px var(--body);color:var(--ink);background:#17151c;border:1px solid var(--line);border-radius:5px;min-height:44px;padding:8px 18px;cursor:pointer}
+button[aria-pressed=true]{background:var(--torch);border-color:var(--torch);color:#1c1306}
+button.no[aria-pressed=true]{background:#5b5368;border-color:#5b5368;color:#fff}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+textarea{width:100%;font:16px/1.4 var(--body);color:var(--ink);background:#121017;border:1px solid var(--line);border-radius:5px;padding:9px;min-height:46px;resize:vertical;margin-top:10px;display:block}
+.dock{position:fixed;left:0;right:0;bottom:0;background:#0f0d13;border-top:1px solid var(--line);padding:10px 0;z-index:5}
+.dock .wrap{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}
+#submit{background:var(--red);border-color:var(--red);color:#fff;padding-inline:24px}
+.dock span{font-size:14px;color:var(--mute)}#submitted{flex:1 1 260px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Disc and bow reshapes</h1>
+<p>Each one follows the sword's rule: it changes what you do, it's plainly bad at something, and it doesn't copy a weapon art of its class. Three or four an attack is enough for floor 1 to offer a different pair each run.</p>
+<p class="mute">The pictures show the rule from above and aren't the game's art. Pale stars are weak hits and gold stars strong ones. The square in the corner is the attack button, with a bar when it's held.</p>
+</header>
+<div id="list"></div>
+<section><h2>Anything else</h2><textarea id="note-all" data-q="all" placeholder="An idea of your own, or a change that applies to all of them" aria-label="General note"></textarea></section>
+</div>
+<div class="dock"><div class="wrap"><button id="submit">Submit picks</button><span id="prog"></span><span id="dbstatus" role="status">Opening the pick store…</span><span id="submitted" role="status"></span></div></div>
+<script src="data.js"></script>
+<script src="scenes.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FX=SETS.flatMap(s=>s.g.flatMap(g=>g.o.map(o=>({id:s.id+"-"+g.k+"-"+o[0],n:`${o[1]} (${s.t.toLowerCase()}, ${g.k})`}))));
+$("list").innerHTML=SETS.map(s=>`<section><h2>${esc(s.t)}</h2><p class="mute">${esc(s.d)}</p>`+s.g.map(g=>`<h3>${esc(g.t)}</h3><div class="set${g.o.length>3?" four":""}">`+g.o.map(o=>{const q=s.id+"-"+g.k+"-"+o[0];
+ return`<article class="fx" id="${q}"><canvas data-s="${o[0]}" role="img" aria-label="Diagram of ${esc(o[1])}"></canvas><div class="in"><b>${esc(o[1])}</b><p class="d">${esc(o[2])}</p><dl><dt>Look for</dt><dd class="look">${esc(o[3])}</dd><dt>Bad at</dt><dd>${esc(o[4])}</dd></dl>`+
+ `<div class="k"><button data-q="${q}" data-v="keep" aria-pressed="false" aria-label="Keep ${esc(o[1])}">Keep</button><button class="no" data-q="${q}" data-v="drop" aria-pressed="false" aria-label="Drop ${esc(o[1])}">Drop</button></div><textarea id="note-${q}" data-q="${q}" placeholder="Note" aria-label="Note on ${esc(o[1])}"></textarea></div></article>`;}).join("")+`</div>`).join("")+`</section>`).join("");
+play(document);
+/* ---- the pick store: picks/<id> {choice,note} ---- */
+const ROUND="reshapes2",IDS=[...FX.map(f=>f.id),"all"],picks={};let db=null,comments=null;
+const status=t=>$("dbstatus").textContent=t,row=q=>({choice:picks[q]?.choice||null,note:picks[q]?.note||""});
+function prog(){const k=v=>FX.filter(f=>picks[f.id]?.choice===v).length;$("prog").textContent=`${k("keep")} kept, ${k("drop")} dropped, ${FX.length-k("keep")-k("drop")} open`;}
+function paint(q){const c=picks[q]?.choice;document.querySelectorAll(`button[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===c)));
+ const el=$(q);if(el){el.classList.toggle("keep",c==="keep");el.classList.toggle("drop",c==="drop");}}
+async function save(q){picks[q]={...(picks[q]||{}),note:$("note-"+q).value};prog();if(!db)return;
+ try{await db.doc("picks/"+q).set({...row(q),at:new Date().toISOString()});status("Saved.");}catch(e){status("Couldn't save that ("+(e?.code||"error")+"). It still shows here.");}}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(!b)return;const q=b.dataset.q,p=picks[q]||{};picks[q]={...p,choice:p.choice===b.dataset.v?null:b.dataset.v};paint(q);save(q);});
+const tm={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tm[q]);tm[q]=setTimeout(()=>save(q),600);});
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch{comments=null;}})();
+function summary(){const of=v=>FX.filter(f=>(picks[f.id]?.choice||null)===v).map(f=>f.n).join(", ")||"none";
+ const L=["Disc and bow reshapes (reshapes2) submitted.","Keep: "+of("keep"),"Drop: "+of("drop"),"Left open: "+of(null)];
+ for(const f of FX)if(picks[f.id]?.note)L.push("Note, "+f.n+": "+picks[f.id].note);
+ if(picks.all?.note)L.push("General: "+picks.all.note);
+ let t=L.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{const btn=e.currentTarget,out=$("submitted"),at=new Date(),all={};
+ for(const q of IDS)picks[q]={...(picks[q]||{}),note:$("note-"+q).value};
+ for(const q of IDS)if(picks[q].choice||picks[q].note)all[q]=row(q);
+ const say=' Say "submitted" in your chat and Claude reads them.';let told=say;
+ if(comments)try{if(await comments.canSendToClaude()==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary()});told=" Sent to Claude.";}}catch{told=say;}
+ if(!db){out.textContent="Picks can't be saved in this view."+told;return;}
+ try{await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});out.textContent=`Saved at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}.`+told;}
+ catch(err){out.textContent="Couldn't save ("+(err?.code||"error")+"). Try again."+told;}});
+(async()=>{const t=setTimeout(()=>status("The pick store didn't answer, so picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;if(!db){clearTimeout(t);status("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(s=>{clearTimeout(t);status("Picks save as you choose.");for(const d of s.docs){if(!IDS.includes(d.id))continue;const v=d.data()||{};picks[d.id]={choice:v.choice,note:String(v.note||"")};
+   const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=picks[d.id].note;paint(d.id);}prog();},e=>{clearTimeout(t);status("Couldn't read saved picks ("+(e?.code||"error")+").");});
+ }catch{clearTimeout(t);status("Picks aren't saved in this view.");}})();
+prog();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<!-- Prints every chosen mark as rows of letters; port.py turns them into Core/DoorMarks.cs. -->
+<pre id="o"></pre><script src="marks.js"></script><script>
+const WANT={Light:"light",Heavy:"heavy",Art:"art_cell",Guard:"guard_hex",Alchemy:"alch_sigil",Phial:"phial",Circle:"circle",Rift:"rift",Boss:"boss_skull",RefineLight:"refine_light",RefineHeavy:"refine_heavy"};
+const out={};for(const[n,k]of Object.entries(WANT)){const o=lines(k),r=[];for(let y=0;y<N;y++){let t="";for(let x=0;x<N;x++){const i=y*N+x,v=o[i];t+=!v?".":o.f?.[i]?o.f[i][0]:String(v);}r.push(t);}out[n]={f:D[k].f,rows:r};}
+document.getElementById("o").textContent="JSON"+JSON.stringify({out,PAL})+"END";
+</script>

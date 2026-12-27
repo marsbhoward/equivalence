@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Two doors and sword reshapes</title>
+<meta name="claude:search" content="A pick page for a pixel-art arena roguelite: two reward doors shown in a real room with pixel marks over them, a toy that rolls a run's first reward and its next step, and 28 looping clips of a greatsword's light and heavy attacks being reshaped (thrown, charging, leaping, spinning, thrusting). Pick cards, notes and a submit dock.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* one column of evidence, picks beside what they judge; the room's own torchlight and slate */
+:root{color-scheme:dark;--bg:#17151c;--panel:#201d27;--line:#383342;--ink:#efeaf2;--mute:#aca4b8;--torch:#f0a94a;--steel:#a9bdd6;--red:#d8463c;
+--head:Cinzel,Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);padding-bottom:110px;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 8px}
+h1{font:700 clamp(28px,4.4vw,42px)/1.1 var(--head);margin:0 0 8px;text-wrap:balance}
+h2{font:700 26px/1.15 var(--head);margin:0 0 6px;text-wrap:balance}
+h3{font:700 21px/1.2 var(--head);margin:0}
+p{margin:0;max-width:68ch}
+.mute{color:var(--mute)}
+section{padding:30px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px;align-items:center}
+button{font:600 15px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px;min-height:44px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--torch);border-color:var(--torch);color:#1c1306}
+button:focus-visible,textarea:focus-visible,video:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.stage{display:block;width:100%;height:auto;image-rendering:pixelated;border-radius:6px;background:#000}
+.ask{font:600 20px/1.35 var(--body);margin-top:12px}
+.pair{display:flex;flex-wrap:wrap;gap:6px 26px;margin-top:4px;color:var(--mute)}
+.pair b{color:var(--ink)}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px 12px;margin-top:20px}
+.legend div{display:flex;gap:10px;align-items:center;font-size:15px;line-height:1.25}
+.legend img{width:60px;height:60px;image-rendering:pixelated;flex:none}
+.clips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:18px 16px;margin-top:12px}
+figure{margin:0}
+figure video{display:block;width:100%;height:auto;aspect-ratio:864/360;border-radius:5px;background:#3b3d47;cursor:pointer}
+figcaption{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;margin-top:7px}
+figcaption b{display:block}
+figcaption span{color:var(--mute);font-size:16px;line-height:1.35}
+figcaption .cut{flex:none;font-size:14px;padding:6px 10px}
+figcaption .cut[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.lvl{color:var(--torch);font-weight:700}
+.rs{border-top:1px solid var(--line);margin-top:30px;padding-top:20px}
+.rs .top{display:flex;gap:14px;align-items:center}
+.rs .top img{width:60px;height:60px;image-rendering:pixelated}
+.three{margin-top:12px;font-size:16px;color:var(--mute);max-width:none}
+.opts{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px}
+.mine{font-weight:400;font-size:13px;margin-left:5px;opacity:.85}
+textarea{width:100%;font:16px/1.4 var(--body);color:var(--ink);background:#121017;border:1px solid var(--line);border-radius:5px;padding:9px;min-height:46px;resize:vertical}
+.roll{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:12px;margin-top:12px}
+.card{text-align:left;padding:0 0 12px;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;overflow:hidden;font-weight:400;line-height:1.35}
+.card video{display:block;width:100%;aspect-ratio:864/360;object-fit:cover}
+.card .t{display:flex;gap:10px;align-items:center;padding:10px 12px 0;font:700 17px var(--head)}
+.card img{width:30px;height:30px;image-rendering:pixelated}
+.card .d{display:block;padding:4px 12px 0;color:var(--mute);font-size:15px}
+.card[aria-pressed=true]{background:var(--panel);color:var(--ink);border-color:var(--torch);box-shadow:inset 0 0 0 1px var(--torch)}
+#line{margin-top:14px;font-size:18px;min-height:1.5em}
+.q{border-top:1px solid var(--line);padding:18px 0 6px;margin-top:18px}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0}
+.pics canvas{width:100%;height:auto;image-rendering:pixelated;border-radius:5px;display:block}
+@media(max-width:640px){.pics{grid-template-columns:1fr}}
+.dock{position:fixed;left:0;right:0;bottom:0;background:#0f0d13;border-top:1px solid var(--line);padding:10px 0;z-index:5}
+.dock .wrap{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}
+#submit{background:var(--red);border-color:var(--red);color:#fff;padding-inline:24px}
+.dock span{font-size:14px;color:var(--mute)}#submitted{flex:1 1 280px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Two doors and sword reshapes</h1>
+<p class="mute">The doors stand in a real room. The clips are the game's own figure, cut from motions it already has, so judge the idea and the feel; the final motions get their own pass.</p>
+</header>
+
+<section id="doors">
+<h2>The doors</h2>
+<p class="mute">Each door shows what the next floor pays when you clear it. Try the pairs.</p>
+<div class="bar" id="pairs" role="group" aria-label="What the doors show"></div>
+<canvas class="stage" id="stage" width="1600" height="900" role="img" aria-label="A room's north wall with two doors and the marks over them"></canvas>
+<p class="ask" id="ask" aria-live="polite"></p>
+<div class="pair" id="pairtext"></div>
+<div class="legend" id="legend"></div>
+<div id="q-doors"></div>
+</section>
+
+<section id="roll">
+<h2>Roll a run</h2>
+<p class="mute">Clearing floor 1 drops four reshapes, two light and two heavy, before the doors open. Pick one, then see what a Refine door offers it later. You always get a reshape; which ones you see is rolled.</p>
+<div class="bar"><button id="reroll">Roll again</button></div>
+<div class="roll" id="four"></div>
+<p id="line" aria-live="polite"></p>
+<div class="roll" id="two"></div>
+<div id="q-roll"></div>
+</section>
+
+<section id="reshapes">
+<h2>The seven reshapes</h2>
+<p class="mute">Level I first, then the three steps a Refine can roll for level II. Click a clip to pause it. Mark any step you'd cut.</p>
+<div class="bar" id="speed" role="group" aria-label="Clip speed"><button data-s="1" aria-pressed="true">Full speed</button><button data-s="0.5" aria-pressed="false">Half speed</button></div>
+<div id="list"></div>
+</section>
+
+<section id="after"><h2>After this</h2><div id="q-after"></div></section>
+</div>
+
+<div class="dock"><div class="wrap"><button id="submit">Submit picks</button><span id="prog"></span><span id="dbstatus" role="status">Opening the pick store…</span><span id="submitted" role="status"></span></div></div>
+
+<script>
+const M={light:"Light: a reshape",heavy:"Heavy: a reshape",refine_light:"Refine your light",refine_heavy:"Refine your heavy",
+ light_fire:"Light: burns",light_water:"Light: soaks",light_blood:"Light: bleeds",light_stone:"Light: staggers",
+ heavy_fire:"Heavy: burns",heavy_water:"Heavy: soaks",heavy_blood:"Heavy: bleeds",heavy_stone:"Heavy: staggers",
+ art:"Weapon art",guard:"Guard",alchemy:"Alchemy",phial:"Phial",circle:"Transmutation",rift:"Rift",skull:"Harder room, richer reward"};
+const PAIRS=[
+ {b:"Floor 1: the drop",drop:["light","light","heavy","heavy"],q:"The four reshapes land first. The doors stay shut until you take one."},
+ {b:"New or Refine",l:"heavy_fire",r:"refine_heavy",q:"Go wider, or deeper?"},
+ {b:"Power or safety",l:"alchemy",r:"phial",q:"A stronger spell, or a drink for the boss?"},
+ {b:"Build or leave",l:"art",r:"rift",q:"A better art, or a way out with your loot?"},
+ {b:"Which attack",l:"light_blood",r:"guard",q:"Make the lights bleed, or change your guard?"},
+ {b:"Safe or richer",l:"light",r:"heavy_stone",skull:1,q:"An ordinary room, or a harder one with a better offer?"},
+ {b:"After a boss",l:"circle",r:"refine_light",q:"Turn a burden into gold, or sharpen what you hold?"}];
+const RS=[
+ {id:"thrown",n:"Thrown Blade",k:"heavy",a:"The first heavy throws the sword down the line and back. You have no attacks until it returns.",
+  s:[["2a","Both thrown","The second heavy is thrown too."],["2b","Recall","The sword stays where it lands. The second heavy calls it home through everyone."],["2c","Follow","The sword stays where it lands. The second heavy carries you to it and rips it out."]],
+  three:"spins where it lands · splits into three · jumps to a second body"},
+ {id:"charge",n:"Charge",k:"heavy",a:"The first heavy runs you through the line. It takes you wherever it goes.",
+  s:[["2a","There and back","The second heavy runs you back through them."],["2b","Carry","Bodies ride the point to the end of the run, packed together for the second heavy."],["2c","Break","The run ends in a wide turning cut."]],
+  three:"a longer hold runs farther · leaves a burning, wet or cracked track · passes through a wall of shields"},
+ {id:"leap",n:"Leap",k:"heavy",a:"The second heavy jumps onto the target and hits an area. You're rooted for a beat where you land.",
+  s:[["2a","Both leap","The first heavy is a short hop, the second the full jump."],["2b","Rebound","The landing springs you back to where you started."],["2c","Aftershock","The ground opens on ahead a beat after."]],
+  three:"the landing pulls bodies in · land again if it kills · hang in the air and choose the spot"},
+ {id:"whirlwind",n:"Whirlwind",k:"heavy",a:"The second heavy spins while you walk, hitting all round.",
+  s:[["2a","One long spin","Both heavies join into one spin, twice as long."],["2b","Draw","The spin pulls bodies in to you."],["2c","Breaker","The last turn comes up and over into a crash."]],
+  three:"turns shots aside · grows wider with each hit · keeps going while it's landing"},
+ {id:"whirl",n:"Whirl",k:"light",a:"The last light is a full turn that hits everyone around you. It takes longer to finish.",
+  s:[["2a","All turns","Every light is a full turn."],["2b","Ring","The last turn throws a ring outward."],["2c","Rolling","The last turn travels, through the crowd."]],
+  three:"two turns for one · the ring comes back · pushes shots away"},
+ {id:"needle",n:"Needle",k:"light",a:"The first two lights are long thrusts down a line. You lose the sweep.",
+  s:[["2a","Lunge","The last hit is a lunge."],["2b","Double","Each thrust becomes two quick ones."],["2c","Long point","Each thrust reaches on past the blade."]],
+  three:"the same spot struck three times breaks armour · thrusts pin · the lunge goes again if it kills"},
+ {id:"dancer",n:"Dancer",k:"light",a:"The last light carries you past the target to its other side. It leaves you among the crowd.",
+  s:[["2a","Every hit","Every light passes through."],["2b","Late cut","Each pass leaves a cut that opens a moment later."],["2c","Return","After the last hit you slip back the way you came, cutting again."]],
+  three:"a pass slips an attack · each pass is faster · leaves a figure that takes the next blow"}];
+const Q=[
+ {id:"d1-place",at:"q-doors",t:"Where should the mark sit?",m:"over",pics:1,o:[["over","A. Over the door"],["carved","B. Carved on shut doors"],["light","C. In the light"]],d:"A can be read from across the room. B opens as you walk up. C stands in the doorway."},
+ {id:"d1-words",at:"q-doors",t:"Do the marks need words?",m:"near",o:[["near","A name when you walk close"],["always","Always a name"],["never","Marks alone"]],d:""},
+ {id:"d1-refine",at:"q-roll",t:"What should a Refine door offer?",m:"two",o:[["two","Two of the three, rolled"],["three","All three, always"],["one","One, rolled: take it or a stat"]],d:"Two of three gives a real choice that changes between runs. All three would play the same once you know your favourite."},
+ {id:"d1-size",at:"q-roll",t:"How many reshapes should each attack have?",m:"five",o:[["asis","The seven here are enough"],["five","Five light and five heavy"],["more","More than that"]],d:"With three light ones, every floor 1 shows two of the same three. Five and five gives a hundred different first offers."},
+ {id:"d1-next",at:"q-after",t:"What next?",m:"build",o:[["build","Build it on the sword, behind a switch"],["round","Another round on this page"],["discs","Film the discs and bow first"]],d:"A playable cut would hold the two doors, floor 1's drop, and the reshapes you keep, at levels I and II."}];
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* ---- the room ---- */
+const img={},need=[...Object.keys(M).map(k=>["m_"+k,"img/m_"+k+".png"]),["open","img/open.jpg"],["shut","img/shut.jpg"]];
+const LX=545,RX=1055;let cur=1,place="over";
+function mark(c,k,x,y,s=4,lit=1){const m=img["m_"+k];if(!m)return;
+ if(lit){const g=c.createRadialGradient(x,y,10,x,y,110);g.addColorStop(0,"rgba(255,214,140,.26)");g.addColorStop(1,"rgba(255,214,140,0)");c.fillStyle=g;c.fillRect(x-110,y-110,220,220);}
+ c.imageSmoothingEnabled=false;c.drawImage(m,Math.round(x-15*s),Math.round(y-15*s),30*s,30*s);}
+function room(c,p,how){const shut=p.drop||how==="carved";const bg=img[shut?"shut":"open"];if(bg)c.drawImage(bg,0,0);
+ if(p.drop){[[330,"light"],[465,"light"],[1000,"heavy"],[1135,"heavy"]].forEach(([x,k])=>{c.fillStyle="rgba(0,0,0,.4)";c.fillRect(x-36,742,72,12);mark(c,k,x,690);});return;}
+ const y=how==="over"?165:how==="carved"?385:410;
+ [[LX,p.l],[RX,p.r]].forEach(([x,k])=>mark(c,k,x,y,4,how!=="light"));
+ if(p.skull)mark(c,"skull",RX+(how==="over"?84:62),y+(how==="over"?20:70),3,0);}
+function paintRoom(){const p=PAIRS[cur];room($("stage").getContext("2d"),p,place);$("ask").textContent=p.q;
+ $("pairtext").innerHTML=p.drop?"<span><b>Two light, two heavy</b>, rolled each run</span>":`<span>Left: <b>${esc(M[p.l])}</b></span><span>Right: <b>${esc(M[p.r])}</b>${p.skull?", "+esc(M.skull.toLowerCase()):""}</span>`;
+ document.querySelectorAll("#pairs button").forEach((b,i)=>b.setAttribute("aria-pressed",String(i===cur)));
+ document.querySelectorAll("canvas[data-how]").forEach(cv=>{const c=cv.getContext("2d");c.save();c.translate(-300,-60);room(c,PAIRS[1],cv.dataset.how);c.restore();});}
+$("pairs").innerHTML=PAIRS.map((p,i)=>`<button data-i="${i}" aria-pressed="false">${esc(p.b)}</button>`).join("");
+$("pairs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){cur=+b.dataset.i;paintRoom();}});
+$("legend").innerHTML=["light","heavy","refine_light","refine_heavy","heavy_fire","light_water","light_blood","heavy_stone","art","guard","alchemy","phial","circle","rift","skull"].map(k=>`<div><img src="img/m_${k}.png" alt="">${esc(M[k])}</div>`).join("");
+Promise.all(need.map(([k,u])=>new Promise(r=>{const i=new Image;i.onload=()=>{img[k]=i;r();};i.onerror=r;i.src=u;}))).then(paintRoom);
+/* ---- clips ---- */
+const still=matchMedia("(prefers-reduced-motion:reduce)").matches;let rate=1;
+const vid=(n,l)=>`<video src="img/${n}.mp4" poster="img/${n}.jpg" muted loop playsinline preload="none" tabindex="0" aria-label="${esc(l)}"></video>`;
+const io=new IntersectionObserver(es=>es.forEach(e=>{const v=e.target;if(e.isIntersecting&&!still&&!v.dataset.held){v.playbackRate=rate;v.play().catch(()=>{});}else v.pause();}),{rootMargin:"80px"});
+function watch(root){root.querySelectorAll("video").forEach(v=>{v.muted=true;v.addEventListener("play",()=>v.playbackRate=rate);io.observe(v);});}
+document.addEventListener("click",e=>{const v=e.target.closest("figure video");if(!v)return;if(v.paused){delete v.dataset.held;v.play().catch(()=>{});}else{v.dataset.held="1";v.pause();}});
+document.addEventListener("keydown",e=>{if(e.key===" "&&e.target.matches?.("figure video")){e.preventDefault();e.target.click();}});
+$("speed").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;rate=+b.dataset.s;document.querySelectorAll("#speed button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));document.querySelectorAll("video").forEach(v=>v.playbackRate=rate);});
+/* ---- picks markup ---- */
+const optBtn=(q,m,x)=>`<button class="opt" data-q="${q}" data-v="${x[0]}" aria-pressed="false">${esc(x[1])}${x[0]===m?'<span class="mine">my pick</span>':""}</button>`;
+const note=(q,t)=>`<textarea id="note-${q}" data-q="${q}" placeholder="Note" aria-label="Note on ${esc(t)}"></textarea>`;
+const KEEP=[["keep","Keep"],["change","Change it"],["drop","Drop it"]];
+$("list").innerHTML=RS.map(r=>`<article class="rs"><div class="top"><img src="img/m_${r.k}.png" alt=""><div><h3>${r.n}</h3><span class="mute">${r.k==="light"?"Light attack":"Heavy attack"}</span></div></div>
+<div class="clips"><figure>${vid(r.id+"1",r.n+", level one")}<figcaption><div><b><span class="lvl">I</span> ${r.n}</b><span>${esc(r.a)}</span></div></figcaption></figure>${r.s.map(s=>`<figure>${vid(r.id+s[0],r.n+": "+s[1])}<figcaption><div><b><span class="lvl">II</span> ${esc(s[1])}</b><span>${esc(s[2])}</span></div><button class="cut" data-q="d1-${r.id}" data-cut="${s[0]}" aria-pressed="false">Cut</button></figcaption></figure>`).join("")}</div>
+<p class="three"><span class="lvl">III</span> could roll: ${esc(r.three)}</p>
+<div class="opts">${KEEP.map(x=>optBtn("d1-"+r.id,"",x)).join("")}</div>${note("d1-"+r.id,r.n)}</article>`).join("");
+for(const q of Q){const el=document.createElement("article");el.className="q";
+ el.innerHTML=`<h3>${esc(q.t)}</h3>${q.d?`<p class="mute">${esc(q.d)}</p>`:""}${q.pics?`<div class="pics">${q.o.map(x=>`<canvas data-how="${x[0]}" width="1000" height="560" role="img" aria-label="${esc(x[1])}"></canvas>`).join("")}</div>`:""}<div class="opts">${q.o.map(x=>optBtn(q.id,q.m,x)).join("")}</div>${note(q.id,q.t)}`;$(q.at).append(el);}
+watch($("list"));
+/* ---- roll a run ---- */
+const pickN=(a,n)=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a.slice(0,n);};
+let four=[],chosen=null,two=[],step=null;
+const card=(o,on)=>`<button class="card" data-id="${o.id}" aria-pressed="${on}">${vid(o.v,o.t)}<span class="t"><img src="img/m_${o.k}.png" alt="">${esc(o.t)}</span><span class="d">${esc(o.d)}</span></button>`;
+function paintRoll(){$("four").innerHTML=four.map(r=>card({id:r.id,v:r.id+"1",k:r.k,t:r.n,d:r.a},chosen===r)).join("");
+ $("two").innerHTML=two.map(s=>card({id:s[0],v:chosen.id+s[0],k:"refine_"+chosen.k,t:s[1],d:s[2]},step===s)).join("");
+ $("line").textContent=!chosen?"Pick one of the four.":step?`This run's ${chosen.k} attack: ${chosen.n}, then ${step[1]}. The other steps are gone for the run.`:`A few floors on, a Refine door offers ${chosen.n} two of its three steps:`;
+ watch($("four"));watch($("two"));}
+function roll(){four=[...pickN(RS.filter(r=>r.k==="light"),2),...pickN(RS.filter(r=>r.k==="heavy"),2)];chosen=null;two=[];step=null;paintRoll();}
+$("reroll").addEventListener("click",roll);
+$("four").addEventListener("click",e=>{const b=e.target.closest(".card");if(!b)return;chosen=four.find(r=>r.id===b.dataset.id);two=pickN(chosen.s,2);step=null;paintRoll();});
+$("two").addEventListener("click",e=>{const b=e.target.closest(".card");if(!b)return;step=two.find(s=>s[0]===b.dataset.id);paintRoll();});
+roll();
+/* ---- the pick store ---- */
+const QUESTIONS=[...RS.map(r=>({id:"d1-"+r.id,title:r.n,opts:KEEP,steps:r.s})),...Q.map(q=>({id:q.id,title:q.t,opts:q.o}))];
+const picks={};let db=null,comments=null;
+const has=p=>p&&(p.choice||p.note||(p.cut||[]).length);
+function prog(){$("prog").textContent=`${QUESTIONS.filter(q=>picks[q.id]?.choice).length} of ${QUESTIONS.length} picked`;}
+function paint(q){document.querySelectorAll(`.opt[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===picks[q]?.choice)));
+ document.querySelectorAll(`.cut[data-q="${q}"]`).forEach(b=>{const on=(picks[q]?.cut||[]).includes(b.dataset.cut);b.setAttribute("aria-pressed",String(on));b.textContent=on?"Cut it":"Cut";});
+ if(q==="d1-place"){place=picks[q]?.choice||"over";paintRoom();}}
+const row=q=>({choice:picks[q]?.choice||null,note:picks[q]?.note||"",cut:picks[q]?.cut||[]});
+const status=t=>$("dbstatus").textContent=t;
+async function save(q){picks[q]={...(picks[q]||{}),note:$("note-"+q).value};prog();if(!db)return;
+ try{await db.doc("picks/"+q).set({...row(q),at:new Date().toISOString()});status("Saved.");}catch(e){status("Couldn't save that pick ("+(e?.code||"error")+"). It still shows here.");}}
+document.addEventListener("click",e=>{const o=e.target.closest(".opt"),c=e.target.closest(".cut");if(!o&&!c)return;const q=(o||c).dataset.q,p=picks[q]||{};
+ if(o)picks[q]={...p,choice:p.choice===o.dataset.v?null:o.dataset.v};else{const s=new Set(p.cut||[]);s.has(c.dataset.cut)?s.delete(c.dataset.cut):s.add(c.dataset.cut);picks[q]={...p,cut:[...s]};}
+ paint(q);save(q);});
+const tm={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tm[q]);tm[q]=setTimeout(()=>save(q),600);});
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch{comments=null;}})();
+const ROUND="doors1";
+function summary(all){const L=["Two doors and sword reshapes (doors1) submitted. Picks:"];for(const q of QUESTIONS){const v=all[q.id];if(!v)continue;const o=q.opts.find(x=>x[0]===v.choice);
+ L.push("- "+q.title+": "+(o?o[1]:"(no pick)")+(v.cut.length?" | cut: "+v.cut.map(c=>q.steps?.find(s=>s[0]===c)?.[1]||c).join(", "):"")+(v.note?" | note: "+v.note:""));}
+ let t=L.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{const btn=e.currentTarget,out=$("submitted"),at=new Date(),all={};
+ for(const q of QUESTIONS){picks[q.id]={...(picks[q.id]||{}),note:$("note-"+q.id).value};if(has(picks[q.id]))all[q.id]=row(q.id);}
+ const say=' Say "submitted" in your chat and Claude reads them.';let told=say;
+ if(comments)try{if(await comments.canSendToClaude()==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary(all)});told=" Sent to Claude.";}}catch{told=say;}
+ if(!db){out.textContent="Picks can't be saved in this view."+told;return;}
+ try{for(const[id,v]of Object.entries(all))await db.doc("picks/"+id).set({...v,at:at.toISOString()});await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});
+  out.textContent=`Saved ${Object.keys(all).length} picks at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}.`+told;}
+ catch(err){out.textContent="Couldn't save ("+(err?.code||"error")+"). Try again."+told;}});
+(async()=>{const t=setTimeout(()=>status("The pick store didn't answer, so picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;if(!db){clearTimeout(t);status("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(s=>{clearTimeout(t);status("Picks save as you choose.");for(const d of s.docs){if(!QUESTIONS.find(q=>q.id===d.id))continue;const v=d.data()||{};picks[d.id]={choice:v.choice,note:String(v.note||""),cut:Array.isArray(v.cut)?v.cut:[]};
+   const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=picks[d.id].note;paint(d.id);}prog();},e=>{clearTimeout(t);status("Couldn't read saved picks ("+(e?.code||"error")+").");});
+ }catch{clearTimeout(t);status("Picks aren't saved in this view.");}})();
+prog();
+}
+</script>
+</body>
+</html>

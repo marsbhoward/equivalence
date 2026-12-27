@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Door runs, floors 1 to 9</title>
+<meta name="claude:search" content="Simulated opening floors of a pixel-art arena roguelite, floors 1 to 9. Each run is a strip of floors showing what was won and the two reward doors that stood after it, chosen door lit. Tap a floor to see every card it offered. Below, how often each door comes up per floor, and what the runs show.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* three runs up one tower as strips of nine floors, the tapped floor opened under them, then the totals */
+:root{color-scheme:dark;--bg:#17151c;--panel:#201d27;--stone:#2b2833;--line:#383342;--ink:#efeaf2;--mute:#aca4b8;--torch:#f0a94a;--steel:#a9bdd6;
+--head:Cinzel,Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--body);padding-bottom:70px;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 4px}
+h1{font:700 clamp(28px,4.4vw,42px)/1.1 var(--head);margin:0 0 8px;text-wrap:balance}
+h2{font:700 26px/1.15 var(--head);margin:0 0 6px;text-wrap:balance}
+h3{font:700 19px/1.2 var(--head);margin:0}
+p{margin:0;max-width:68ch}
+.mute{color:var(--mute)}
+section{padding:34px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px;align-items:center}
+button{font:600 15px var(--body);color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:5px;min-height:44px;padding:8px 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--torch);border-color:var(--torch);color:#1c1306}
+button:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.run{margin-top:22px}
+.run .top{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;margin-bottom:8px}
+.scroll{overflow-x:auto}
+.strip{display:grid;grid-template-columns:repeat(9,minmax(124px,1fr));gap:6px;min-width:1164px}
+.floor{display:grid;grid-template-rows:auto 1fr auto;gap:6px;text-align:left;padding:8px;border-radius:6px;font-weight:400;line-height:1.25;align-items:start}
+.floor[aria-pressed=true]{background:var(--stone);border-color:var(--torch);color:var(--ink)}
+.no{display:flex;justify-content:space-between;gap:6px;font-size:14px;color:var(--mute)}
+.no b{color:var(--ink);font-size:16px}
+.won{display:flex;gap:4px;align-items:center;font-size:14px;font-weight:600;min-height:44px}
+
+.run>p{margin-top:8px;max-width:none}
+.won img{width:34px;height:34px;flex:none;margin:-3px}
+.doors{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.door{border-radius:18px 18px 2px 2px;background:#100e14;border:1px solid var(--line);display:grid;place-items:center;padding:4px 0 2px;opacity:.38;font-size:12.5px;color:var(--mute);text-align:center}
+.door img{width:42px;height:42px}
+.door.on{opacity:1;border-color:var(--torch);background:#262029;color:var(--ink)}
+.door.one{grid-column:1/-1}
+img{image-rendering:pixelated;display:block}
+#open{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:18px;margin-top:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin:12px 0 0}
+.card{border:1px solid var(--line);border-radius:6px;padding:12px;background:var(--bg);font-size:16px;line-height:1.35}
+.card.got{border-color:var(--torch)}
+.card b{display:block;font-size:17px}
+.card .cost{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;color:var(--mute)}
+.card .cost b{color:#ff9c8c;font-size:16px}
+.tag{font-size:14px;color:var(--torch);font-weight:600}
+table{border-collapse:separate;border-spacing:3px;min-width:640px;width:100%;font-variant-numeric:tabular-nums}
+th{font-weight:600;font-size:15px;text-align:left;color:var(--mute);padding:2px 6px}
+thead th+th{text-align:center}
+tbody th{color:var(--ink);white-space:nowrap}
+tbody th img{width:30px;height:30px;display:inline-block;vertical-align:middle;margin-right:6px}
+td{text-align:center;height:36px;border-radius:3px;font-size:16px}
+ol{margin:12px 0 0;padding:0 0 0 22px;max-width:74ch}
+li{margin:0 0 12px;padding-left:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Floors 1 to 9, played on paper</h1>
+<p class="mute">The rooms, doors and cards come from the game's own code, on the greatsword. Nothing was fought: three made-up players only choose. Everyone meets the same tower until their choices part them.</p>
+</header>
+<div class="bar" id="towers" role="group" aria-label="Tower"></div>
+<div id="runs"></div>
+<section>
+<h2>How often each door stands</h2>
+<p class="mute">Out of 100 runs, how many show this door after clearing the floor. Two doors a floor, so each column comes to about 200. After floor 9 there is one door, the boss.</p>
+<div class="bar" id="who" role="group" aria-label="Player"></div>
+<div class="scroll"><table id="grid"></table></div>
+</section>
+<section>
+<h2>What the runs show</h2>
+<ol>
+<li><b>The start is still quick.</b> The attacking player has both lights and heavies reshaped by floor 3 in 76% of runs, and a first Refine by floor 9 in 92%.</li>
+<li><b>Cards repeat far less.</b> The four most common benefits at a Light door were 72% of its cards. They are 39% now, and none of the duds appear.</li>
+<li><b>Every offer has a way out of its door.</b> After floor 1 an offer is two of the door's own and one stat, humour or fortune.</li>
+<li><b>Rifts come only from doors.</b> Every run shows one or two by floor 9, and the first always leads to floor 4, 5, 6 or 7.</li>
+<li><b>Floors 6 to 8 are still flat.</b> 53 to 65% of the attacking player's rewards there are ordinary deals. New effects for reshaped attacks are meant to fix this.</li>
+<li><b>Half of all doors are still Light or Art.</b> Heavy leaves the pool once heavies are reshaped, until those effects exist.</li>
+</ol>
+<p class="mute">1,200 runs, 400 for each player. Figures without a named player are from the coin flipper. Phial drinks are a guess: one drink on about a third of fought floors.</p>
+</section>
+</div>
+<script src="marks.js"></script>
+<script src="data.js"></script>
+<script>
+(()=>{
+const KEY={Light:"light",Heavy:"heavy",Art:"art_cell",Guard:"guard_hex",Alchemy:"alch_sigil",Phial:"phial",Circle:"circle",Rift:"rift",Boss:"boss_skull",RefineLight:"refine_light",RefineHeavy:"refine_heavy"};
+const NAME={Light:"Light",Heavy:"Heavy",Art:"Art",Guard:"Guard",Alchemy:"Alchemy",Phial:"Phial",Circle:"Circle",Rift:"Rift",Boss:"Boss",RefineLight:"Refine",RefineHeavy:"Refine"};
+const WHO={attack:["The attacker","takes reshapes, Refine and arts first"],careful:["The careful one","takes the phial, guard and Rifts first"],coin:["The coin flipper","picks a door at random"]};
+const KIND={Light:"Light",Heavy:"Heavy",Vessel:"Stat",Humour:"Humour",Fortune:"Fortune"};
+const IMG={};for(const k in KEY)IMG[k]=drawMark(KEY[k]).toDataURL();
+const $=i=>document.getElementById(i),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mark=k=>`<img src="${IMG[k]}" alt="">`;
+const panel=document.createElement("div");panel.id="open";panel.setAttribute("aria-live","polite");
+let tower=0,run=0,at=0,who="coin";
+const got=f=>f.offer[f.taken]?.n;
+const won=f=>got(f)?f.screen==="Transmute"?"Transmuted":got(f):f.screen==="The Rift"?"The way out":f.screen;
+const icon=f=>f.paid==="Drop"?f.offer[f.taken].k:f.paid;
+const room=f=>f.rift==="Still"?"Only a Rift":(f.room==="Puzzle"?"Puzzle":"Fight")+(f.rift!=="None"?" + Rift":"");
+function door(k,on,one){return`<span class="door ${on?"on":""} ${one?"one":""}">${mark(k)}${NAME[k]}</span>`}
+function draw(){
+ $("towers").innerHTML=RUNS.map((_,i)=>`<button id="t${i}" data-t="${i}" aria-pressed="${i===tower}">Tower ${i+1}</button>`).join("");
+ $("runs").innerHTML=RUNS[tower].map((r,ri)=>`<div class="run"><div class="top"><h3>${WHO[r.player][0]}</h3><span class="mute">${WHO[r.player][1]}</span></div>
+ <div class="scroll" data-s="${ri}"><div class="strip">${r.floors.map((f,fi)=>`<button class="floor" id="f${ri}-${fi}" data-r="${ri}" data-f="${fi}" aria-pressed="${ri===run&&fi===at}">
+ <span class="no"><b>${f.floor}</b>${room(f)}</span><span class="won">${mark(icon(f))}<span>${esc(won(f))}</span></span>
+ <span class="doors">${f.right==="None"?door(f.left,1,1):door(f.left,f.pick===f.left)+door(f.right,f.pick===f.right)}</span></button>`).join("")}</div></div>
+ <p class="mute">At the boss: lights ${esc(r.light||"unchanged")}${r.lightStep?" with "+esc(r.lightStep):""}, heavies ${esc(r.heavy||"unchanged")}${r.heavyStep?" with "+esc(r.heavyStep):""}, arts ${esc(r.arts.join(", "))}.</p></div>`).join("");
+ open();
+}
+function open(){
+ const r=RUNS[tower][run],f=r.floors[at],kind=f.screen==="Reshape"?"Pick a reshape":f.screen;
+ const text=f.room==="Puzzle"?"A puzzle room.":f.rift==="Still"?"A room that is only a Rift, nothing to fight.":"A fight.";
+ const rift=f.rift!=="None"&&f.rift!=="Still"?` There is a ${f.rift} Rift here${f.paid==="Rift"?", which the door promised":", placed by the tower"}.`:"";
+ $("runs").children[run].append(panel);
+ panel.innerHTML=`<h3>${WHO[r.player][0]}, floor ${f.floor}: ${esc(kind)}</h3><p class="mute">${text}${rift} Phial at ${f.phial} of 3${f.drank?" after a drink":""}.</p>
+ ${f.offer.length?`<div class="cards">${f.offer.map((o,i)=>`<div class="card ${i===f.taken?"got":""}">${i===f.taken?'<span class="tag">Taken</span>':""}<b>${KIND[o.k]?KIND[o.k]+": ":""}${esc(o.n)}</b>${esc(o.t||"")}${o.c?`<div class="cost"><b>${esc(o.c)}</b>${esc(o.ct||"")}</div>`:""}</div>`).join("")}</div>`:""}
+ `;
+}
+function table(){
+ $("who").innerHTML=Object.keys(WHO).map(k=>`<button id="w-${k}" data-w="${k}" aria-pressed="${k===who}">${WHO[k][0]}</button>`).join("");
+ const rows=["Art","Light","Heavy","Refine","Guard","Alchemy","Phial","Rift","Circle"];
+ $("grid").innerHTML=`<thead><tr><th scope="col">After floor</th>${GRID[who].map((_,i)=>`<th scope="col">${i+1}</th>`).join("")}</tr></thead><tbody>${rows.map(k=>`<tr><th scope="row">${mark(k==="Refine"?"RefineLight":k)}${k}</th>${GRID[who].map(c=>{const v=c[k]||0;return`<td style="background:rgba(240,169,74,${(v/60*.62).toFixed(2)});color:${v?"var(--ink)":"var(--mute)"}">${v}</td>`}).join("")}</tr>`).join("")}</tbody>`;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.t){tower=+b.dataset.t;run=0;at=0;draw();$("t"+tower).focus();}
+ else if(b.dataset.f){document.querySelector('.floor[aria-pressed=true]')?.setAttribute("aria-pressed","false");run=+b.dataset.r;at=+b.dataset.f;b.setAttribute("aria-pressed","true");open();}
+ else if(b.dataset.w){who=b.dataset.w;table();$("w-"+who).focus();}});
+draw();table();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reshape card screen</title>
+<meta name="claude:search" content="A clickable mock of a card screen for a pixel-art arena roguelite, where the player chooses how a light or heavy sword attack changes. The viewer switches between three layouts and three moments of the game, tries the cards, leaves notes and submits. Dark dungeon look with recorded attack clips.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600&family=Silkscreen&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* the game's own screen on top at 1280 by 720, the choices about it below; what the screen shows is what gets submitted */
+:root{color-scheme:dark;--bg:#131217;--slate:#1a1920;--line:#37343f;--ink:#ece8ee;--mute:#aaa4b2;--gold:#e3b95c;--coral:#e8795a;--steel:#c4d3e4;
+--pix:"Pixelify Sans","Trebuchet MS",sans-serif;--cap:Silkscreen,"Courier New",monospace;--body:"Source Sans 3",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0;font-variant-ligatures:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);padding-bottom:130px;overflow-x:clip;font-variant-ligatures:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+h1{font:600 clamp(28px,4vw,38px)/1.1 var(--pix);margin:26px 0 8px;text-wrap:balance}
+h2{font:600 23px/1.2 var(--pix);margin:0 0 4px}
+p{margin:0 0 8px;max-width:68ch}
+.mute{color:var(--mute)}
+button{font:600 16px/1.35 var(--body);color:var(--ink);background:var(--slate);border:1px solid var(--line);border-radius:4px;min-height:44px;padding:9px 14px;cursor:pointer}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.moments{margin:16px 0 10px}
+.moments button[aria-pressed=true]{border-color:var(--steel);color:#fff;background:#2b2a35}
+#frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#000;margin:0 auto;border:1px solid var(--line)}
+#frame.phone{max-width:693px}
+#stage{position:absolute;left:0;top:0;width:1280px;height:720px;transform-origin:0 0;background:#000 url(img/room.jpg) center/cover}
+#stage::before{content:"";position:absolute;inset:0;background:rgba(5,4,9,.8)}
+#stage>*{position:absolute}
+#stage button{min-height:0;border-radius:0;font-weight:400;padding:0;text-align:left;font-family:var(--pix)}
+#stage button:focus-visible{outline:3px solid var(--steel);outline-offset:4px}
+.title{left:0;right:0;top:48px;text-align:center;font:400 30px/1 var(--cap);letter-spacing:4px;color:var(--gold)}
+.under{left:0;right:0;top:86px;text-align:center;font:400 19px/1.2 var(--pix);color:#a9a3b6}
+.hint{left:0;right:0;bottom:26px;text-align:center;font:400 18px/1.2 var(--pix);color:#8f8a9b}
+#stage .leave{left:540px;width:200px;height:46px;top:600px;text-align:center;font:400 18px/1 var(--cap);background:#17161c;border:1px solid #47434f;color:#c9c3d2}
+#stage .leave:hover{color:#fff;border-color:#8f8a9b}
+/* a slate */
+#stage .card{width:280px;height:452px;top:130px;background:#17161c;border:2px solid #2c2935;display:flex;flex-direction:column;transition:transform .12s,border-color .12s,opacity .25s}
+#stage .card.on{border-color:var(--gold);transform:translateY(-6px)}
+.pic{position:relative;width:100%;aspect-ratio:8/5;overflow:hidden;background:#0c0b10;flex:none}
+.pic img,.pic video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.pic img{filter:brightness(.72)}
+.playing .pic img{visibility:hidden}
+.pic video{visibility:hidden}.playing .pic video{visibility:visible}
+.pic.mark{display:grid;place-items:center}
+.pic canvas,.mk{image-rendering:pixelated}
+.cb{padding:16px 16px 12px;display:flex;flex-direction:column;flex:1;gap:7px}
+.kind{font:400 15px/1 var(--cap);letter-spacing:1px;color:#a9a3b6;display:flex;align-items:center;gap:8px}
+.kind canvas{width:28px;height:28px}
+.name{font:600 29px/1 var(--pix);color:#fff}
+.does{font:400 20px/1.22 var(--pix);color:#dcd7e2}
+.gives{font:400 20px/1.22 var(--pix);color:var(--coral)}
+.num{position:absolute;left:8px;top:6px;font:400 16px/1 var(--cap);color:#c9c3d2;z-index:2;text-shadow:0 1px 0 #000,1px 0 0 #000}
+#stage.taken .card:not(.took),#stage.taken .pickrow:not(.took),#stage.taken .leave{opacity:.18}
+#stage .card.took,#stage .pickrow.took{border-color:#fff;box-shadow:0 0 0 3px var(--gold)}
+/* one big picture */
+.big{left:64px;top:122px;width:704px;height:440px;border:2px solid var(--gold)}
+.bigtext{left:64px;top:576px;width:704px;display:flex;flex-direction:column;gap:3px}
+#stage .pickrow{left:800px;width:416px;background:#17161c;border:2px solid #2c2935;display:flex;align-items:center;gap:16px;padding:0 18px;transition:border-color .12s,opacity .25s}
+#stage .pickrow.on{border-color:var(--gold);background:#24212c}
+.pickrow canvas{width:56px;height:56px;flex:none}
+.pickrow .name{font-size:27px;margin-top:6px}
+.pickrow .does{font-size:19px;margin-top:5px}
+/* tablets */
+#stage .tab{background:none;border:0;height:462px;color:#e9e4da}
+#stage .tab>canvas.slab{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}
+#stage .tab .fig{position:relative;width:240px;height:160px;margin:24px auto 0;image-rendering:pixelated;display:block}
+#stage .tab .cb{position:relative;padding:12px 24px 18px}
+#stage .tab .kind{color:#cdc8bd}.tab .does{color:#efeae0}
+#stage .tab .gives{color:#ffb097}
+#stage .tab.on{border:0;transform:translateY(-8px)}
+#stage .tab.on .name{color:#ffe2a0}
+#stage .tab.took{box-shadow:none}
+/* refine */
+.held{left:64px;top:140px;width:448px}
+.held .pic{border:2px solid #2c2935}
+.held .name{margin:14px 0 8px}
+.flash{left:0;right:0;top:638px;text-align:center;font:600 26px/1 var(--pix);color:#ffe2a0}
+/* the questions */
+.qs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:26px 34px;margin-top:30px}
+.opts{display:grid;gap:8px;margin-top:10px}
+.opts button{text-align:left}
+.opts span{display:block;font-weight:400;color:var(--mute);margin-top:2px}
+.opts button[aria-pressed=true]{border-color:var(--gold);background:#2b2620}
+.opts button[aria-pressed=true]::before{content:"";float:right;width:10px;height:10px;margin:7px 0 0 10px;background:var(--gold)}
+textarea{width:100%;font:16px/1.4 var(--body);color:var(--ink);background:#0e0d12;border:1px solid var(--line);border-radius:4px;padding:9px;min-height:48px;resize:vertical;margin-top:10px;display:block}
+.dock{position:fixed;left:0;right:0;bottom:0;background:#0d0c11;border-top:1px solid var(--line);padding:10px 0;z-index:5}
+.dock .wrap{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}
+#submit{background:var(--gold);border-color:var(--gold);color:#1a1306;padding-inline:24px}
+.dock span{font-size:15px;color:var(--mute)}#submitted{flex:1 1 260px}
+@media(prefers-reduced-motion:reduce){#stage *{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Reshape card screen</h1>
+<p>This replaces the plain list you get when a door reshapes or refines an attack. Try the cards as you would in the game: point at one to see it, click to take it. On a phone, tap once to look and again to take.</p>
+<p class="mute">Your four choices are under the screen, and they change it as you press them. Submit sends the version you leave showing.</p>
+<div class="row moments" id="moments" role="group" aria-label="Which moment to show">
+<button data-m="drop">Floor 1: four reshapes</button><button data-m="door">A Light door: two and one other</button><button data-m="refine">A Refine door</button>
+<button id="deal">Deal new cards</button><button id="phone" aria-pressed="false">Phone size</button>
+</div>
+<div id="frame"><div id="stage"></div></div>
+<div class="qs" id="qs"></div>
+</div>
+<div class="dock"><div class="wrap"><button id="submit">Submit this version</button><span id="dbstatus" role="status">Opening the pick store…</span><span id="submitted" role="status"></span></div></div>
+<script src="marks.js"></script>
+<script src="figures.js"></script>
+<script src="data.js"></script>
+<script src="screen.js"></script>
+<script src="picks.js"></script>
+</body>
+</html>

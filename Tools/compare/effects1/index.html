@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Effects for reshaped attacks</title>
+<meta name="claude:search" content="A pick page for a pixel-art arena roguelite: 31 proposed effects for light and heavy sword attacks, grouped by the reshape they build on. The viewer keeps or drops each one, leaves notes, answers two questions and submits.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* a ledger: the reshape in the left margin, its two effects beside it; torch on slate as on the door pages */
+:root{color-scheme:dark;--bg:#17151c;--panel:#201d27;--line:#383342;--ink:#efeaf2;--mute:#b3abbe;--torch:#f0a94a;--steel:#a9bdd6;--red:#d8463c;
+--head:Cinzel,Georgia,serif;--body:"Source Sans 3",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 var(--body);padding-bottom:120px;overflow-x:clip}
+.wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+header{padding:28px 0 4px}
+h1{font:700 clamp(28px,4.4vw,42px)/1.1 var(--head);margin:0 0 10px;text-wrap:balance}
+h2{font:700 27px/1.15 var(--head);margin:0;text-wrap:balance}
+h3{font:700 21px/1.2 var(--head);margin:0 0 4px}
+p{margin:0 0 8px;max-width:66ch}
+.mute{color:var(--mute)}
+section{padding:34px 0 0}
+.sh{display:flex;gap:14px;align-items:center;margin-bottom:6px}
+.sh canvas{width:56px;height:56px;image-rendering:pixelated;flex:none}
+.g{display:grid;grid-template-columns:230px minmax(0,1fr);gap:10px 26px;border-top:1px solid var(--line);padding:18px 0;margin-top:14px}
+.g .side p{font-size:16px;line-height:1.4;color:var(--mute)}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px}
+.fx{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 14px 12px;display:flex;flex-direction:column}
+.fx b{font:700 18px/1.2 var(--head)}
+.fx .d{margin:6px 0 8px}
+.fx .y{color:var(--torch);margin:0 0 12px;font-size:16px}
+.fx .k{margin-top:auto;display:flex;gap:8px}
+.fx.keep{border-color:var(--torch)}
+.fx.drop .d,.fx.drop .y,.fx.drop b{opacity:.5}
+button{font:600 15px var(--body);color:var(--ink);background:#17151c;border:1px solid var(--line);border-radius:5px;min-height:44px;padding:8px 16px;cursor:pointer}
+button[aria-pressed=true]{background:var(--torch);border-color:var(--torch);color:#1c1306}
+button.no[aria-pressed=true]{background:#5b5368;border-color:#5b5368;color:#fff}
+button:focus-visible,textarea:focus-visible{outline:2px solid var(--steel);outline-offset:2px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr));gap:12px;margin:10px 0}
+.opts button{text-align:left;padding:12px 14px;line-height:1.35}
+.opts span{display:block;font-weight:400;margin-top:2px}
+textarea{width:100%;font:16px/1.4 var(--body);color:var(--ink);background:#121017;border:1px solid var(--line);border-radius:5px;padding:9px;min-height:46px;resize:vertical;margin-top:12px;display:block}
+.dock{position:fixed;left:0;right:0;bottom:0;background:#0f0d13;border-top:1px solid var(--line);padding:10px 0;z-index:5}
+.dock .wrap{display:flex;gap:6px 14px;align-items:center;flex-wrap:wrap}
+#submit{background:var(--red);border-color:var(--red);color:#fff;padding-inline:24px}
+.dock span{font-size:14px;color:var(--mute)}#submitted{flex:1 1 260px}
+@media(max-width:760px){.g{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>Effects for reshaped attacks</h1>
+<p>Once an attack is reshaped, its door would offer two of these and one choice of another kind. You only ever see the ones that fit the reshape you hold.</p>
+<p class="mute">Keep the ones you want built. The gold line is what I think each one makes you do. Names are working names, and nothing here is built.</p>
+</header>
+<div id="list"></div>
+<section><h2>Two questions</h2><div id="qs"></div></section>
+</div>
+<div class="dock"><div class="wrap"><button id="submit">Submit picks</button><span id="prog"></span><span id="dbstatus" role="status">Opening the pick store…</span><span id="submitted" role="status"></span></div></div>
+<script src="marks.js"></script>
+<script>
+/* group: id, title, what the attack does already, effects [id, name, what it does, what you do] */
+const SECTIONS=[
+{t:"Lights",m:["light"],g:[
+ ["whirl","Whirl","Every light is a full turn, and each enemy it strikes fills your art meter.",[
+  ["aside","Turned Aside","Your turns knock shots out of the air.","Cut your way toward whoever is shooting."],
+  ["edge","Loose Edge","The third turn throws its edge outward and cuts a wide ring.","Finish the combo even when nobody is close."]]],
+ ["needle","Needle","Long thrusts. The tip hits hard and anything nearer is barely scratched.",[
+  ["pinned","Held Off","A tip hit holds the enemy where it stands for a moment.","Keep one enemy at the tip while you deal with another."],
+  ["threaded","Threaded","The more enemies on the line, the harder the thrust hits all of them.","Move until they line up, then strike."]]],
+ ["dancer","Dancer","Each light runs you through an enemy. A new one each time keeps the combo going.",[
+  ["thread","Red Thread","Everyone you pass through in one dance is tied together. Hurt one and the others take a share.","Dance through the crowd, then hit just one of them."],
+  ["shape","Empty Shape","Each pass leaves your outline behind, and enemies strike at it for a moment.","Dance into a crowd to get out of trouble."]]],
+ ["marks","Marks","Lights leave cuts. The next heavy that lands opens every cut in the room.",[
+  ["bleed","Slow Bleed","Cuts keep bleeding for as long as they stay closed.","Choose between opening them now and letting them run."],
+  ["spatter","Spatter","An enemy opened with five or more cuts bursts and hurts everyone near it.","Pile your cuts on the one in the middle."]]],
+ ["stroke","One Stroke","One slow, heavy cut in place of three, then a long wait.",[
+  ["wave","Long Wave","The stroke sends a wave on ahead, through everything in its path.","Stand back and aim it down the room."],
+  ["gone","Hit and Gone","You move much faster while you wait for the next stroke.","Cut, run clear, come back."]]]]},
+{t:"Heavies",m:["heavy"],g:[
+ ["thrown","Thrown Blade","The sword stays where it lands until you call it back or fetch it.",[
+  ["after","After It","Press heavy while the sword is out and you leap to it.","Throw it where you want to be."],
+  ["drag","Drag Home","Called back, the sword drags enemies along with it.","Throw past a group, then pull them in."]]],
+ ["charge","Charge","You run down a line through everyone. The longer the run, the harder it hits.",[
+  ["ground","Scored Ground","Your run leaves a line of your element on the floor.","Draw lines that enemies have to cross."],
+  ["turn","Turnabout","Press heavy during the run to turn once, toward your aim.","Run past them, then back through."]]],
+ ["leap","Leap","You leap onto an enemy. A kill lets you leap again at once.",[
+  ["hang","Hang Time","Hold the leap to stay in the air and choose where you land.","Wait up there until they bunch together."],
+  ["twice","Twice Struck","Landing cracks the floor. Land on a crack again and it bursts.","Lead them back to where you landed."]]],
+ ["whirlwind","Whirlwind","Hold a heavy to spin while you walk, until your art meter runs out.",[
+  ["fly","Let Fly","Tap attack to end the spin and fling everyone it caught toward your aim. Walls hurt them more.","Aim them at a wall, a pit or each other."],
+  ["free","Free Wheel","Your dash or guard no longer ends the spin.","Stay in the middle and keep spinning."]]],
+ ["cadence","Cadence","A perfect heavy leads straight into another, five in all, each quicker.",[
+  ["walk","Walking Beat","Each perfect heavy carries you to the enemy you aim at.","Cross the room without losing the beat."],
+  ["encore","Encore","A perfect fifth heavy makes your next art free.","Play the chain out, then fire."]]]]},
+{t:"For any reshape",m:["light","heavy"],g:[
+ ["anylight","Any lights","Offered beside the two above, whichever lights you hold.",[
+  ["last","Last Word","The last light of a combo puts your element on what it hits.","Choose who takes the last hit."],
+  ["back","Straight Back","The first light after your dash or guard hits twice as hard.","Defend first, then cut."],
+  ["lead","Lead-In","Finish a light combo and your next heavy charges in half the time.","Go from lights to heavy and back."]]],
+ ["anyheavy","Any heavies","The same, for heavies.",[
+  ["brand","Branded","A perfect heavy brands its target, and your lights hit it harder for a few seconds.","Open with the heavy, then follow with lights."],
+  ["breath","Spent Breath","A perfect heavy that lands readies your dash or guard at once.","Risk the hit, then get out."],
+  ["body","Thrown Body","An enemy killed by a heavy flies off and hurts whoever it meets.","Aim the killing blow at the rest."]]]]},
+{t:"When you hold both",m:["refine_light","refine_heavy"],d:"One for a certain pair of reshapes. It would be guaranteed on the next door for either attack.",g:[
+ ["pairs","Pairs","Five to start with, so that every light and every heavy has one.",[
+  ["p-dancer","Dancer + Thrown Blade","With the sword standing, your lights run you through it, and it cuts all round each time.","Throw it into the crowd and dance around it."],
+  ["p-marks","Marks + Leap","Landing on an enemy that holds all the cuts it can counts as a kill.","Cut several, then leap from one to the next."],
+  ["p-needle","Needle + Charge","A heavy straight after a tip hit starts at full run-up.","Poke, then run them through."],
+  ["p-whirl","Whirl + Whirlwind","Your third turn rolls straight into the whirlwind.","Fill the meter with turns, then spend it without stopping."],
+  ["p-stroke","One Stroke + Cadence","A stroke that lands counts as the first beat of the chain.","Open with the cut, then keep the beat."]]]]}];
+const ASK=[
+ {id:"q-burden",t:"Does an effect come with a burden?",o:[["yes","Yes, as Light deals do now","A run already takes about four burdens by floor 9, and this keeps it there.",1],["free","No, free like reshapes","Floors 2 to 9 become almost all gain."]]},
+ {id:"q-old",t:"What happens to today's light benefits, such as Reiteration and Fault Line?",o:[["mix","One at most in each offer","Five effects a reshape is not many, so they keep doors from repeating.",1],["out","Off Light doors once your lights are reshaped","Every card builds on the reshape, but you see all five by the third door."]]}];
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const FX=SECTIONS.flatMap(s=>s.g.flatMap(g=>g[3].map(f=>({id:"fx-"+f[0],n:f[1],g:g[1]})))),GROUPS=SECTIONS.flatMap(s=>s.g.map(g=>({id:"g-"+g[0],n:g[1]}))).concat(ASK.map(q=>({id:q.id,n:q.t})));
+$("list").innerHTML=SECTIONS.map(s=>`<section><div class="sh">${s.m.map(m=>`<canvas data-m="${m}" aria-hidden="true"></canvas>`).join("")}<h2>${esc(s.t)}</h2></div>${s.d?`<p class="mute">${esc(s.d)}</p>`:""}`+
+ s.g.map(g=>`<div class="g"><div class="side"><h3>${esc(g[1])}</h3><p>${esc(g[2])}</p></div><div><div class="set">`+
+  g[3].map(f=>`<article class="fx" id="fx-${f[0]}"><b>${esc(f[1])}</b><p class="d">${esc(f[2])}</p><p class="y">${esc(f[3])}</p><div class="k"><button data-q="fx-${f[0]}" data-v="keep" aria-pressed="false" aria-label="Keep ${esc(f[1])}">Keep</button><button class="no" data-q="fx-${f[0]}" data-v="drop" aria-pressed="false" aria-label="Drop ${esc(f[1])}">Drop</button></div></article>`).join("")+
+  `</div><textarea id="note-g-${g[0]}" data-q="g-${g[0]}" placeholder="Note on ${esc(g[1])}" aria-label="Note on ${esc(g[1])}"></textarea></div></div>`).join("")+`</section>`).join("");
+$("qs").innerHTML=ASK.map(q=>`<div class="g" style="grid-template-columns:1fr"><div><h3>${esc(q.t)}</h3><div class="opts">${q.o.map(o=>`<button data-q="${q.id}" data-v="${o[0]}" aria-pressed="false">${esc(o[1])}${o[3]?" (my pick)":""}<span>${esc(o[2])}</span></button>`).join("")}</div><textarea id="note-${q.id}" data-q="${q.id}" placeholder="Note" aria-label="Note on: ${esc(q.t)}"></textarea></div></div>`).join("");
+document.querySelectorAll("canvas[data-m]").forEach(c=>{c.width=c.height=W;c.getContext("2d").drawImage(drawMark(c.dataset.m),0,0);});
+/* ---- the pick store: picks/<id> {choice,note} ---- */
+const ROUND="effects1",IDS=[...FX,...GROUPS].map(x=>x.id),picks={};let db=null,comments=null;
+const status=t=>$("dbstatus").textContent=t,row=q=>({choice:picks[q]?.choice||null,note:picks[q]?.note||""});
+function prog(){const k=v=>FX.filter(f=>picks[f.id]?.choice===v).length;$("prog").textContent=`${k("keep")} kept, ${k("drop")} dropped, ${FX.length-k("keep")-k("drop")} open`;}
+function paint(q){const c=picks[q]?.choice;document.querySelectorAll(`button[data-q="${q}"]`).forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===c)));
+ if(q.startsWith("fx-")){const el=$(q);el.classList.toggle("keep",c==="keep");el.classList.toggle("drop",c==="drop");}}
+async function save(q){const n=$("note-"+q);picks[q]={...(picks[q]||{}),...(n?{note:n.value}:{})};prog();if(!db)return;
+ try{await db.doc("picks/"+q).set({...row(q),at:new Date().toISOString()});status("Saved.");}catch(e){status("Couldn't save that ("+(e?.code||"error")+"). It still shows here.");}}
+document.addEventListener("click",e=>{const b=e.target.closest("button[data-q]");if(!b)return;const q=b.dataset.q,p=picks[q]||{};picks[q]={...p,choice:p.choice===b.dataset.v?null:b.dataset.v};paint(q);save(q);});
+const tm={};document.addEventListener("input",e=>{const q=e.target.dataset?.q;if(!q)return;clearTimeout(tm[q]);tm[q]=setTimeout(()=>save(q),600);});
+(async()=>{try{comments=await window.claude?.use?.("comments")??null;}catch{comments=null;}})();
+function summary(){const of=v=>FX.filter(f=>(picks[f.id]?.choice||null)===v).map(f=>f.n).join(", ")||"none";
+ const L=["Effects for reshaped attacks (effects1) submitted.","Keep: "+of("keep"),"Drop: "+of("drop"),"Left open: "+of(null)];
+ for(const q of ASK)L.push(q.t+" "+(q.o.find(o=>o[0]===picks[q.id]?.choice)?.[1]||"(no answer)"));
+ for(const g of GROUPS)if(picks[g.id]?.note)L.push("Note, "+g.n+": "+picks[g.id].note);
+ let t=L.join("\n");while(new TextEncoder().encode(t).length>4000)t=t.slice(0,-50);return t;}
+$("submit").addEventListener("click",async e=>{const btn=e.currentTarget,out=$("submitted"),at=new Date(),all={};
+ for(const g of GROUPS)picks[g.id]={...(picks[g.id]||{}),note:$("note-"+g.id).value};
+ for(const q of IDS)if(picks[q]&&(picks[q].choice||picks[q].note))all[q]=row(q);
+ const say=' Say "submitted" in your chat and Claude reads them.';let told=say;
+ if(comments)try{if(await comments.canSendToClaude()==="available"){await comments.sendToClaude({anchor:await comments.anchorFor(btn),text:summary()});told=" Sent to Claude.";}}catch{told=say;}
+ if(!db){out.textContent="Picks can't be saved in this view."+told;return;}
+ try{await db.doc("submitted/"+ROUND).set({at:at.toISOString(),picks:all});out.textContent=`Saved at ${at.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}.`+told;}
+ catch(err){out.textContent="Couldn't save ("+(err?.code||"error")+"). Try again."+told;}});
+(async()=>{const t=setTimeout(()=>status("The pick store didn't answer, so picks won't be saved."),10000);
+ try{db=await window.claude?.use?.("db")??null;if(!db){clearTimeout(t);status("Picks aren't saved in this view.");return;}
+  db.collection("picks").onSnapshot(s=>{clearTimeout(t);status("Picks save as you choose.");for(const d of s.docs){if(!IDS.includes(d.id))continue;const v=d.data()||{};picks[d.id]={choice:v.choice,note:String(v.note||"")};
+   const ta=$("note-"+d.id);if(ta&&document.activeElement!==ta)ta.value=picks[d.id].note;paint(d.id);}prog();},e=>{clearTimeout(t);status("Couldn't read saved picks ("+(e?.code||"error")+").");});
+ }catch{clearTimeout(t);status("Picks aren't saved in this view.");}})();
+prog();
+}
+</script>
+</body>
+</html>
