@@ -111,6 +111,23 @@ namespace Convergence.Combat
             return cut;
         }
 
+        /// <summary>Destroys every hostile enemy shot between two circles: a ring's travel this frame.</summary>
+        public static int CutShotsInRing(Vector2 centre, float inner, float outer)
+        {
+            int cut = 0;
+            var live = EnemyProjectile.Live;
+            for (int i = live.Count - 1; i >= 0; i--)
+            {
+                var p = i < live.Count ? live[i] : null;
+                if (p == null || !p.Hostile) continue;
+                float d = Vector2.Distance(p.Position, centre);
+                if (d < inner - p.Radius || d > outer + p.Radius) continue;
+                Cut(p);
+                cut++;
+            }
+            return cut;
+        }
+
         static void Cut(EnemyProjectile p)
         {
             Tell(p.Position, heavy: false);

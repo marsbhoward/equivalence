@@ -459,7 +459,7 @@ namespace Convergence.Art
             {
                 var list = new List<Window>();
                 int n = _t.WindowPairs;
-                float from = Tuning.Scenery.DoorClearance, to = _w - 1f;
+                float from = Tuning.Scenery.DoorClearance + (Convergence.Core.Tuning.Doors.On ? Convergence.Core.Tuning.Doors.Apart : 0f), to = _w - 1f;
                 for (int i = 0; i < n; i++)
                 {
                     float x = from + (i + 0.5f) * (to - from) / n;

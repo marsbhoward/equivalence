@@ -653,6 +653,11 @@ namespace Convergence.Combat
         /// when choosing - a table of multipliers says nothing about how a move plays.
         /// </summary>
         public string FinisherDescription = "";
+        /// <summary>What it does under the combat depth prototype, where that is another move (Echo); empty: the same.</summary>
+        public string DepthDescription = "";
+        /// <summary>The description a screen shows.</summary>
+        public string ArtDescription => Core.Tuning.CombatDepth.On && !string.IsNullOrEmpty(DepthDescription)
+            ? DepthDescription : FinisherDescription;
 
         /// <summary>True for the starting moveset every slot holds before anything is earned.</summary>
         public bool IsDefault;
@@ -1480,6 +1485,7 @@ namespace Convergence.Combat
             new Moveset
             {
                 FinisherDescription = "No weapon art of its own. A shadow of you repeats every swing of this chain a beat behind, landing it a second time - and the swing in the weapon art slot is one more of them: a full turn that hits everything around you without stopping you in place.",
+                DepthDescription = "A turn throws a shadow of you off to your side. It closes on your target and swings a light combo of its own while you keep fighting. With more charge spent it swings two heavies instead, and from a full meter the light combo and then a heavy.",
                 Id = "shadow_echo", FinisherGlyph = Glyph.Echoes, DisplayName = "Echo",
 
                 // Shadow's, and only Shadow's - the same reasoning as Conflagration. The whole

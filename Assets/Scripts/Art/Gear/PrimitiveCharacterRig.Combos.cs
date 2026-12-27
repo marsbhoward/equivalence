@@ -53,6 +53,8 @@ namespace Convergence.Art.Gear
             /// the drawn eight-direction body does not turn with it, so a big turn swings the head off the
             /// shoulders. The blade keeps its keyed angle whatever this is (the arm takes up the difference).</summary>
             public float Torso = 1f;
+            /// <summary>No wind-up, no settle, no easing: keys 1 to 2 over the whole swing at one speed (EvenTurn).</summary>
+            public bool Even;
             public ComboKey[] Keys;
         }
 
@@ -863,6 +865,17 @@ namespace Convergence.Art.Gear
                 K(2.0f,   35f,  0.00f,  0.22f,  24f, B(-0.012f, 0.068f, 0.048f, 4f), turn: 360f, away: 45f),
                 K(3.0f,   35f,  0.00f,  0.22f,  24f, B(-0.012f, 0.068f, 0.048f, 4f), turn: 360f, away: 45f),
             }},
+
+            // ---- no combos: BowRoll, SpinDraw ----
+            null, null,
+
+            // EvenTurn: one turn of the whirlwind, end to end with the next - low and wide, leaning out against the
+            // blade's pull, the blade level along the facing as the views go round.
+            new ComboMotion { Even = true, Keys = new[]
+            {
+                K(1.0f,  -93f,  0.22f, -0.03f,  -6f, B(0.075f, 0.092f, 0.030f, 6f)),
+                K(2.0f,  -93f,  0.22f, -0.03f,  -6f, B(0.075f, 0.092f, 0.030f, 6f), turn: 360f),
+            }},
         };
 
         /// <summary>Whether <paramref name="motion"/> ENDS backhand - its last frame's blade behind the body
@@ -881,6 +894,7 @@ namespace Convergence.Art.Gear
         /// rule (absolute seconds, clamped), so a basic snaps the same at any tempo.</summary>
         static void ComboPhases(ComboMotion c, float seconds, out float cockEnd, out float strikeEnd)
         {
+            if (c.Even) { cockEnd = 0f; strikeEnd = 1f; return; }
             float dur = Mathf.Max(0.09f, seconds);
             cockEnd = Mathf.Clamp(c.CockSeconds / dur, 0.08f, 0.32f);
             strikeEnd = cockEnd + Mathf.Clamp(c.StrikeSeconds / dur, 0.15f, c.MaxStrike);
@@ -891,6 +905,7 @@ namespace Convergence.Art.Gear
         /// held), the strike and the settle each eased in and out as a whole.</summary>
         static float ComboPhaseAt(ComboMotion c, float k, float seconds)
         {
+            if (c.Even) return 1f + Mathf.Clamp01(k);
             ComboPhases(c, seconds, out float cockEnd, out float strikeEnd);
             k = Mathf.Clamp01(k);
             if (k < cockEnd) return Mathf.Sin(k / cockEnd * Mathf.PI * 0.5f);

@@ -130,7 +130,24 @@ namespace Convergence.Exchange
         /// <summary><see cref="NextDealFloor"/> by the run's format - what Oracle previews.</summary>
         public static int NextDealFloorInRun(int floor) => Core.RunFormat.Short ? floor + 1 : NextDealFloor(floor);
 
-        public static ExchangeOffer Build(RunModifiers mods, int floor, System.Random rng)
+        /// <summary>The third choice where a door's own two are free (reshapes, Refine, arts, a synthesis): one light benefit of a kind
+        /// no door has, free as they are. Null when none is left.</summary>
+        public static ExchangeEntry OffDoor(RunModifiers mods, int floor, System.Random rng)
+        {
+            if (mods == null) return null;
+            float run01 = Mathf.Clamp01(Core.RunFormat.Depth(floor) / 100f);
+            var kind = PickKind(mods, rng, DealKinds.NoDoor, new HashSet<DealKind>(), ExchangeKind.Boon, FormSlot.None, run01);
+            if (kind == DealKind.None) return null;
+            var e = DrawKind(mods, ExchangeKind.Boon, kind, Core.Tuning.Doors.FreeWeight, new HashSet<string>(), null, rng, null, FormSlot.None, run01, from: 1);
+            if (e == null || e.Weight > Core.Tuning.Doors.FreeWeight) return null;
+            mods.MarkOffered(e);
+            mods.MarkKind(kind);
+            return e;
+        }
+
+        /// <param name="only">A door's deal (EXCHANGE-DEPTH.md 8, 15): slates of these kinds alone...</param>
+        /// <param name="off">...but the last of the three, which is one of these: what the player takes when the door's own don't suit.</param>
+        public static ExchangeOffer Build(RunModifiers mods, int floor, System.Random rng, DealKind[] only = null, DealKind[] off = null)
         {
             var offer = new ExchangeOffer();
             if (mods == null) return offer;
@@ -138,6 +155,7 @@ namespace Convergence.Exchange
 
             var pending = mods.Pending;
             int pairs = Mathf.Clamp(T.BasePairs + pending.PairsDelta, 1, T.MaxPairs);
+            if (only != null) pairs = Mathf.Clamp(Core.Tuning.Doors.OfDoor + 1 + Mathf.Min(0, pending.PairsDelta), 1, 3);   // Caput Mortuum still takes one
             offer.Forced = pending.Forced;
             bool noBoon = pending.NoBoon;
             int boonShift = pending.BoonWeightDelta;
@@ -157,7 +175,7 @@ namespace Convergence.Exchange
 
             var used = new HashSet<string>();
 
-            int guaranteed = pairs >= 3 ? 2 : 1;
+            int guaranteed = only != null ? 0 : pairs >= 3 ? 2 : 1;
             for (int g = 0; g < guaranteed && offer.Pairs.Count < pairs; g++)
             {
                 var pair = Guaranteed(mods, rng, used, bargain);
@@ -178,6 +196,7 @@ namespace Convergence.Exchange
             var usedKinds = new HashSet<DealKind>();
             var usedFamilies = new HashSet<string>();
             foreach (var p in offer.Pairs) Note(p, usedKinds, usedFamilies);
+            bool oldShown = false;
             for (int i = offer.Pairs.Count; i < pairs; i++)
             {
                 int costWeight = Mathf.Max(1, target - (i % 2));
@@ -194,11 +213,18 @@ namespace Convergence.Exchange
                 // nothing past floor 20, where costs are drawn at the top weight already.)
                 int boonWeight = Mathf.Clamp(costWeight + bonus + boonShift, 1, 3);
 
-                var boonKind = PickKind(mods, rng, DealKinds.Boons, usedKinds, ExchangeKind.Boon, FormSlot.None, run01);
+                bool other = only != null && off != null && i >= Core.Tuning.Doors.OfDoor;
+                // A door's kinds are small: anything from the cost's own weight up to what it earns, or the same few cards come up all run.
+                int from = only != null ? Mathf.Min(costWeight, boonWeight) : 0;
                 ExchangeEntry boon = null;
+                if (only != null && !other && DealKinds.IsEffect(only[0])) boon = Effect(mods, only, off, i == 0, used, rng, run01, ref oldShown);
+                var boonKind = boon != null ? DealKind.None : only != null
+                    ? PickKind(mods, rng, other ? off : only, new HashSet<DealKind>(), ExchangeKind.Boon, FormSlot.None, run01)
+                    : PickKind(mods, rng, DealKinds.Boons, usedKinds, ExchangeKind.Boon, FormSlot.None, run01);
                 if (boonKind != DealKind.None)
-                    boon = (boonSchool != School.None ? DrawKind(mods, ExchangeKind.Boon, boonKind, boonWeight, used, usedFamilies, rng, null, FormSlot.None, run01, boonSchool) : null)
-                           ?? DrawKind(mods, ExchangeKind.Boon, boonKind, boonWeight, used, usedFamilies, rng, null, FormSlot.None, run01);
+                    boon = (boonSchool != School.None ? DrawKind(mods, ExchangeKind.Boon, boonKind, boonWeight, used, usedFamilies, rng, null, FormSlot.None, run01, boonSchool, from) : null)
+                           ?? DrawKind(mods, ExchangeKind.Boon, boonKind, boonWeight, used, usedFamilies, rng, null, FormSlot.None, run01, from: from);
+                if (only != null && boon == null) continue;   // nothing more of that kind
                 boon ??= Draw(mods, ExchangeKind.Boon, boonWeight, used, rng);
                 if (boon != null) { usedKinds.Add(boon.Deal); if (boon.RoleFamily != null) usedFamilies.Add(boon.RoleFamily); }
 
@@ -232,6 +258,38 @@ namespace Convergence.Exchange
                 if (p.Cost != null) mods.MarkKind(p.Cost.Deal);
             }
             return offer;
+        }
+
+        /// <summary>
+        /// One of a reshaped attack's own two slates (EXCHANGE-DEPTH.md 16). The first is an effect: a pair's when the two reshapes
+        /// held make one that was never shown, else one of this attack's. The second is another, or - at most once an offer, and
+        /// OldShare of the time - one of the old benefits (<paramref name="only"/>'s second kind). An attack with nothing left
+        /// shows one of the kinds no door has, so there are still three.
+        /// </summary>
+        static ExchangeEntry Effect(RunModifiers mods, DealKind[] only, DealKind[] off, bool first, HashSet<string> used, System.Random rng,
+                                    float run01, ref bool oldShown)
+        {
+            ExchangeEntry Of(DealKind k) => mods.KindLive(k, ExchangeKind.Boon)
+                ? DrawKind(mods, ExchangeKind.Boon, k, 3, used, null, rng, null, FormSlot.None, run01, from: 1) : null;
+            double pair = rng.NextDouble(), old = rng.NextDouble();
+            if (first)
+            {
+                bool owed = false;
+                foreach (var e in ExchangeCatalog.All)
+                    owed |= e.Deal == DealKind.PairEffect && mods.DealsSince(e) == int.MaxValue && mods.Offerable(e);
+                if (owed || pair < Core.Tuning.ReshapeFx.PairAgain) { var p = Of(DealKind.PairEffect); if (p != null) return p; }
+            }
+            var was = only.Length > 1 && !oldShown ? only[1] : DealKind.None;
+            if (!first && was != DealKind.None && old < Core.Tuning.ReshapeFx.OldShare)
+            {
+                var o = Of(was);
+                if (o != null) { oldShown = true; return o; }
+            }
+            var own = Of(only[0]) ?? Of(DealKind.PairEffect);
+            if (own != null) return own;
+            if (was != DealKind.None && Of(was) is { } w) { oldShown = true; return w; }
+            var other = off == null ? DealKind.None : PickKind(mods, rng, off, new HashSet<DealKind>(), ExchangeKind.Boon, FormSlot.None, run01);
+            return other == DealKind.None ? null : Of(other);
         }
 
         static void Note(ExchangePair p, HashSet<DealKind> kinds, HashSet<string> families)
@@ -295,6 +353,7 @@ namespace Convergence.Exchange
         {
             float w = 1f;
             if (e.Kind != ExchangeKind.Boon) return w;
+            if (e.ReshapeOwn) w *= Core.Tuning.ReshapeFx.OwnWeight;
             if (mods.Connections(e) > 0) w *= Core.Tuning.Overhaul.ConnectWeight;
             var intent = mods.HeldIntent;
             if (intent != Intent.None && e.Intent == intent) w *= Core.Tuning.Overhaul.IntentWeight;
@@ -305,20 +364,27 @@ namespace Convergence.Exchange
         }
 
         /// <summary>One entry of a kind and weight, falling outward through the weights like Draw -
-        /// never of a family already on the deal, never on the other half's axis.</summary>
+        /// never of a family already on the deal, never on the other half's axis. With <paramref name="from"/> (a door's
+        /// draw) the weights from it up to <paramref name="weight"/> are one pool, and what was shown lately rarely comes back.</summary>
         static ExchangeEntry DrawKind(RunModifiers mods, ExchangeKind side, DealKind kind, int weight, HashSet<string> used,
                                       HashSet<string> families, System.Random rng, string avoidAxis, FormSlot socketSlot,
-                                      float depth01, School only = School.None)
+                                      float depth01, School only = School.None, int from = 0)
         {
             foreach (int w in Fallback(weight))
             {
                 var pool = mods.Offerable(side, kind, w, socketSlot, only);
+                if (from > 0 && w == weight)
+                    for (int lighter = from; lighter < weight; lighter++) pool.AddRange(mods.Offerable(side, kind, lighter, socketSlot, only));
                 pool.RemoveAll(e => used.Contains(e.Id) || (avoidAxis != null && e.Axis == avoidAxis)
                                     || (families != null && e.RoleFamily != null && families.Contains(e.RoleFamily)));
                 if (pool.Count == 0) continue;
                 float total = 0f;
                 var weights = new float[pool.Count];
-                for (int i = 0; i < pool.Count; i++) { weights[i] = EntryWeight(mods, pool[i], depth01); total += weights[i]; }
+                for (int i = 0; i < pool.Count; i++) {
+                    weights[i] = EntryWeight(mods, pool[i], depth01);
+                    if (from > 0 && mods.DealsSince(pool[i]) <= Core.Tuning.Doors.LatelyDeals) weights[i] *= Core.Tuning.Doors.LatelyShare;
+                    total += weights[i];
+                }
                 double roll = rng.NextDouble() * total;
                 var pick = pool[pool.Count - 1];
                 for (int i = 0; i < pool.Count; i++) { roll -= weights[i]; if (roll <= 0) { pick = pool[i]; break; } }

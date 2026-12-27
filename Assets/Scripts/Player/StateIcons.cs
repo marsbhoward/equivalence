@@ -14,6 +14,10 @@ namespace Convergence.Player
     /// RETROGRADE MOTION (the user's pick, group 3 - "clock over the head") is a third: a dial whose
     /// hand ticks BACKWARDS through the warning, quicker as the flip nears, red and still while
     /// the controls are inverted (Contrary's inversion shows it too).
+    ///
+    /// STAGGERED (2026-12-22): three gold stars circling the head for as long as the player is held by a deal's
+    /// burden or a throw (PlayerController.Staggered), in place of the icons. Nothing showed it before, and an empty
+    /// parry under Off Balance was reported as stuck input.
     /// </summary>
     [DefaultExecutionOrder(1000)]
     public class StateIcons : MonoBehaviour
@@ -30,7 +34,10 @@ namespace Convergence.Player
         static readonly Color32 RedEdge = C("#ff4a3a"), RedFill = C("#701010"), RedCrack = C("#ffe9e4");
         static readonly Color32 DropEdge = C("#56c6f2"), DropHi = C("#a8ecff");
         static readonly Color32 Dial = C("#a07ff2"), DialHand = C("#f6eeff"), DialRed = C("#ff4a3a"), DialRedHand = C("#ffe9e4");
+        static readonly Color32 Star = C("#ffd24a"), StarCore = C("#fff6d8"), StarBack = C("#b8862c");
         const int Icons = 3, CanvasW = IconW * Icons + Gap * (Icons - 1);
+        /// <summary>The head's top over the rig's root, a hat's brim included (world units).</summary>
+        const float HeadHeight = 0.64f;
         float _handAngle;
 
         public static StateIcons Attach(PlayerController player)
@@ -51,7 +58,8 @@ namespace Convergence.Player
             bool inverted = fx != null && fx.InputsInverted, coming = fx != null && fx.InversionComing;
             bool clock = inverted || coming;
             int count = (exposed ? 1 : 0) + (soaked ? 1 : 0) + (clock ? 1 : 0);
-            if (count == 0) { _sr.enabled = false; return; }
+            bool reeling = _player.Staggered;
+            if (count == 0 && !reeling) { _sr.enabled = false; return; }
 
             int w = CanvasW, h = IconH;
             if (_tex == null)
@@ -64,6 +72,7 @@ namespace Convergence.Player
                 _sr.sprite = Sprite.Create(_tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), Ppu, 0, SpriteMeshType.FullRect);
             }
             System.Array.Clear(_px, 0, _px.Length);
+            if (reeling) { Stars(); exposed = soaked = clock = false; }
             int x0 = (w - (count * IconW + (count - 1) * Gap)) / 2;
             if (exposed) { Shield(x0); x0 += IconW + Gap; }
             if (soaked) { Drop(x0); x0 += IconW + Gap; }
@@ -78,9 +87,24 @@ namespace Convergence.Player
 
             var rig = _player.Rig as MonoBehaviour;
             var top = rig != null ? PlayerController.HeadTop(rig) : (Vector2)_player.transform.position + Vector2.up;
+            // The eight-way figure is one picture with the blade in it, so its top can be a raised sword's: held to the head.
+            if (rig != null) top.y = Mathf.Min(top.y, rig.transform.position.y + HeadHeight);
             transform.position = new Vector3(Mathf.Round(top.x * Ppu) / Ppu, Mathf.Round((top.y + 0.12f) * Ppu) / Ppu, 0f);
             _sr.sortingOrder = ReleaseCanvas.UnderBody(_player.transform);
             _sr.enabled = true;
+        }
+
+        /// <summary>Three stars going round the head: whole in front, a dim point behind it.</summary>
+        void Stars()
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                float a = Time.time * 7f + i * Mathf.PI * 2f / 3f;
+                int x = CanvasW / 2 + Mathf.RoundToInt(Mathf.Cos(a) * 9f), y = 3 + Mathf.RoundToInt(Mathf.Sin(a) * 2f);
+                if (Mathf.Sin(a) > 0.35f) { Put(x, y, StarBack); continue; }
+                Put(x, y, StarCore);
+                Put(x - 1, y, Star); Put(x + 1, y, Star); Put(x, y - 1, Star); Put(x, y + 1, Star);
+            }
         }
 
         /// <summary>A heater shield, cracked down the middle - rows from the top.</summary>

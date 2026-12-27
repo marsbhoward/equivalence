@@ -32,6 +32,8 @@ namespace Convergence.Core
             public const float EarlyDamageFrom = 0.6f;
             /// <summary>A perfect release's damage.</summary>
             public const float PerfectMul = 1.3f;
+            /// <summary>The light a perfect release throws (HeavyChargeRing draws the rest of its verdict).</summary>
+            public const float PerfectFlashRadius = 1.1f, PerfectFlashSeconds = 0.18f;
             /// <summary>Both heavies of a combo released perfect: a white flash for now (the hook deals will hang
             /// utility on, COMBAT-DEPTH.md).</summary>
             public const float BothPerfectFlashRadius = 1.2f, BothPerfectFlashSeconds = 0.25f;
@@ -57,6 +59,22 @@ namespace Convergence.Core
             // ---- discs and the bow (phase 4, 2026-12-21; mine, priced like the greatsword's until the Assay) ----
             /// <summary>The disc's and the bow's heavies, in basics: the first of a combo and the second.</summary>
             public const float HeavyFirstDamage = 2.5f, HeavySecondDamage = 3.0f;
+            /// <summary>DISC MELEE against the sword's (the user, 2026-12-22): shorter (Disc.RangeMul), one body a swing (as
+            /// every basic and heavy is), and FASTER - its swing's interval against the greatsword's, in place of
+            /// Disc.MeleeIntervalMul (1.45, slower), which is still the old combat's and the arts'. The charge before it is
+            /// every class's, so at the base speed a heavy combo is ~12% more a second than the sword's.</summary>
+            public const float DiscMeleeIntervalMul = 0.8f;
+            /// <summary>THE SWORD HITS EVERYTHING ITS SWING CROSSES, lights and heavies (the user, 2026-12-22): a cut reaches
+            /// this far to each side of the facing - the front half and a little past it, as the drawn arcs do (measured; and
+            /// the swing's own step leaves a body beside the player a little behind it) - scaled by
+            /// swing width; a stab (Thrust, the Drive) its line ahead, each body past the first taking ChainFalloff
+            /// (0.78) of the one before.</summary>
+            public const float SweepHalfAngle = 110f;
+            /// <summary>A CUT'S BODIES, BY PLACE AND BY NUMBER (the user, 2026-12-22): the one aimed at takes it all; the
+            /// others a share falling evenly from all, dead ahead, to SweepEdgeShare at the edge - times SweepCrowdKeep
+            /// for each body struck before it, from the centre outward. Never under Attack.CleaveFalloffFloor. Five
+            /// bodies come to ~3.25 hits and ten to ~5, as the plain 0.78 a body did.</summary>
+            public const float SweepEdgeShare = 0.6f, SweepCrowdKeep = 0.85f;
             /// <summary>The disc heavy's small real step with the release (the melee pair, charged).</summary>
             public const float DiscHeavyStep = 0.30f;
             /// <summary>The bow's full draw: the window its draw is played over (the rig reaches full near
@@ -93,6 +111,19 @@ namespace Convergence.Core
             public const float EnderStep = 0.30f;
             /// <summary>Where in the (slowed) strike the blow lands, as a share of it.</summary>
             public const float EnderContactShare = 0.75f;
+            // THE PAUSE after the light combo's last hit (2026-12-22, measured off Hades II's staff, COMBAT-DEPTH.md
+            // "Reference"): the next light waits. A dash or the art button skips it, and so does a hold - a heavy
+            // straight after three lights is the same string, and its charge is a longer beat than this.
+            /// <summary>Seconds, at the base attack speed (attack speed shortens it): the greatsword's from the contact,
+            /// the discs' on top of their throw's own interval.</summary>
+            public const float EnderPause = 0.35f;
+            /// <summary>The last hit's damage, in basics - it buys back the time the pause costs: a string held to its
+            /// end does a little more a second than the even thirds did (greatsword +6-9%, discs level), one dropped
+            /// early does less.</summary>
+            public const float EnderDamage = 1.8f, DiscEnderDamage = 2.0f;
+            /// <summary>The discs' last throw leaves this much later (at the base speed): held at the top of its
+            /// wind-up (EnderGatherRate).</summary>
+            public const float DiscEnderGather = 0.20f;
             // The freeze is a finisher's (Tuning.Hitstop.FinisherSeconds), with no camera kick; the last frame holds
             // Tuning.Smear.HeldFinishSeconds.
 
@@ -116,6 +147,20 @@ namespace Convergence.Core
             public const float BowSpinGoTo = 0.62f;
             /// <summary>The light backflip's height, drawing only (Disengage's is 0.75).</summary>
             public const float BowFlipHop = 0.4f;
+
+            // ---- ECHO (PlayerController.Shadow): the called shadow's chain. Its blows are the player's own lights and
+            //      heavies, so a chain is worth its price: ~3.2 basics for 1 charge, 5.5 for 1.5, ~6.2 for 2 ----
+            /// <summary>Charge over Echo's price that buys the heavy combo, and the light combo with the heavy after it.</summary>
+            public const float ShadowHeavyOver = 0.5f, ShadowFullOver = 1f;
+            /// <summary>Where it steps out beside the player; how near its target it stands; how far it slides toward it a
+            /// beat, over how long; and how far off it looks for another once its target is dead.</summary>
+            public const float ShadowBeside = 0.9f, ShadowStandOff = 1.25f, ShadowStep = 2.2f, ShadowStepSeconds = 0.14f, ShadowReach = 5f;
+            /// <summary>The Drive's chamber held before the heavy combo's first blow.</summary>
+            public const float ShadowReady = 0.25f;
+            /// <summary>Its colour, multiplied over the rig as Shadow.Tint is, but lighter: this one is read, not glimpsed.
+            /// And the violet arc of each blow.</summary>
+            public static readonly UnityEngine.Color ShadowTint = new(0.80f, 0.66f, 1f, 0.92f);
+            public const float ShadowArc = 1.15f;
 
             // ---- enemies answer it: ARMOUR REGROWS (COMBAT-DEPTH.md; elites at the same pace, never a boss) ----
             /// <summary>Seconds without a blow before a lost bar starts coming back, and the seconds each takes. A

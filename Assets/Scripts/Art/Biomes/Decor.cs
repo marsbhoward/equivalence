@@ -203,7 +203,7 @@ namespace Convergence.Art.Biomes
                     if (!atColumn && Mathf.Abs(p.x) < mx && Mathf.Abs(p.y) < my) continue;   // the clear middle
                     if (avoid.HasValue && (p - avoid.Value).sqrMagnitude < 2.4f * 2.4f) continue;
                     if (circle.HasValue && (p - circle.Value).sqrMagnitude < Tuning.Decor.CircleClear * Tuning.Decor.CircleClear) continue;
-                    if (Mathf.Abs(p.x) < Tuning.Regions.PathWidth * 0.5f + 0.3f && p.y > Arena.NorthWallFoot - Tuning.Regions.PathLength - 0.4f) continue;   // the door's path
+                    if (Mathf.Abs(p.x) < Tuning.Regions.PathWidth * 0.5f + 0.3f + (Tuning.Doors.On ? Tuning.Doors.Apart : 0f) && p.y > Arena.NorthWallFoot - Tuning.Regions.PathLength - 0.4f) continue;   // the door's path
                     if (Physics2D.OverlapCircle(p, 0.28f) != null) continue;   // a column, a wall, the player
                     bool crowded = false;
                     foreach (var q in placed) { float g = Mathf.Max(r, q.r); if ((q.at - p).sqrMagnitude < g * g) { crowded = true; break; } }

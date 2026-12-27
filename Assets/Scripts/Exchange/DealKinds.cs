@@ -17,6 +17,8 @@ namespace Convergence.Exchange
         ArtRole, ArtCraft, Chain, Release, Guard, Concord, Humour, Vessel, Fortune, SetPiece,
         // costs
         Frailty, Toll, Rule, Host, Ground, Socket,
+        // what a Light or Heavy door gives a reshaped attack, and what a certain pair gives (EXCHANGE-DEPTH.md 16)
+        LightEffect, HeavyEffect, PairEffect,
     }
 
     /// <summary>The seven roles an art can play (WEAPON-ARTS.md: every class's rollable arts fill
@@ -133,10 +135,16 @@ namespace Convergence.Exchange
             DealKind.Humour, DealKind.Vessel, DealKind.Fortune,
         };
 
+        /// <summary>The kinds no door has a mark for: what the third choice of a door's offer is drawn from (EXCHANGE-DEPTH.md 15).</summary>
+        public static readonly DealKind[] NoDoor = { DealKind.Vessel, DealKind.Humour, DealKind.Fortune };
+
         public static readonly DealKind[] Costs =
         {
             DealKind.Frailty, DealKind.Toll, DealKind.Rule, DealKind.Host, DealKind.Ground, DealKind.Socket,
         };
+
+        /// <summary>An effect of a reshaped attack (ExchangeCatalog.Reshaped).</summary>
+        public static bool IsEffect(DealKind k) => k is DealKind.LightEffect or DealKind.HeavyEffect or DealKind.PairEffect;
 
         public static bool IsArt(DealKind k) => k == DealKind.ArtRole || k == DealKind.ArtCraft;
 
@@ -153,6 +161,9 @@ namespace Convergence.Exchange
             DealKind.ArtRole => "ART ROLE",
             DealKind.ArtCraft => "ART CRAFT",
             DealKind.SetPiece => "SET PIECE",
+            DealKind.LightEffect => "LIGHT",
+            DealKind.HeavyEffect => "HEAVY",
+            DealKind.PairEffect => "LIGHT + HEAVY",
             _ => k.ToString().ToUpperInvariant(),
         };
     }

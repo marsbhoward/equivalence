@@ -80,8 +80,9 @@ namespace Convergence.Audio
             => Play(sound, -1, at, gain, ambient);
 
         /// <summary>A CHOSEN variant (<paramref name="variant"/> 0 up; -1 picks at random) - the
-        /// Wreathe's note for a slice is that slice's, every time.</summary>
-        public static void Play(Sound sound, int variant, Vector2? at = null, float gain = 1f, bool ambient = false)
+        /// Wreathe's note for a slice is that slice's, every time. <paramref name="note"/> multiplies the pitch (Cadence's
+        /// beats climb a scale).</summary>
+        public static void Play(Sound sound, int variant, Vector2? at = null, float gain = 1f, bool ambient = false, float note = 1f)
         {
             var host = AudioHost.Get();
             if (host == null) return;
@@ -108,7 +109,7 @@ namespace Convergence.Audio
                     if (past > 0f) gain *= Mathf.Max(Tuning.Audio.FalloffFloor, 1f - past / Tuning.Audio.FalloffOver);
                 }
             }
-            float pitch = 1f + ((float)_pick.NextDouble() * 2f - 1f) * Tuning.Audio.PitchJitter(sound);
+            float pitch = note * (1f + ((float)_pick.NextDouble() * 2f - 1f) * Tuning.Audio.PitchJitter(sound));
             host.Voice(clip, Tuning.Audio.Loudness(sound) * gain * (ambient ? Volume.Ambience : Volume.Effects), pitch, pan);
         }
 

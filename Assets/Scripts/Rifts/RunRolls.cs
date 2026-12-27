@@ -36,6 +36,9 @@ namespace Convergence.Rifts
             MetalRift = 6,
             /// <summary>Alchemy's synthesis offers (index = the offer on the floor).</summary>
             Synthesis = 7,
+            /// <summary>The two doors (index 0 the pair, 1 and 7 the room behind a Rift door, 2-5 what a reward holds, 6 when a
+            /// Rift door is due).</summary>
+            Doors = 8,
         }
 
         /// <summary>A well-mixed seed for one roll (SplitMix-style), so neighbouring floors and

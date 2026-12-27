@@ -1,8 +1,11 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using Convergence.Combat;
 using Convergence.Core;
+using Convergence.Hazards;
 using D = Convergence.Core.Tuning.CombatDepth;
+using R = Convergence.Core.Tuning.Reshape;
 
 namespace Convergence.Player
 {
@@ -74,12 +77,12 @@ namespace Convergence.Player
         /// The next weapon art is loaded - what the enemies, the glint, the aim and the wheel read. The chain's
         /// <see cref="FinisherNext"/> with the prototype off; the meter holding the art's price with it on.
         /// </summary>
-        public bool ArtBanked => DepthActive ? _depthArtPending || ArtMeter >= NextArtCost - 0.001f : FinisherNext;
+        public bool ArtBanked => DepthActive ? _depthArtPending || _encore || ArtMeter >= NextArtCost - 0.001f : FinisherNext;
 
         /// <summary>0..1 through the heavy's charge, and whether it is in the perfect window - the ring reads them.</summary>
-        public float HeavyCharge01 => _charging ? Mathf.Clamp01((Time.time - _chargeAt) / D.ChargeSeconds) : 0f;
-        public bool HeavyInWindow => _charging && Time.time - _chargeAt >= D.ChargeSeconds
-                                     && Time.time - _chargeAt <= D.ChargeSeconds + D.PerfectWindow;
+        public float HeavyCharge01 => _charging ? Mathf.Clamp01((Time.time - _chargeAt) / HeavyOpen) : 0f;
+        public bool HeavyInWindow => _charging && Time.time - _chargeAt >= HeavyOpen
+                                     && Time.time - _chargeAt <= HeavyOpen + D.PerfectWindow;
         public bool HeavyCharging => _charging;
         public float HeavyChargeElapsed => _charging ? Time.time - _chargeAt : 0f;
 
@@ -105,6 +108,8 @@ namespace Convergence.Player
         float _lightValueLanded;
         // The heavy resolving now: its hits flinch and fill the meter as a heavy's.
         bool _heavyResolving;
+        // A charge was dropped with the button still down: it starts again when it can.
+        bool _recharge;
         // The last heavy released perfect - both of a combo perfect is the hook for deals (later).
         bool _lastHeavyPerfect;
 
@@ -127,6 +132,10 @@ namespace Convergence.Player
         AttackStep DepthLight(Moveset ms)
         {
             if (Weapon == Art.Gear.WeaponClass.Bow) return ComboIndex % 3 == 1 ? BowMiddle : BowShot;
+            if (NeedleOn) return NeedleStep(ComboIndex % 3);
+            if (StrokeOn) return StrokeStep;
+            if (TurnsLights) return TurnStep(ComboIndex % 3);
+            if (DancerOn) return DanceStep(ComboIndex % 3);
             var basics = ms.Basics;
             int i = ComboIndex % 3 == 1 ? 1 : 0;
             return basics[Mathf.Min(i, basics.Length - 1)];
@@ -139,6 +148,18 @@ namespace Convergence.Player
         {
             _lightBuffer -= Time.deltaTime;
             _artBuffer -= Time.deltaTime;
+            _enderPause -= Time.deltaTime;
+            _enderOut -= Time.deltaTime;
+            TickCadence();
+            TickDance();
+            TickReshapeFx();
+            if (NeedleOn && _needleReach == null) _needleReach = NeedleReach.Attach(this);
+            if (_swordOut) { TickSwordOut(attackTapped, attackHeld, artTapped); return; }   // Thrown Blade: the hand is empty
+            if (_whirling) { TickWhirl(attackHeld); return; }
+            if (Reshaped || DiscShaped || BowShaped) ReshapeGround.For(this);
+            TickBowShapes(attackTapped);
+            if (TickDiscShapes(attackTapped, attackHeld, artTapped)) return;
+            if (TickLeapFree(attackTapped)) return;
 
             // ---- the art button ----
             if (_artHolding)
@@ -178,8 +199,19 @@ namespace Convergence.Player
                 return;
             }
 
+            if (StartLeadIn(attackHeld)) return;   // the heavy a landed combo is owed
+
             // ---- the attack button: a tap or a hold ----
-            if (attackTapped) { _pressAt = Time.time; _pressLive = true; }
+            if (attackTapped) { _pressAt = Time.time; _pressLive = true; _recharge = false; }
+            // A charge a parry, a dash or a stagger dropped, the button never let go: it starts over once that is done.
+            // Without this the hold did nothing until it was pressed again.
+            if (!attackHeld) _recharge = false;
+            else if (_recharge && _cooldown <= 0f && _parryWindowRemaining <= 0f && !AttackLocked && !Dashing)
+            {
+                _recharge = false;
+                BeginCharge();
+                return;
+            }
             if (_pressLive)
             {
                 if (!attackHeld)
@@ -188,7 +220,7 @@ namespace Convergence.Player
                     _pressLive = false;
                     _lightBuffer = TapBufferSeconds;
                 }
-                else if (Time.time - _pressAt >= D.HoldToHeavy && _cooldown <= 0f)
+                else if ((CadenceLinked || Time.time - _pressAt >= D.HoldToHeavy) && _cooldown <= 0f)
                 {
                     // Held: a heavy - charging from here. Still held as the gate opens, it starts then.
                     _pressLive = false;
@@ -196,9 +228,19 @@ namespace Convergence.Player
                     return;
                 }
             }
-            if (_lightBuffer > 0f && _cooldown <= 0f)
+            // A tap made once a combo's last hit is out is KEPT until the pause ends (the user, 2026-12-22): one tap in
+            // rhythm starts the next string. Under a press not yet decided it waits - a hold takes its place.
+            if (_lightBuffer > 0f && _enderOut <= 0f && _enderPause > 0f)
+            {
+                _lightBuffer = _enderPause + TapBufferSeconds;
+                _lightKept = true;
+            }
+            if (_lightBuffer <= 0f) _lightKept = false;
+            if (_lightBuffer > 0f && _cooldown <= 0f && _enderPause <= 0f && !(_lightKept && _pressLive))
             {
                 _lightBuffer = 0f;
+                _lightKept = false;
+                if (DiscsBusy || BowEmpty) return;   // no disc in the hand to throw (Catch, Toss Up), no arrow left (Counted Arrows)
                 FireSwing();
             }
         }
@@ -207,10 +249,20 @@ namespace Convergence.Player
         void FireDepthArt()
         {
             float cost = NextArtCost;
-            if (ArtMeter < cost - 0.001f) return;
-            float over = Mathf.Max(0f, ArtMeter - cost);
-            _artOverMul = 1f + over * D.OverchargeDamagePerCharge;
-            ArtMeter = 0f;
+            // Encore: free, at its plain strength, and the meter stays for the next one.
+            bool free = _encore;
+            if (!free && ArtMeter < cost - 0.001f) return;
+            _encore = false;
+            _leadDue = 0f;
+            EndCadence();
+            DiscsToHand();   // an art wants both discs
+            float over = free ? 0f : Mathf.Max(0f, ArtMeter - cost);
+            // Echo's overcharge buys the shadow a bigger chain (PlayerController.Shadow), not a harder one.
+            _echoOver = over;
+            _artOverMul = ActiveMoveset != null && ActiveMoveset.Id == ShadowSignatureId
+                ? 1f : 1f + over * D.OverchargeDamagePerCharge;
+            if (!free) ArtMeter = 0f;
+            _enderPause = 0f;
             _depthArtPending = true;
             FireSwing();
         }
@@ -218,9 +270,14 @@ namespace Convergence.Player
         /// <summary>The swing about to start is a light (DoAttack): which hit of its combo it is, and its share.</summary>
         void DepthLightStarted(AttackStep step)
         {
+            EndCadence();
+            LightBegun();
+            if (StrokeOn) ComboIndex = 2;   // the one stroke is the whole combo: weighed as its last hit, worth all its charge
             _lightHit = ComboIndex % 3;
+            if (StrokeOn) { _lightValueLanded = 0f; _lightShare = StrokeFill; StrokeBegun(); return; }
             if (_lightHit == 0) _lightValueLanded = 0f;
             _lightShare = LightShare(step);
+            BowLightBegun();
         }
 
         /// <summary>
@@ -247,6 +304,12 @@ namespace Convergence.Player
         {
             if (isFinisher) return;
             if (_enderResolving) Combat.Hitstop.TriggerLightEnder();   // the last hit's freeze, on what it hit
+            if (_heavyResolving) { PerfectHeavyLanded(); OpenCuts(); }
+            if (!_heavyResolving && !_whirlTurn) LightLanded();
+            if (TurnsLights && !_heavyResolving && !_whirlTurn && Fx("rs_swept_round")) StartCoroutine(SweepRound());
+            if (TurnsLights && !_heavyResolving && !_whirlTurn && _enderResolving && NoRestNow) _enderPause = 0f;
+            if (TurnsLights && !_heavyResolving && !_whirlTurn) return;   // Whirl: fed by each body (TurnFed)
+            if (_whirlTurn) { OpenCuts(); return; }   // it spends the meter: it never fills it
             Feed(_heavyResolving, _lightShare);
         }
 
@@ -260,6 +323,7 @@ namespace Convergence.Player
         {
             if (!DepthActive) return;
             Feed(heavy, share);
+            if (heavy) PerfectHeavyLanded();
             if (heavy && target != null && !target.IsDead)
                 target.GetComponent<Enemies.EnemyController>()?.Flinch(Tuning.Finisher.FlinchSeconds, false);
         }
@@ -282,20 +346,38 @@ namespace Convergence.Player
         void BeginCharge()
         {
             TurnToAssist();
+            _enderPause = 0f;
+            _lightBuffer = 0f;   // a tap kept through the pause: the heavy instead
+            _lightKept = false;
+            _quickCharge = _autoHeavy;
+            if (!_autoHeavy && WhirlRolls)
+            {
+                _heavyRing ??= HeavyChargeRing.Attach(this);
+                _comboTimer = ComboResetSeconds * Mods.ComboTimeMul;
+                BeginWhirl();
+                return;
+            }
+            _fullRun = RunsHeavies && Time.time - _tipAt <= Tuning.ReshapeFx.TipSeconds && Fx("rs_set_and_run");
             _charging = true;
-            _chargeAt = Time.time;
+            _chargeAt = Time.time - ReadyThrow();
             _spinHeld = false;
             // The second heavy: the second of a combo, or the heavy straight after a light combo (the user's
             // strings) - on the greatsword the spin crash. The mix's bonus waits on the heavy landing.
             bool afterCombo = ComboIndex > 0 && ComboIndex % 3 == 0;
             _chargeSecond = _heavyIndex == 1 || afterCombo;
-            _chargeSpin = _chargeSecond && Weapon == Art.Gear.WeaponClass.Greatsword;
+            _chargeSpin = _chargeSecond && Weapon == Art.Gear.WeaponClass.Greatsword && !CadenceLinked && !ThrowsHeavies && !RunsHeavies && !LeapsHeavies;
             _heavyMix = afterCombo;
             _comboTimer = ComboResetSeconds * Mods.ComboTimeMul;
             _heavyRing ??= HeavyChargeRing.Attach(this);
 
             // The discs come home for the melee heavy (COMBAT-DEPTH.md: holding heavy recalls the discs in flight).
-            if (Weapon == Art.Gear.WeaponClass.Disc) ThrownDisc.RecallFor(gameObject);
+            if (Weapon == Art.Gear.WeaponClass.Disc)
+            {
+                ThrownDisc.RecallFor(gameObject);
+                CallLodged();
+                if (StepOn && _stepDisc != null) _stepDisc.Recall();   // In Step: held again, the one hanging comes home for the next
+                if (SawOn && !OneHanded) { _charging = false; BeginSaw(); return; }
+            }
 
             var rig = Rig;
             if (rig == null) return;
@@ -303,6 +385,7 @@ namespace Convergence.Player
             rig.SetSwingHop(0f);
             if (Weapon == Art.Gear.WeaponClass.Disc)
             {
+                if (GrindOn && _grind == null || StepOn) { rig.HoldSwingStart(AttackMotion.Throw, false, D.MaxHoldSeconds + 1f); return; }
                 // The melee pair's own swing, held at its wind-up through the charge.
                 var b = DiscHeavyBasic(_chargeSecond);
                 rig.HoldSwingStart(b.Motion, b.AltVariant, D.MaxHoldSeconds + 1f);
@@ -316,12 +399,15 @@ namespace Convergence.Player
                 rig.HoldDrawn(D.MaxHoldSeconds + 1f);
                 return;
             }
-            if (_chargeSpin)
+            if (CadenceLinked) rig.HoldSwingStart(CadenceStep(CadenceBeat).Motion, false, D.MaxHoldSeconds + 1f);
+            else if (ThrowsHeavies) rig.HoldSwingStart(AttackMotion.Cast, false, D.MaxHoldSeconds + 1f);
+            else if (LeapsHeavies) rig.HoldSwingStart(AttackMotion.HeavyUpheave, false, D.MaxHoldSeconds + 1f);
+            else if (_chargeSpin)
             {
                 // The two-sided wind-up: out of a backhand ending the blade drops behind first.
                 bool back = _lastSwingMotion.HasValue
                             && Art.Gear.PrimitiveCharacterRig.EndsBackhand(_lastSwingMotion.Value, _lastSwingAlt);
-                rig.PlayAttack(back ? AttackMotion.HeavySpinRiseBack : AttackMotion.HeavySpinRise, D.SpinSwing, false);
+                rig.PlayAttack(back ? AttackMotion.HeavySpinRiseBack : AttackMotion.HeavySpinRise, D.SpinSwing * ChargePace, false);
                 StepAlong(D.SpinStep);
             }
             else rig.HoldSwingStart(AttackMotion.HeavyDrive, false, D.MaxHoldSeconds + 1f);
@@ -339,22 +425,43 @@ namespace Convergence.Player
         void TickCharge(bool held)
         {
             float t = Time.time - _chargeAt;
-            ChargeProgress01 = Mathf.Clamp01(t / D.ChargeSeconds);
+            ChargeProgress01 = Mathf.Clamp01(t / HeavyOpen);
+            if (TickAutoHeavy(t, held)) return;
+            if (CadenceLinked)
+            {
+                // A tap is a light: the chain let go, nothing owed. Held past the window, the beat is lost there and then.
+                if (!held && t < D.HoldToHeavy)
+                {
+                    EndCadence();
+                    CancelHeavyCharge();
+                    _recharge = false;
+                    _lightBuffer = TapBufferSeconds;
+                    return;
+                }
+                if (held && t > HeavyOpen + D.PerfectWindow) { ReleaseHeavy(t); return; }
+            }
             // The spin has carried the blade overhead: hold the crash's first frame until the release.
-            if (_chargeSpin && !_spinHeld && t >= D.SpinSeconds)
+            if (_chargeSpin && !_spinHeld && t >= D.SpinSeconds * ChargePace)
             {
                 _spinHeld = true;
                 Rig?.HoldSwingStart(AttackMotion.HeavyCrash, false, D.MaxHoldSeconds + 1f);
             }
+            if (WhirlReady && held && t > HeavyOpen + D.PerfectWindow) { BeginWhirl(); return; }   // held on: the whirl
             // The facing follows the target or the aim while it charges, as it does between swings.
             if (!held || t >= D.MaxHoldSeconds) ReleaseHeavy(t);
         }
 
         /// <summary>Something else took the body (the defensive ability, a stun): the charge is dropped.</summary>
-        public void CancelHeavyCharge()
+        public void CancelHeavyCharge(bool guard = false)
         {
+            EndCadence();
+            _leadDue = 0f;
+            _autoHeavy = false;
+            if (!guard) EndSaw();   // the discs grind on through a dash
+            if (!guard || !Fx("rs_free_wheel")) EndWhirl();   // Free Wheel: the dash or guard spins on
             if (!_charging) return;
             _charging = false;
+            _recharge = true;   // the button still down starts it again (UpdateDepth)
             ChargeProgress01 = 0f;
             _heavyMix = false;
             if (Weapon == Art.Gear.WeaponClass.Bow)
@@ -369,21 +476,24 @@ namespace Convergence.Player
         {
             _charging = false;
             ChargeProgress01 = 0f;
-            bool perfect = t >= D.ChargeSeconds && t <= D.ChargeSeconds + D.PerfectWindow;
-            float power = t >= D.ChargeSeconds ? 1f : Mathf.Lerp(D.EarlyDamageFrom, 1f, t / D.ChargeSeconds);
-            float mul = power * (perfect ? D.PerfectMul : 1f);
-            if (perfect)
-            {
-                Convergence.Audio.Sfx.Play(Convergence.Audio.Sound.Perfect, transform.position, 0.7f);
-                // Both heavies of a combo perfect: the hook deals will hang utility on (COMBAT-DEPTH.md).
-                if (_chargeSecond && _lastHeavyPerfect) Convergence.Art.Lighting.Glow.Flash(transform.position, D.BothPerfectFlashRadius, Color.white, D.BothPerfectFlashSeconds);
-            }
+            float open = HeavyOpen;
+            JudgeHeavy(t, out bool perfect);   // the verdict: its sound, and what the ring shows
+            int beat = CadenceLinked ? CadenceBeat : 0;
+            float power = t >= open ? 1f : Mathf.Lerp(D.EarlyDamageFrom, 1f, t / open);
+            float mul = power * (perfect ? D.PerfectMul : 1f) * (CadenceOn ? CadenceShare(beat) : 1f);
+            // Both heavies of a combo perfect: the hook deals will hang utility on (COMBAT-DEPTH.md).
+            if (perfect && _chargeSecond && _lastHeavyPerfect && !CadenceOn) Convergence.Art.Lighting.Glow.Flash(transform.position, D.BothPerfectFlashRadius, Color.white, D.BothPerfectFlashSeconds);
             _lastHeavyPerfect = perfect;
 
-            if (Weapon == Art.Gear.WeaponClass.Bow) { LooseHeavyArrow(mul); return; }
+            if (Weapon == Art.Gear.WeaponClass.Bow) { if (ShapeDraw(t, ref mul)) LooseHeavyArrow(mul); return; }
+            if (GrindOn && _grind == null) { ReleaseGrind(t, mul, perfect); return; }
+            if (StepOn) { ReleaseStep(t, mul, perfect); return; }
+            if (ThrowsHeavies) { ReleaseThrow(t, mul, perfect); return; }
+            if (RunsHeavies) { ReleaseCharge(t, mul, perfect); return; }
+            if (LeapsHeavies) { ReleaseLeap(LeapFarAt(t) + (perfect ? R.LeapPerfect : 0f), mul); return; }
 
             bool disc = Weapon == Art.Gear.WeaponClass.Disc;
-            var step = disc ? DiscHeavyStep(_chargeSecond) : _chargeSpin ? CrashStep : DriveStep;
+            var step = disc ? DiscHeavyStep(_chargeSecond) : beat > 0 ? CadenceStep(beat) : _chargeSpin ? CrashStep : DriveStep;
             bool alt = disc && step.AltVariant;
             _depthHeavyWindow = true;   // a disc's melee cadence, not its throw's (IntervalFor)
             float window = IntervalFor(step);
@@ -399,12 +509,14 @@ namespace Convergence.Player
             _lastSwingMotion = step.Motion;
             _lastSwingAlt = alt;
             SmearSwing(window, false);
-            StepAlong(disc ? D.DiscHeavyStep : _chargeSpin ? D.CrashStep : D.DriveStep);
+            if (!(perfect && CadenceOn && WalkTheBeat(Rig != null ? Rig.StrikeDrawnSeconds(step.Motion, window) : 0f)))
+                StepAlong(disc ? D.DiscHeavyStep : _chargeSpin ? D.CrashStep : D.DriveStep);
 
             _heavyIndex = _chargeSecond ? 0 : 1;
             ComboIndex = 0;   // a heavy closes the light combo; the next tap starts one
             _comboTimer = ComboResetSeconds * Mods.ComboTimeMul;
             _swingWhiffed = Effects != null && !Effects.OnSwing(false);
+            if (CadenceOn) CadenceReleased(perfect, Rig != null ? Rig.StrikeDrawnSeconds(step.Motion, window) : 0f);
             StartCoroutine(HeavyStrike(step, window, mul, Facing));
         }
 
@@ -473,8 +585,13 @@ namespace Convergence.Player
         ThrownDisc LightDiscThrow(bool half)
         {
             float k = half ? 0.5f : 1f;
-            var d = BasicDiscThrow(k);
-            if (d != null && DepthActive) { d.DepthFeed = 1; d.DepthShare = _lightShare * k; }
+            var d = BasicDiscThrow(k * (DiscEnderNow ? D.DiscEnderDamage : 1f) * DiscLightWorth());
+            if (d != null && DepthActive)
+            {
+                d.DepthFeed = 1; d.DepthShare = _lightShare * k;
+                (_thrown ??= new List<ThrownDisc>()).Add(d);
+                ShapeDisc(d);
+            }
             return d;
         }
 
@@ -485,7 +602,17 @@ namespace Convergence.Player
         int _discEnderSerial, _discEnderFroze;
 
         /// <summary>The throw being dispatched is the prototype's third light, thrown with discs.</summary>
-        bool DiscEnderNow => DepthActive && _lightHit == 2 && Weapon == Art.Gear.WeaponClass.Disc && !FinisherNext;
+        bool DiscEnderNow => DepthActive && _lightHit == 2 && Weapon == Art.Gear.WeaponClass.Disc && !FinisherNext
+                             && !DiscLightShaped && !OneHanded;
+
+        /// <summary>The discs' last light is under way: the gate holds for <paramref name="late"/> more (the throw held at
+        /// the top), and the next light for the pause after that. <paramref name="release"/>: until the discs leave.</summary>
+        void PauseAfterDiscEnder(float late, float release)
+        {
+            _cooldown += late;
+            _enderOut = release;
+            _enderPause = _cooldown + D.EnderPause * AttackPace;
+        }
 
         /// <summary>Both discs leave together, the main hand's first (the hands empty in that order).</summary>
         void ReleaseDiscPair()
@@ -513,9 +640,81 @@ namespace Convergence.Player
             if (wait > 0f) yield return new WaitForSeconds(wait);
             if (Health == null || Health.IsDead) yield break;
             _arcFacing = facing;
+            if (step == CadenceStep(R.CadenceBeats - 1)) CadenceFinale(facing);
             _heavyResolving = true;
             try { ResolveArc(step, false, advanceCombo: false, damageScale: mul); }
             finally { _heavyResolving = false; _arcFacing = null; }
+        }
+
+        // ---- the sword's lights and heavies hit everything they cross (the user, 2026-12-22); discs and bows one body ----
+
+        /// <summary>A greatsword's light or heavy (or the called shadow's), which goes on through every body it meets,
+        /// each one losing the step's ChainFalloff.</summary>
+        bool SwordCleaves(AttackStep step, bool isFinisher)
+            => DepthActive && Weapon == Art.Gear.WeaponClass.Greatsword
+               && (_shadowStriking || !isFinisher && !_echoing)
+               && !step.AreaOfEffect && !step.PullsIn && !step.ReverseCones;
+
+        /// <summary>A stab crosses only the line ahead of it; every other sword motion is a cut that sweeps the front.</summary>
+        static bool Stabs(AttackMotion m) => m is AttackMotion.Thrust or AttackMotion.HeavyDrive or AttackMotion.UndertowThrust or AttackMotion.HeavyThrust;
+
+        [System.NonSerialized] List<(Health hp, float dist, float hazardMul)> _sides;
+
+        /// <summary>How far to each side of the facing a cut reaches now, degrees.</summary>
+        float SweepHalf => Mathf.Clamp(D.SweepHalfAngle * Mods.StrikeWidthMul, 20f, 180f);
+
+        /// <summary>
+        /// What a body in a cut takes of its damage: the one aimed at all of it; any other by WHERE it stands (all of it
+        /// dead ahead, D.SweepEdgeShare at the sweep's edge) and by how many were struck before it (D.SweepCrowdKeep
+        /// each). Cleave eases both losses.
+        /// </summary>
+        float SweepShare(Vector2 to, int nth)
+        {
+            if (nth <= 0) return 1f;
+            float off = Mathf.Clamp01(Vector2.Angle(ArcFacing, to) / SweepHalf);
+            float share = CleaveFalloff(Mathf.Lerp(1f, D.SweepEdgeShare, off)) * Mathf.Pow(CleaveFalloff(D.SweepCrowdKeep), nth);
+            return Mathf.Max(MinChainFraction, share);
+        }
+
+        /// <summary>
+        /// Adds the rest of a cut's sweep to what GatherTargets found straight ahead: every body in reach within
+        /// SweepHalf of the facing. The nearest one ahead stays first (the body aimed at takes the whole hit); the
+        /// others go from the centre of the swing outward.
+        /// </summary>
+        void GatherSweep(float range)
+        {
+            _sides ??= new List<(Health hp, float dist, float hazardMul)>();
+            _sides.Clear();
+            var origin = ArcOrigin;
+            var facing = ArcFacing;
+            float half = SweepHalf;
+            int count = Physics2D.OverlapCircle(origin, range, _overlapAll, _hitBuffer);
+            for (int i = 0; i < count; i++)
+            {
+                var col = _hitBuffer[i];
+                if (col == null || col.gameObject == gameObject) continue;
+                var hp = col.GetComponent<Health>();
+                if (hp == null || hp.IsDead) continue;
+                var to = (Vector2)col.transform.position - origin;
+                if (Vector2.Angle(facing, to) > half) continue;
+                bool known = false;
+                foreach (var o in _ordered) known |= o.hp == hp;
+                foreach (var o in _sides) known |= o.hp == hp;
+                if (known) continue;
+                var sight = HazardQuery.Query(origin, col.transform.position, gameObject, col.gameObject);
+                if (sight == SightResult.Blocked) continue;
+                _sides.Add((hp, to.magnitude, HazardDamageMul(sight)));
+            }
+            // The nearest straight ahead is the one aimed at; with nobody ahead, the one nearest the centre is.
+            for (int i = _ordered.Count - 1; i >= 1; i--) { _sides.Add(_ordered[i]); _ordered.RemoveAt(i); }
+            _sides.Sort((a, b) =>
+            {
+                float x = Vector2.Angle(facing, (Vector2)a.hp.transform.position - origin);
+                float y = Vector2.Angle(facing, (Vector2)b.hp.transform.position - origin);
+                return Mathf.Abs(x - y) > 0.5f ? x.CompareTo(y) : a.dist.CompareTo(b.dist);
+            });
+            _ordered.AddRange(_sides);
+            _sides.Clear();
         }
 
         /// <summary>The small real step a heavy takes (the user: "a bit", never dash-like) - kept to the floor.</summary>
@@ -654,6 +853,14 @@ namespace Convergence.Player
 
         // ---- the light combo's last hit (Tuning.CombatDepth.Ender*; the user's picks off mocks ender1 + ender2) ----
 
+        /// <summary>Counts down to the next LIGHT after a combo's last hit (Tuning.CombatDepth.EnderPause), beside the
+        /// ordinary gate: the art button and a heavy ask only the gate, a dash clears it.</summary>
+        [System.NonSerialized] float _enderPause;
+        /// <summary>Counts down to that last hit going out: a tap from then on is kept (_lightKept).</summary>
+        [System.NonSerialized] float _enderOut;
+        /// <summary>The buffered light is a tap kept through that pause.</summary>
+        [System.NonSerialized] bool _lightKept;
+
         int _enderSerial;
         bool _enderPending, _enderResolving;
 
@@ -666,26 +873,30 @@ namespace Convergence.Player
         void StartEnder(AttackStep step, float basicWindow, bool alt)
         {
             float window = basicWindow * D.EnderSwingMul;
+            if (StrokeOn) alt = false;
             float cock = Rig != null ? Rig.StrikeStartSeconds(step.Motion, window) : 0f;
             float strike = Rig != null ? Rig.StrikeDrawnSeconds(step.Motion, window) : 0f;
             float slow = (strike - cock) / D.EnderStrikeRate;
-            float cutAt = cock + D.EnderGather;
+            float gather = StrokeOn ? (StraightNow ? 0.02f : R.StrokeGather * AttackPace) : D.EnderGather;
+            float cutAt = cock + gather;
             float contact = cutAt + D.EnderContactShare * slow;
 
             _visual?.PlayAttack(step.Motion, window);
             Rig?.SetSwingHop(step.HopHeight);
             Rig?.PlayAttack(step.Motion, window, alt);
-            Rig?.WeighSwing(D.EnderGather, D.EnderGatherRate, D.EnderStrikeRate, Tuning.Smear.HeldFinishSeconds);
+            Rig?.WeighSwing(gather, D.EnderGatherRate, D.EnderStrikeRate, Tuning.Smear.HeldFinishSeconds);
             // The smear over the whole drawn swing (its strike stretched, the gather), its arc from the cut.
-            float drawn = AttackMotions.SwingSeconds(window) + (slow - (strike - cock)) + D.EnderGather;
+            float drawn = AttackMotions.SwingSeconds(window) + (slow - (strike - cock)) + gather;
             Combat.SwingSmear.Play(Rig, transform, drawn, false, Igniting, cutAfter: cutAt);
             Echoes?.Trail(step.Motion, window, alt);
 
             // Committed until the blow lands (no walking or turning; a dash abandons it - CancelEnder). After the
-            // contact the follow-through is the player's: the gate opens with the hit, so the next press (once the
-            // freeze ends) or a dash cuts it short.
+            // contact the follow-through is the player's: the gate opens with the hit, so the art button, a heavy or a
+            // dash (once the freeze ends) cuts it short. The next LIGHT waits the pause out.
             _lockTimer = contact;
             _cooldown = contact;
+            _enderOut = contact;
+            _enderPause = contact + (StrokeOn ? R.StrokePause : D.EnderPause) * AttackPace;   // then a breath before the next string
             _lockFreesAfterStrike = false;
             _settleIsFree = false;
             StartCoroutine(EnderStrike(step, cutAt, contact, ++_enderSerial));
@@ -710,13 +921,19 @@ namespace Convergence.Player
 
             _arcFacing = facing;
             _enderResolving = true;
-            try { ResolveArc(step, false, advanceCombo: false); }
+            try { ResolveArc(step, false, advanceCombo: false, damageScale: D.EnderDamage); }
             finally { _enderResolving = false; _arcFacing = null; }
+            if (StrokeOn && Fx("rs_long_wave")) StartCoroutine(SendWave(facing));
+            if (TurnsLights && Fx("rs_loose_edge")) StartCoroutine(ThrowEdge());
         }
 
         /// <summary>A dash before the last hit lands abandons it: the swing goes unstruck and the feet are free.</summary>
         void CancelEnder()
         {
+            _guardedAt = Time.time;
+            Guarded();
+            if (_enderPause > 0f) { _lightBuffer = 0f; _lightKept = false; }   // the dash instead of a tap it kept
+            _enderPause = 0f;   // a dash skips the pause too
             if (!_enderPending) return;
             _enderPending = false;
             _enderSerial++;

@@ -279,6 +279,9 @@ namespace Convergence.Exchange
             if (art == null || art.SignatureOnly) return false;
             if (e.RoleGate != ArtRole.None && (ArtRoles.Of(art) & e.RoleGate) == 0) return false;
             if (e.WeightGate != null && (art.Finisher == null || art.Finisher.Weight != e.WeightGate.Value)) return false;
+            // Combat Depth shows and charges the audit's weights, the effects still fire by today's: an art the two disagree on takes
+            // no weight form, or the card would name the wrong one.
+            if (e.WeightGate != null && Tuning.CombatDepth.On && Player.PlayerController.DepthWeight(art) != art.Finisher.Weight) return false;
             if (e.ArtFits != null && !e.ArtFits(art.Id)) return false;
             return true;
         }
@@ -664,8 +667,20 @@ namespace Convergence.Exchange
             if (e.Kind == ExchangeKind.Cost && (e.Blocks & HeldNeeds) != 0) return false;
             if (e.Kind == ExchangeKind.Boon && (e.Needs & HeldBlocks) != 0) return false;
             if (DevExcluded != null && DevExcluded.Contains(e.Id)) return false;
+            if (e.ReshapeGate != null && !(Tuning.Doors.On && e.ReshapeGate())) return false;
+            if (Tuning.Doors.On && (Tuning.Doors.Left.Contains(e.Id) || !Fed(e))) return false;
             return !Useless(e);
         }
+
+        /// <summary>With the doors on: a payoff or a growth of a status is shown only to a character that puts it on, by its element or by
+        /// a source held (Swell on a fire blade did nothing, and an offer is only three).</summary>
+        bool Fed(ExchangeEntry e)
+            => e.Kind != ExchangeKind.Boon || e.Part is not (StatusPart.Payoff or StatusPart.Growth) || SourcesHeld(e.School) > 0
+               || e.School == Element switch
+               {
+                   ElementType.Fire => School.Choler, ElementType.Water => School.Phlegm,
+                   ElementType.Earth => School.Melancholy, ElementType.Air => School.Sanguine, _ => School.None,
+               };
 
         /// <summary>
         /// How many held boons this entry CONNECTS to - the deal card's "FEEDS" hint and the draw's

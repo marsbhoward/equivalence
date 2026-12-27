@@ -76,7 +76,7 @@ namespace Convergence.Core
         /// floor at <paramref name="pos"/>, passed by coming near (the labyrinth's, in its maze).</param>
         public static FloorDoor Spawn(Vector2 pos, Transform player, Transform parent,
                                       ElementType element, System.Action onPassed, bool shut = false,
-                                      bool inWall = false)
+                                      bool inWall = false, DoorReward mark = DoorReward.None)
         {
             if (inWall) pos.y = Arena.NorthWallFoot;
             var go = new GameObject("FloorDoor");
@@ -109,12 +109,16 @@ namespace Convergence.Core
             // The run's own element, carved across the seam. Sized and cut exactly the way the
             // hub door builds its own marks - see SigilDoor.Half/Mark - just the one mark rather
             // than four stacked, since this door has nothing else to offer a choice between.
-            var whole = Combat.Glyphs.Element(element);
+            // A REWARD door (EXCHANGE-DEPTH.md 7) carries the mark of what the next floor pays instead, in its own colours,
+            // and is opened by hand (UsedToOpen).
+            bool reward = mark != DoorReward.None;
+            var whole = reward ? DoorMarks.Get(mark) : Combat.Glyphs.Element(element);
             var tint = ElementInfo.Tint(element);
             float my = Height * 0.5f;
             float markSize = Mathf.Min(Height * 0.5f, HalfWidth * 2f * 0.62f);
             var lit = Color.Lerp(CutLip, Color.white, 0.30f);
-            var groove = new Color(tint.r, tint.g, tint.b, 1f);
+            var groove = reward ? Color.white : new Color(tint.r, tint.g, tint.b, 1f);
+            if (reward) markSize = DoorMarks.Size / 56.25f;
 
             var d = go.AddComponent<FloorDoor>();
             d._inWall = inWall;
@@ -125,7 +129,7 @@ namespace Convergence.Core
                 var half = Half(whole, left);
                 string tag = left ? "l" : "r";
 
-                Mark(leaf, $"mark-{tag}-lip", half, markSize,
+                if (!reward) Mark(leaf, $"mark-{tag}-lip", half, markSize,
                     new Vector3(CutDepth, my - CutDepth, 0f), SortingOrders.GroundDecal + 6, lit);
                 d._grooves.Add(Mark(leaf, $"mark-{tag}", half, markSize,
                     new Vector3(0f, my, 0f), SortingOrders.GroundDecal + 7, groove));
@@ -134,6 +138,16 @@ namespace Convergence.Core
             d._player = player;
             d._onPassed = onPassed;
             d.Shut = shut;
+            d._usedToOpen = reward && shut;
+            if (reward)
+            {
+                // Its own light on the mark, so what it promises reads from across a dark room.
+                var lamp = new GameObject("mark-light");
+                lamp.transform.SetParent(go.transform, false);
+                lamp.transform.localPosition = new Vector3(0f, my, 0f);
+                d._lamp = lamp;
+                Convergence.Art.Lighting.Glow.Attach(lamp, 1.1f, DoorMarks.Light(mark), 0.6f);
+            }
             d._doorL = doorL;
             d._doorR = doorR;
             d._hinge = new[] { lo, lm, li, ro, rm, ri };
@@ -146,6 +160,11 @@ namespace Convergence.Core
         }
 
         bool _inWall;
+
+        bool _usedToOpen;
+        [SerializeField] GameObject _lamp;
+        /// <summary>A reward door was opened by the player (its mate goes dark).</summary>
+        [System.NonSerialized] public System.Action Used;
 
         /// <summary>Open by <paramref name="k"/> (0 shut, 1 standing open): the leaves swing on their
         /// outer hinges like the hub door's (the user's call, 2026-11-02), on the floor and in the
@@ -194,6 +213,7 @@ namespace Convergence.Core
         {
             if (!Shut || _sealed) return;
             _sealed = true;
+            if (_lamp != null) Destroy(_lamp);
             _sealT = 0f;
             foreach (var g in _grooves) if (g != null) _markLit = g.color;
             Combat.TexelFx.Sift((Vector2)transform.position + Vector2.up * (Height * 0.5f), Combat.TexelFx.Grey, 0.03f, Height * 0.5f, 10, 1f, SortingOrders.GroundDecal + 8);
@@ -231,6 +251,15 @@ namespace Convergence.Core
                     float k = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((_openT - SeamSeconds) / OpenSeconds));
                     Part(k);
                     if (k >= 1f) { Shut = false; SyncGap(); }
+                }
+            }
+            if (_usedToOpen && Shut && _openT < 0f && !_sealed && _player != null)
+            {
+                Vector2 to = (Vector2)_player.position - (Vector2)transform.position;
+                if (Mathf.Abs(to.x) <= HalfWidth + 0.35f && Mathf.Abs(to.y) <= Tuning.Doors.UseReach)
+                {
+                    Controls.OfferUse("OPEN");
+                    if (Controls.InteractTapped) { Open(); Used?.Invoke(); }
                 }
             }
             if (Shut || _done || _player == null) return;

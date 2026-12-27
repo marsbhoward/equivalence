@@ -453,6 +453,7 @@ namespace Convergence.EditorTools
             EnderTeardown();
             DiscEnderTeardown();
             BowEnderTeardown();
+            ReshapeTeardown();
             _rigs.Clear(); _ticks.Clear(); _plan = null; _flyers.Clear(); _perfectAt = -1f;
             var old = GameObject.Find(RootName);
             if (old != null) Object.DestroyImmediate(old);

@@ -203,7 +203,7 @@ namespace Convergence.Hazards
             {
                 var p = new Vector2(Random.Range(-mx, mx), Random.Range(-my, my));
                 if (Vector2.Distance(p, playerPos) < clear + 0.6f) continue;
-                if (Vector2.Distance(p, Arena.NorthDoorPoint) < clear) continue;
+                if (!Arena.ClearOfDoors(p, clear)) continue;
                 if (Vector2.Distance(p, Arena.SouthSpawnPoint) < clear) continue;
                 // The whole ring on open floor - a capture half inside a wall is half a capture.
                 if (!Arena.OnFloor(p, r + 0.3f) || Arena.NearTierEdge(p, r + 0.3f)) continue;
@@ -239,7 +239,7 @@ namespace Convergence.Hazards
             {
                 var p = new Vector2(Random.Range(-mx, mx), Random.Range(-my, my));
                 if (Vector2.Distance(p, playerPos) < clear + 0.6f) continue;
-                if (Vector2.Distance(p, Arena.NorthDoorPoint) < clear) continue;
+                if (!Arena.ClearOfDoors(p, clear)) continue;
                 if (Vector2.Distance(p, Arena.SouthSpawnPoint) < clear) continue;
                 if (!Arena.OnFloor(p, r + 0.3f) || Arena.NearTierEdge(p, r + 0.3f)) continue;
                 Debug.Log($"[Circle] transmutation circle at {p}");
@@ -375,7 +375,6 @@ namespace Convergence.Hazards
             var points = new List<Vector2>();
             float spacing = Tuning.Hazards.ColumnGridSpacing;
             float margin = Tuning.Hazards.ColumnGridWallMargin;
-            Vector2 northDoor = Arena.NorthDoorPoint;
             Vector2 southSpawn = Arena.SouthSpawnPoint;
 
             int stepsX = Mathf.FloorToInt((halfExtents.x - margin) / spacing);
@@ -386,7 +385,7 @@ namespace Convergence.Hazards
             {
                 var p = new Vector2(ix * spacing, iy * spacing);
                 if (Vector2.Distance(p, playerPos) < Tuning.Hazards.HazardClearance) continue;
-                if (Vector2.Distance(p, northDoor) < Tuning.Hazards.HazardClearance) continue;
+                if (!Arena.ClearOfDoors(p, Tuning.Hazards.HazardClearance)) continue;
                 if (Vector2.Distance(p, southSpawn) < Tuning.Hazards.HazardClearance) continue;
 
                 // Off the room's walls by the biggest pillar's radius and a body - a column hard

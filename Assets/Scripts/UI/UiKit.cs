@@ -34,7 +34,8 @@ namespace Convergence.UI
         /// The game's type, "Pixel Rite" (the user's pick from the dialogue &amp; type mock-up,
         /// 2026-10-30). Three faces, all OFL, each beside its licence in Resources/Fonts:
         ///
-        ///     Font    Pixelify Sans        sentences, speech, anything with lowercase in it
+        ///     Font    Pixelify Sans        sentences, speech, anything with lowercase in it (its 2 and 5
+        ///                                 redrawn by Tools/font/digits.py: they read as an 8 and an S)
         ///     Caps    Silkscreen           all-caps labels, key hints, numbers
         ///     Title   IM Fell English SC   boss names and the floor's CLEARED
         ///

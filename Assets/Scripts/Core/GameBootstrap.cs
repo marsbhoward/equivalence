@@ -1377,7 +1377,7 @@ namespace Convergence.Core
         public bool DevJumpToFloor(int floor)
         {
             if (_state != State.Playing || _transitioning || _spawning) return false;
-            if (FloorRewardScreen.IsOpen || (ExchangeScreen.IsOpen || ChoiceList.IsOpen) || ConfirmDialog.IsOpen) return false;
+            if (FloorRewardScreen.IsOpen || (ExchangeScreen.IsOpen || ChoiceList.IsOpen || UI.ReshapeScreen.IsOpen) || ConfirmDialog.IsOpen) return false;
             floor = Mathf.Clamp(floor, 1, Core.RunFormat.EndFloor);
 
             foreach (var e in _alive) if (e) Destroy(e.gameObject);
@@ -2548,7 +2548,7 @@ namespace Convergence.Core
             // field in an undefined order and the button set flickered between them every frame.
             // Ask the room what it is doing instead.
             bool screenOpen = MasteryScreen.IsOpen || ConfirmDialog.IsOpen || FloorRewardScreen.IsOpen
-                      || TransmutationScreen.IsOpen || ShowcasePicker.IsOpen || UI.HubThemeScreen.IsOpen || (ExchangeScreen.IsOpen || ChoiceList.IsOpen)
+                      || TransmutationScreen.IsOpen || ShowcasePicker.IsOpen || UI.HubThemeScreen.IsOpen || (ExchangeScreen.IsOpen || ChoiceList.IsOpen || UI.ReshapeScreen.IsOpen)
                       || TransmuteScreen.IsOpen
                       || TxScreen.IsOpen || CharacterScreen.IsOpen || ForgeScreen.IsOpen
                       || ManualScreen.IsOpen || GearDisplayScreen.IsOpen || RiftScreen.IsOpen || StakeScreen.IsOpen || UI.MetalChoiceScreen.IsOpen
@@ -2662,7 +2662,7 @@ namespace Convergence.Core
 
             if (UI.FirstRunHints.Blocking) return;
             if (MasteryScreen.IsOpen || ConfirmDialog.IsOpen || FloorRewardScreen.IsOpen ||
-                TransmutationScreen.IsOpen || ShowcasePicker.IsOpen || UI.HubThemeScreen.IsOpen || (ExchangeScreen.IsOpen || ChoiceList.IsOpen) ||
+                TransmutationScreen.IsOpen || ShowcasePicker.IsOpen || UI.HubThemeScreen.IsOpen || (ExchangeScreen.IsOpen || ChoiceList.IsOpen || UI.ReshapeScreen.IsOpen) ||
                 TransmuteScreen.IsOpen ||
                 TxScreen.IsOpen || ForgeScreen.IsOpen || ManualScreen.IsOpen ||
                 GearDisplayScreen.IsOpen || RiftScreen.IsOpen || StakeScreen.IsOpen || UI.MetalChoiceScreen.IsOpen || BoothScreen.IsOpen ||
@@ -2764,7 +2764,7 @@ namespace Convergence.Core
                 // exists alongside player reports rather than instead of them.
                 // An open exit door is a floor waiting on the player's walk to it, not a stall.
                 bool settled = !dummyHoldsFloor && !_spawning && _puzzle == null && _boss == null && !FloorRewardScreen.IsOpen
-                               && !MasteryScreen.IsOpen && !ConfirmDialog.IsOpen && !(ExchangeScreen.IsOpen || ChoiceList.IsOpen)
+                               && !MasteryScreen.IsOpen && !ConfirmDialog.IsOpen && !(ExchangeScreen.IsOpen || ChoiceList.IsOpen || UI.ReshapeScreen.IsOpen)
                                && _activeDoor == null;
                 if (_stuckWatch != null)
                 {
@@ -2834,10 +2834,10 @@ namespace Convergence.Core
                 // The Albedo picker too: a circle lit by the floor's LAST blow opens it in this same
                 // frame (TickCircle, above), and the clear used to fade the circle out from under it.
                 bool runComplete = Core.RunFormat.Short && _floor >= Rifts.RunLoot.FinalFloor && _rewardTaken;
-                if (!dummyHoldsFloor && !runComplete && _boss == null && _activeDoor == null && _puzzle == null &&
+                if (!dummyHoldsFloor && !runComplete && !_doorsDue && _boss == null && _activeDoor == null && _puzzle == null &&
                     !_transitioning && !_spawning && _alive.Count == 0 && _spawnQueue.Count == 0 &&
                     !FloorRewardScreen.IsOpen && !MasteryScreen.IsOpen && !TransmuteScreen.IsOpen &&
-                    !ConfirmDialog.IsOpen && !(ExchangeScreen.IsOpen || ChoiceList.IsOpen))
+                    !ConfirmDialog.IsOpen && !(ExchangeScreen.IsOpen || ChoiceList.IsOpen || UI.ReshapeScreen.IsOpen))
                 {
                     // A platform floor's round is cleared with another to come: its ground opens.
                     if (TryNextRound()) { }
@@ -3353,6 +3353,7 @@ namespace Convergence.Core
             if (GearDisplayScreen.IsOpen) GearDisplayScreen.Close();
             if (ExchangeScreen.IsOpen) ExchangeScreen.Close();
             if (ChoiceList.IsOpen) Choices.Close();
+            if (UI.ReshapeScreen.IsOpen) ReshapeChoice.Close();
             if (TransmuteScreen.IsOpen) TransmuteScreen.Close();
             if (TxScreen.IsOpen) TxScreen.Close();
             if (StakeScreen.IsOpen) StakeScreen.Close();
@@ -3388,6 +3389,7 @@ namespace Convergence.Core
             _runStartTime = Time.time;
             Clock.Restore(0f);
             _floor = 0;
+            if (PerfTest.StartFloor > 1 && DevStartFloor <= 1) DevStartFloor = PerfTest.StartFloor;   // the phone test page's ?floor=
             if (DevStartFloor > 1)
             {
                 // DEV (DevStartFloor): the run opens on a later floor - NextFloor builds _floor + 1.
@@ -3402,6 +3404,7 @@ namespace Convergence.Core
             // seeds, this is the one line that changes.
             _planner = new Rifts.FloorPlanner(Guid.NewGuid().GetHashCode());
             BeginRunAlchemy();
+            BeginRunDoors();
             _alive.Clear();
             _spawnQueue.Clear();
             ResetRounds();
@@ -4201,9 +4204,12 @@ namespace Convergence.Core
             if (_floorBoonFloorsLeft > 0) _floorBoonFloorsLeft--;
             else { Modifiers.SetFloorBoon(null); _floorBoon = -1; }
             _stuckWatch?.NotifyFloorChanged();
+            if (_player != null) { _player.SwordToHand(); _player.ForgetReshapeGround(); }   // Thrown Blade's, left standing
             _fightStart = -1f;
             _plan = _planner != null ? _planner.Plan(_floor)
                                      : new Rifts.FloorPlan(_floor, Rifts.FloorCategory.Combat, Rifts.RiftKind.None, false);
+            _doorsDue = false;
+            _plan = DoorPlan(_plan);
             Debug.Log($"[Floor] plan {_plan}");
             DressArena(_floor);
 
@@ -4252,6 +4258,21 @@ namespace Convergence.Core
             if (Tuning.Testing.PracticeDummy)
             {
                 SpawnPracticeDummy();
+                _spawning = false;
+                yield break;
+            }
+
+            // JUST A RIFT (a Rift door, EXCHANGE-DEPTH.md 8): an empty room with the tear already open. Nothing to beat, so
+            // it is cleared as the player walks in, and the doors on stand beside it.
+            if (_plan.Rift == Rifts.RiftKind.Still)
+            {
+                if (_hazardRoot != null)
+                    foreach (Transform child in _hazardRoot) Destroy(child.gameObject);
+                Hazards.RoomWalls.Apply(null, _hazardRoot);
+                _spire = null;
+                ResetRounds();
+                _platform = PlatformKind.None;
+                OpenRiftOnFloor();
                 _spawning = false;
                 yield break;
             }
@@ -4501,6 +4522,7 @@ namespace Convergence.Core
         /// </summary>
         bool CircleDue()
         {
+            if (DoorsOn) return false;   // the circle is a door's
             if (_planner == null || !Modifiers.HoldsNigredo || !Modifiers.CanTransmute) return false;
             if (IsBossFloor(_floor) || _plan.Category == Rifts.FloorCategory.Puzzle) return false;
             return CircleFloorFrom(_floor) == _floor;
@@ -4742,7 +4764,7 @@ namespace Convergence.Core
             // reward - its box is paid and every box secured (RollFloorDrop), then the run ends as an
             // extraction. The avatar's dialogue and a cut scene go here when built. Classic carries on.
             bool runEnds = Core.RunFormat.Short && _floor >= Core.RunFormat.EndFloor;
-            if (!runEnds) OpenFloorDoor();
+            if (!runEnds && !DoorsOn) OpenFloorDoor();   // the two doors stand once the reward is answered
             RollFloorDrop();
             int lying = GroundGearCount();
             if (lying > 0)
@@ -4790,7 +4812,8 @@ namespace Convergence.Core
             // here comes back to this room with the deal and the reward still to come - asked of
             // the same seeds, so they are the same deal and the same rings.
             SaveRun(Chain.RunStage.Cleared, pending: 2);
-            OfferDeal();
+            if (DoorsOn) DropReward();
+            else OfferDeal();
         }
 
         /// <summary>
@@ -4868,17 +4891,21 @@ namespace Convergence.Core
                 ? Exchange.ExchangeOffers.PreviewNext(Modifiers, offer, _floor, f => _planner.DealSeed(f))
                 : null;
 
-            ExchangeScreen.Show(_canvas.transform, offer, Modifiers, _floor, preview, pair =>
+            int token = _runToken;
+            // The deal is answered: a resume from here shows only the reward.
+            void Answered()
             {
-                int token = _runToken;
-                // The deal is answered: a resume from here shows only the reward.
-                void Answered()
-                {
-                    if (token != _runToken || _state != State.Playing) return;
-                    SaveRun(Chain.RunStage.Cleared, pending: 1);
-                    OfferFloorRewardCards();
-                }
+                if (token != _runToken || _state != State.Playing) return;
+                SaveRun(Chain.RunStage.Cleared, pending: 1);
+                OfferFloorRewardCards();
+            }
+            ExchangeScreen.Show(_canvas.transform, offer, Modifiers, _floor, preview, pair => TakeDeal(offer, pair, Answered), scry, oracle);
+        }
 
+        /// <summary>A deal answered on the scales: the pair taken (an Art form's socket asked first), or refused, then
+        /// <paramref name="Answered"/>.</summary>
+        void TakeDeal(Exchange.ExchangeOffer offer, Exchange.ExchangePair pair, System.Action Answered)
+        {
                 Chain.Service.Telemetry.Deal(_floor, pair?.Boon?.Id, pair?.Cost?.Id, offer.Pairs.Count);
                 if (pair != null)
                 {
@@ -4905,7 +4932,6 @@ namespace Convergence.Core
                     }
                 }
                 Answered();
-            }, scry, oracle);
         }
 
         /// <summary>
@@ -5185,7 +5211,7 @@ namespace Convergence.Core
                 case UI.FloorReward.Moveset:
                     return art == null
                         ? new() { Kind = kind, Enabled = false, Value = "No art", Blurb = "You already hold every weapon art." }
-                        : new() { Kind = kind, Art = art, Enabled = true, Value = art.DisplayName, Blurb = art.FinisherDescription };
+                        : new() { Kind = kind, Art = art, Enabled = true, Value = art.DisplayName, Blurb = art.ArtDescription };
                 case UI.FloorReward.Heal:
                 {
                     var phial = _player != null ? _player.Phial : null;
@@ -5243,6 +5269,20 @@ namespace Convergence.Core
         /// </summary>
         static bool RingsAfter(int floor) => !Core.RunFormat.Short || floor % 2 == 0;
 
+        /// <summary>The floor's own experience, counted into the day's taper and paid. Once a cleared floor.</summary>
+        int PayFloorMastery(out float taper)
+        {
+            taper = 1f;
+            if (_account != null)
+            {
+                _account.CountFloorCleared();
+                taper = Tuning.Taper.Multiplier(_account.FloorsClearedToday);
+            }
+            int mastery = Mathf.RoundToInt(MasteryXpPerFloor * taper);
+            _pendingMastery += mastery;
+            return mastery;
+        }
+
         void OfferFloorRewardCards()
         {
             // THE DAILY TAPER, and it applies to XP ONLY - see Tuning.Taper for why loot is
@@ -5252,15 +5292,7 @@ namespace Convergence.Core
             //
             // Counted before the multiplier is read, so the floor being paid for is itself the
             // nth floor of the day rather than the (n-1)th.
-            float taper = 1f;
-            if (_account != null)
-            {
-                _account.CountFloorCleared();
-                taper = Tuning.Taper.Multiplier(_account.FloorsClearedToday);
-            }
-
-            int mastery = Mathf.RoundToInt(MasteryXpPerFloor * taper);
-            _pendingMastery += mastery;
+            int mastery = PayFloorMastery(out float taper);
 
             // No rings on this floor (the Short Descent's come every second floor): its XP above is
             // paid, and the floor is fully paid here.
@@ -5310,6 +5342,22 @@ namespace Convergence.Core
 
         void ApplyFloorReward(UI.FloorOutcome outcome, int slot, Combat.Moveset offered, float healAmount,
                               int xpAmount)
+        {
+            SettleReward(outcome, slot, offered, healAmount, xpAmount);
+
+            // No OpenFloorDoor() call here any more - it already went up in OfferFloorReward,
+            // before the exchange row ever showed, so the door is standing there for the whole
+            // deal-and-reward flow rather than popping in only once both screens are done.
+
+            // The floor is fully paid: a resume from here is the cleared room and nothing else. The
+            // taper's count rides the account, written with it - the floor it counted is now one
+            // a resume cannot pay again.
+            SaveRun(Chain.RunStage.Cleared, pending: 0);
+            SaveAccount();
+        }
+
+        /// <summary>What the pick on the reward rings gives.</summary>
+        void SettleReward(UI.FloorOutcome outcome, int slot, Combat.Moveset offered, float healAmount, int xpAmount)
         {
             switch (outcome)
             {
@@ -5369,16 +5417,6 @@ namespace Convergence.Core
                     Debug.Log("[Convergence] floor reward forfeited (swap canceled)");
                     break;
             }
-
-            // No OpenFloorDoor() call here any more - it already went up in OfferFloorReward,
-            // before the exchange row ever showed, so the door is standing there for the whole
-            // deal-and-reward flow rather than popping in only once both screens are done.
-
-            // The floor is fully paid: a resume from here is the cleared room and nothing else. The
-            // taper's count rides the account, written with it - the floor it counted is now one
-            // a resume cannot pay again.
-            SaveRun(Chain.RunStage.Cleared, pending: 0);
-            SaveAccount();
         }
 
         FloorDoor _activeDoor;
@@ -5388,7 +5426,7 @@ namespace Convergence.Core
         /// mid-run", scoped to exactly this window rather than being available whenever the
         /// character sheet is open.
         /// </summary>
-        public bool ReorderOpen => _activeDoor != null;
+        public bool ReorderOpen => _activeDoor != null || _doorsDue;
 
         /// <summary>
         /// Replaces the old flat WaitForSeconds before NextFloor with a real place to walk to.
@@ -6016,6 +6054,9 @@ namespace Convergence.Core
 
             switch (_plan.Rift)
             {
+                case Rifts.RiftKind.Still:   // open since the player walked in
+                    _planner.MarkRiftReached();
+                    break;
                 case Rifts.RiftKind.Blue:
                     OpenRiftOnFloor();
                     _planner.MarkRiftReached();
@@ -6372,8 +6413,18 @@ namespace Convergence.Core
                 // floor's exit, so it becomes _activeDoor before the reward flow, whose own
                 // OpenFloorDoor then finds a door already standing and leaves it alone.
                 if (_sideDoor != null) { Destroy(_sideDoor.gameObject); _sideDoor = null; }
-                _puzzleDoor?.Open();
-                _activeDoor = _puzzleDoor;
+                if (DoorsOn)
+                {
+                    // Its shut door makes way for the reward and the two that follow (GameBootstrap.Doors); the labyrinth
+                    // goes with it, or its walls would stand across them.
+                    if (_puzzleDoor != null) { Destroy(_puzzleDoor.gameObject); _puzzleDoor = null; }
+                    if (_puzzle is Puzzles.MazePuzzle) ClearPuzzle();
+                }
+                else
+                {
+                    _puzzleDoor?.Open();
+                    _activeDoor = _puzzleDoor;
+                }
                 Debug.Log($"[Floor] puzzle floor {_floor} solved");
                 Chain.Service.Telemetry.PuzzleOver(true);
                 OfferFloorReward();
@@ -7329,7 +7380,7 @@ namespace Convergence.Core
                 PosX = _resumePos.x,
                 PosY = _resumePos.y,
                 Planner = _planner?.Copy(),
-                Wish = _runWish ?? "",
+                Wish = _runWish ?? "",   // the doors and reshapes: CaptureRunDoors, below
                 MetalRifts = new List<int>(_metalRiftsUsed ?? new List<int>()),
                 RunSeconds = Time.time - _runStartTime,
                 RunClock = Clock.Seconds,
@@ -7373,6 +7424,7 @@ namespace Convergence.Core
                     if (b != null && !b.Taken && !b.Fleeting)
                         s.GroundBoxes.Add(new GroundBox { X = b.transform.position.x, Y = b.transform.position.y, Life = b.LifeSeconds });
             }
+            CaptureRunDoors(s);
             _player.CaptureRun(s);
             if (_player.Effects != null) _player.Effects.CaptureCounters(s);
             return s;
@@ -7949,6 +8001,7 @@ namespace Convergence.Core
             _runStartTime = Time.time - s.RunSeconds;
             _planner = s.Planner?.Copy() ?? new Rifts.FloorPlanner(Guid.NewGuid().GetHashCode());
             RestoreRunAlchemy(s);
+            RestoreRunDoors(s);
             _alive.Clear();
             _spawnQueue.Clear();
             ResetRounds();
@@ -8062,7 +8115,7 @@ namespace Convergence.Core
 
             // The showcase's last floor has no door - its Blue Rift is the way out, open whatever was saved.
             bool showcaseEnd = Core.RunFormat.Showcase && _floor >= Core.RunFormat.EndFloor;
-            if (!showcaseEnd) OpenFloorDoor();
+            if (!showcaseEnd && !DoorsOn) OpenFloorDoor();
             switch (showcaseEnd ? RiftSave.Open : s.Rift)
             {
                 case RiftSave.Open:
@@ -8086,7 +8139,8 @@ namespace Convergence.Core
             if (s.AvatarUnsettledFloor > 0) ClaimAvatarBoxes(s.AvatarUnsettledFloor);
             _spawning = false;
 
-            if (s.PendingScreens >= 2) OfferDeal();
+            if (DoorsOn && !showcaseEnd) { if (s.PendingScreens > 0) DropReward(); else StandDoors(); }
+            else if (s.PendingScreens >= 2) OfferDeal();
             else if (s.PendingScreens == 1) OfferFloorRewardCards();
         }
 

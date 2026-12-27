@@ -253,10 +253,11 @@ namespace Convergence.UI
 
         internal static int WeightOf(Moveset m)
         {
-            if (m == null || m.Id == EchoId || m.Finisher == null) return 0;
-            // The combat depth prototype prices arts by the audit's weights (PlayerController.DepthWeight).
-            var weight = Tuning.CombatDepth.On && m.Class == Art.Gear.WeaponClass.Greatsword
-                ? PlayerController.DepthWeight(m) : m.Finisher.Weight;
+            if (m == null || m.Finisher == null) return 0;
+            // The combat depth prototype prices arts by the audit's weights (PlayerController.DepthWeight), every class -
+            // and Echo has a price there like any other.
+            if (m.Id == EchoId && !Tuning.CombatDepth.On) return 0;
+            var weight = Tuning.CombatDepth.On ? PlayerController.DepthWeight(m) : m.Finisher.Weight;
             return weight switch
             {
                 FinisherWeight.Light => 1,

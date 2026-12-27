@@ -33,6 +33,15 @@ namespace Convergence.Core
         /// lattice point, so nothing that scatters onto the lattice may be filtered into it.</summary>
         public static Vector2 NorthDoorPoint => new(0f, HalfExtents.y - DoorWallInset);
 
+        /// <summary>Whether a spot leaves the way out clear: the door's, or both of the pair (Tuning.Doors).</summary>
+        public static bool ClearOfDoors(Vector2 p, float clear)
+        {
+            var d = NorthDoorPoint;
+            if (!Tuning.Doors.On) return Vector2.Distance(p, d) >= clear;
+            // The strip in front of both, and the reward between them.
+            return Vector2.Distance(p, new Vector2(Mathf.Clamp(p.x, d.x - Tuning.Doors.Apart, d.x + Tuning.Doors.Apart), d.y)) >= clear;
+        }
+
         /// <summary>Where the player arrives at the start of a floor - mirrors NorthDoorPoint off
         /// the south wall.</summary>
         public static Vector2 SouthSpawnPoint => new(0f, -HalfExtents.y + DoorWallInset);

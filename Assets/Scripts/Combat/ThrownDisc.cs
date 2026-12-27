@@ -95,7 +95,63 @@ namespace Convergence.Combat
 
         Vector2 _target;
         Health _seeking;
-        bool _returning;
+        /// <summary>It turns for the hand. A reshaped light's disc may do something else there instead (<see cref="AtEnd"/>).</summary>
+        bool _returning
+        {
+            get => _isReturning;
+            set
+            {
+                if (value == _isReturning) return;
+                if (value && Ended()) return;
+                _isReturning = value;
+                if (value) Turned?.Invoke(this);
+            }
+        }
+        bool _isReturning, _ended;
+
+        // ---- the disc's reshaped lights (PlayerController.ReshapeDisc) ----
+
+        /// <summary>In place of coming home: the disc, and the body it struck last (null: it struck none). True when the
+        /// player has taken it over (Lodged, Toss Up) - this one is gone; false, and it comes home.</summary>
+        public System.Func<ThrownDisc, Health, bool> AtEnd;
+        /// <summary>It has just turned for the hand (Catch sets its speed home here).</summary>
+        public System.Action<ThrownDisc> Turned;
+        Health _lastBody;
+        public SpriteRenderer Picture => _sr;
+        public Vector2 Travel => _travel;
+        public bool Returning => _isReturning && !_ended;
+        /// <summary>Seconds until it is in the hand, on its way there.</summary>
+        public float HomeIn => _owner == null ? 0f : Mathf.Max(0f, Vector2.Distance(transform.position, _owner.transform.position) - 0.35f) / Mathf.Max(0.1f, ReturnSpeed);
+
+        /// <summary>No bounces: the first body it meets is all it hits.</summary>
+        public void OneBody() => _hopsLeft = 0;
+
+        bool Ended()
+        {
+            if (_ended) return true;
+            if (AtEnd == null || _owner == null) return false;
+            var end = AtEnd;
+            AtEnd = null;
+            if (!end(this, _lastBody)) return false;
+            _ended = true;
+            Destroy(gameObject);
+            return true;
+        }
+
+        /// <summary>DOWN THE LINE: straight on through every body to its reach, each hit by its number in the row.</summary>
+        public void Line(Vector2 dir, float reach, System.Func<int, float> share)
+        {
+            Straight(dir);
+            _through = share;
+            _lineDamage = _damage;
+            NearFraction = 1f;
+            _range = reach;
+        }
+        System.Func<int, float> _through;
+        float _lineDamage;
+        /// <summary>Taken out of the air: it is in the hand now (Catch).</summary>
+        public void Caught() { AtEnd = null; Turned = null; _ended = true; Destroy(gameObject); }
+
         readonly HashSet<Health> _hit = new();
 
         /// <summary>Set once and kept for the rest of the flight (both legs) - a Red force field
@@ -249,6 +305,7 @@ namespace Convergence.Combat
             transform.localRotation = Quaternion.Euler(0f, 0f, _spin);
 
             if (_owner == null) { Land(); return; }
+            if (_ended) return;
 
             if (_returning)
             {
@@ -389,10 +446,12 @@ namespace Convergence.Combat
             if (Clash.AtBody(h, (Vector2)h.transform.position - _travel, _wins))
             {
                 if (!_isFinisher) _hopsLeft = 0;
+                _lastBody = null;
                 return;
             }
 
             _strikes++;
+            _lastBody = h;
             bool first = _strikes == 1;
 
             // Clamped to 1 rather than left open past _range: a bounce (or a future
@@ -475,13 +534,21 @@ namespace Convergence.Combat
             transform.position = next;
             _travel = _dir;
 
-            int n = Physics2D.OverlapCircleNonAlloc(next, Core.Tuning.Carom.HitRadius, _touch);
+            int n = Physics2D.OverlapCircleNonAlloc(next, _through != null ? Core.Tuning.Reshape.LineHalf : Core.Tuning.Carom.HitRadius, _touch);
             for (int i = 0; i < n; i++)
             {
                 var col = _touch[i];
                 if (col == null) continue;
                 var hp = col.GetComponentInParent<Health>();
                 if (hp == null || hp.IsDead || !IsEnemy(col)) continue;
+                if (_through != null)
+                {
+                    if (!_hit.Add(hp)) continue;
+                    _damage = _lineDamage * _through(_hit.Count - 1);
+                    transform.localScale *= 1.12f;
+                    Strike(hp);
+                    continue;
+                }
                 _hit.Add(hp);
                 Strike(hp);
                 if (_spoke) { SpokeOn(next, BounceRange); return; }
@@ -774,7 +841,7 @@ namespace Convergence.Combat
             return best;
         }
 
-        void Land() => Destroy(gameObject);
+        void Land() { if (!_isReturning && Ended()) return; Destroy(gameObject); }
 
         /// <summary>
         /// The hide is released HERE and only here, so it happens exactly once however the disc

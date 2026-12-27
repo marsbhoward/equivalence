@@ -457,7 +457,7 @@ namespace Convergence.Player
 
         void ActivateDefensiveAbility()
         {
-            CancelHeavyCharge();   // the prototype's heavy (PlayerController.Depth)
+            CancelHeavyCharge(guard: true);   // the prototype's heavy (PlayerController.Depth)
             CancelEnder();         // ...and its light combo's last hit, if it has not landed yet
             _moveShotSerial++;     // ...and a moving shot's own travel, if it has not started (Depth)
             float cdMul = Art.Gear.StatPercents.ReductionFactor(Stats.AbilityCooldownReduction)
@@ -644,7 +644,8 @@ namespace Convergence.Player
         /// argument rests on, so it wins.
         /// </summary>
         float ActiveEchoFraction =>
-            EchoHitFraction > 0f && ActiveMoveset != null && ActiveMoveset.Id == ShadowSignatureId
+            !DepthActive   // the prototype's Echo calls the shadow instead (PlayerController.Shadow)
+            && EchoHitFraction > 0f && ActiveMoveset != null && ActiveMoveset.Id == ShadowSignatureId
                 ? EchoHitFraction
                 : 0f;
 
@@ -1307,34 +1308,46 @@ namespace Convergence.Player
         /// </summary>
         float IntervalFor(AttackStep step)
         {
-            // GlobalAttackTempo scales the whole baseline; the element's own buff rides on top of
-            // it. Both are in the denominator, so tempo 0.8 with a 1.3x element buff lands at an
-            // effective 1.04x - back above the original cadence, which is the point: the dial
-            // lowers the floor without capping how fast a ramped character can end up.
-            // The character's own attack-speed stat sits alongside the element buff and the
-            // ledger. Points, not a multiplier - StatPercents.Apply floors it so a stack of
-            // negatives can slow the swing without ever inverting the interval.
-            // The element's attack speed is a head start inside the stat curve now, not a factor
-            // on top of it (AttackSpeedPointsNow).
-            float statSpeed = Art.Gear.StatPercents.Apply(Tuning.Player.AttackSpeedPercent,
-                                                          AttackSpeedPointsNow) / 100f;
-            // The run layer: the ledger's attack speed, and what its conditions take right now
-            // (Quicksand) bent with it - see Exchange.Mods.Factor.
-            var ledger = Mods;
-            float run = ledger.AttackSpeedMul
-                        * (Effects != null ? ledger.Factor(Art.Gear.StatKind.AttackSpeed, Effects.AttackSpeedUp, Effects.AttackSpeedDown) : 1f);
-            float speed = Mathf.Max(0.1f, GlobalAttackTempo * run * statSpeed
-                                          * (Resource?.SpellArsenal?.BurdenAttackSpeed ?? 1f));   // the Curse's burden
-
             // The disc's two halves have different cadences, and that difference IS the class.
             // The bow has one cadence but it is deliberately the slowest in the game - see
             // Tuning.Bow.AttackIntervalMul's own note on why it must clear the disc's melee.
             float classMul = Weapon == Art.Gear.WeaponClass.Disc
-                ? (DiscThrowCadence ? Tuning.Disc.ThrowIntervalMul : Tuning.Disc.MeleeIntervalMul)
+                ? (DiscThrowCadence ? Tuning.Disc.ThrowIntervalMul
+                   : _depthHeavyWindow ? Tuning.CombatDepth.DiscMeleeIntervalMul : Tuning.Disc.MeleeIntervalMul)
                 : Weapon == Art.Gear.WeaponClass.Bow ? Tuning.Bow.AttackIntervalMul
                 : 1f;
 
-            return BaseAttackInterval * step.IntervalMultiplier * classMul / speed;
+            return BaseAttackInterval * step.IntervalMultiplier * classMul / AttackSpeedNow;
+        }
+
+        /// <summary>A time authored at the base attack speed, as a share of itself now: 1 with no attack speed of the
+        /// character's or the run's, less with more.</summary>
+        float AttackPace => GlobalAttackTempo / AttackSpeedNow;
+
+        /// <summary>What every interval is divided by: the tempo, the run and the character's attack speed.</summary>
+        float AttackSpeedNow
+        {
+            get
+            {
+                // GlobalAttackTempo scales the whole baseline; the element's own buff rides on top of
+                // it. Both are in the denominator, so tempo 0.8 with a 1.3x element buff lands at an
+                // effective 1.04x - back above the original cadence, which is the point: the dial
+                // lowers the floor without capping how fast a ramped character can end up.
+                // The character's own attack-speed stat sits alongside the element buff and the
+                // ledger. Points, not a multiplier - StatPercents.Apply floors it so a stack of
+                // negatives can slow the swing without ever inverting the interval.
+                // The element's attack speed is a head start inside the stat curve now, not a factor
+                // on top of it (AttackSpeedPointsNow).
+                float statSpeed = Art.Gear.StatPercents.Apply(Tuning.Player.AttackSpeedPercent,
+                                                              AttackSpeedPointsNow) / 100f;
+                // The run layer: the ledger's attack speed, and what its conditions take right now
+                // (Quicksand) bent with it - see Exchange.Mods.Factor.
+                var ledger = Mods;
+                float run = ledger.AttackSpeedMul
+                            * (Effects != null ? ledger.Factor(Art.Gear.StatKind.AttackSpeed, Effects.AttackSpeedUp, Effects.AttackSpeedDown) : 1f);
+                return Mathf.Max(0.1f, GlobalAttackTempo * run * statSpeed
+                                              * (Resource?.SpellArsenal?.BurdenAttackSpeed ?? 1f));   // the Curse's burden
+            }
         }
         float CurrentRange => (Art.Gear.StatPercents.Apply(BaseRange, Stats.Range)
                               + NextStep.RangeBonus
@@ -1963,9 +1976,16 @@ namespace Convergence.Player
             Rig.ReleaseSettle();
         }
 
-        /// <summary>Held where you stand: no moving, no turning, no attacking (Recoil, Lapsus).</summary>
-        public void Stun(float seconds)
+        float _staggeredUntil;
+        /// <summary>Held by something that went wrong (a deal's burden, a throw) - the stars round the head
+        /// (StateIcons): held with nothing to show for it reads as dead input.</summary>
+        public bool Staggered => Time.time < _staggeredUntil && AttackLocked;
+
+        /// <summary>Held where you stand: no moving, no turning, no attacking (Recoil, Lapsus).
+        /// <paramref name="shown"/>: the stars; not for a hold the player asked for (the phial).</summary>
+        public void Stun(float seconds, bool shown = true)
         {
+            if (shown) _staggeredUntil = Mathf.Max(_staggeredUntil, Time.time + seconds);
             CancelHeavyCharge();
             _lockFreesAfterStrike = false;   // held is held: no turning either
             _settleIsFree = false;
@@ -2108,7 +2128,7 @@ namespace Convergence.Player
 
             // Soaked has the same problem and the same answer: a water drop beside it.
             // And Retrograde's clock (the ledger's inversion coming, or on).
-            if (_stateIcons == null && (ExposedSeconds > 0f || Soaked
+            if (_stateIcons == null && (ExposedSeconds > 0f || Soaked || Staggered
                                         || (Effects != null && (Effects.InversionComing || Effects.InputsInverted))))
                 _stateIcons = StateIcons.Attach(this);
 
@@ -2285,6 +2305,7 @@ namespace Convergence.Player
             // never longer than the gate holding the next swing.
             _quickSwing = !FinisherNext && Board != null && Board.ConsumeQuickBasic()
                 ? Tuning.Board.RealgarSpeedMul : 1f;
+            _quickSwing *= LightPace();   // the discs' and the bow's reshapes
             _cooldown = AttackMotions.CooldownFor(CurrentInterval / _quickSwing);
             _tapBuffer = 0f;      // spent
 
@@ -2452,7 +2473,10 @@ namespace Convergence.Player
                 : Mathf.Lerp(Tuning.Player.AnalogWalkMinShare, 1f, Mathf.InverseLerp(0f, Tuning.Player.AnalogWalkFullTilt, tilt));
             if (_charging && DepthActive)   // a heavy charging: slowed, or planted for the bow's full draw (the user, 2026-12-21)
                 tiltShare *= Weapon == Art.Gear.WeaponClass.Bow ? Tuning.CombatDepth.BowChargeMoveShare : Tuning.CombatDepth.ChargeMoveShare;
+            else if (Bracing) tiltShare *= Tuning.Reshape.BraceMoveShare;
+            else if (_whirling) tiltShare *= Tuning.Reshape.WhirlMoveShare;
             else if (BasicRooted) tiltShare *= Tuning.Combo.BasicStrikeMoveShare;
+            if (RunsClear) tiltShare *= Tuning.ReshapeFx.GoneSpeed;
             var target = input.normalized * tiltShare
                          * (BaseMoveSpeed * Art.Gear.StatPercents.Apply(1f, MoveSpeedPointsNow)
                             * mods.MoveSpeedMul * timed * terrain
@@ -2888,6 +2912,7 @@ namespace Convergence.Player
         /// <summary>One of the player's finisher hits landed on an enemy - from Combat.FinisherHits.</summary>
         public void NoteFinisherHit()
         {
+            if (_shadowStriking) return;   // the called shadow's blow, not the art being timed
             _finisherConnected = true;
             if (_streakAwaiting) ResolveStreak(true);
         }
@@ -3444,6 +3469,22 @@ namespace Convergence.Player
                 _cooldown = Mathf.Max(Core.Tuning.Flurry.Seconds / AttackMotions.FillFraction,
                                       AttackMotions.CooldownFor(swingWindow));
                 StartCoroutine(FlurryStrike(step, isFinisher));
+                AdvanceCombo(isFinisher);
+                return;
+            }
+
+            // The prototype's Echo: the shadow is called out (PlayerController.Shadow).
+            if (CallsShadow(isFinisher))
+            {
+                CallShadow(step, swingWindow, alt);
+                AdvanceCombo(isFinisher);
+                return;
+            }
+
+            // The Dancer reshape: every light is a pass through a body (PlayerController.Reshape2).
+            if (DancerOn && !isFinisher)
+            {
+                StartPass(step, swingWindow, alt);
                 AdvanceCombo(isFinisher);
                 return;
             }
@@ -6014,17 +6055,20 @@ namespace Convergence.Player
             Rig?.PlayAttack(motion, swingWindow, false);
             // The prototype's light combo ends on BOTH discs, the throwing pose held (PlayerController.Depth).
             bool twin = DiscEnderNow;
-            if (twin) Rig?.WeighSwing(0f, 1f, 1f, Tuning.Smear.HeldFinishSeconds);
+            float late = twin ? Tuning.CombatDepth.DiscEnderGather * AttackPace : 0f;
+            if (twin) Rig?.WeighSwing(late, Tuning.CombatDepth.EnderGatherRate, 1f, Tuning.Smear.HeldFinishSeconds);
             float release = Rig != null
                 ? Mathf.Max(0f, Rig.StrikeDrawnSeconds(motion, swingWindow) - step.ThrowReleaseEarly)
                 : 0f;
-            if (step.ThrowRun > 0f && release > 0.05f)
+            if (twin) PauseAfterDiscEnder(late, release + late);
+            // A reshaped light is thrown from where the player stands: each of them asks about that.
+            if (step.ThrowRun > 0f && release > 0.05f && !DiscLightShaped)
             {
                 var dir = Facing.sqrMagnitude > 0.0001f ? Facing.normalized : Vector2.right;
                 Dash(dir, step.ThrowRun / release, release);
             }
             if (whiffed) return;
-            StartCoroutine(ReleaseDisc(step.ThrowOffhand, release, twin));
+            StartCoroutine(ReleaseDisc(step.ThrowOffhand, release + late, twin));
         }
 
         IEnumerator ReleaseDisc(bool offhand, float after, bool twin = false)
@@ -6048,6 +6092,7 @@ namespace Convergence.Player
             Rig?.SetSwingHop(reach ? step.HopHeight : step.ThrowHop);
             Rig?.PlayAttack(motion, swingWindow, false);
             float at = Rig != null ? Rig.StrikeDrawnSeconds(motion, swingWindow) : 0f;
+            if (DiscEnderNow) PauseAfterDiscEnder(0f, at);
             if (!whiffed) StartCoroutine(KnockAt(at));
         }
 
@@ -6843,6 +6888,7 @@ namespace Convergence.Player
             dmg *= DamageRoll();
             dmg *= RollCritFor(isFinisher, out bool crit);
             if (isFinisher) dmg *= Mods.FinisherDamageMul * FinisherPowerMul * _strikeMul;
+            if (depthFeed == 1) dmg *= BowLightWorth(target);
             if (!step.ParryCounter && !onTheMove) dmg *= watch.DamageMul;   // plant to fire (a parry's counter shot, and the prototype's moving shot, are full damage)
 
             var arrow = ThrownArrow.Fire(gameObject, target, Facing, dmg,
@@ -6857,6 +6903,7 @@ namespace Convergence.Player
             arrow.DepthShare = depthShare;
             arrow.DepthEnder = depthEnder;   // the prototype's last shot: its landing freezes (Depth)
             if (step.ParryCounter) arrow.WinClashes();   // a parry's counter always wins its clash
+            ShapeArrow(arrow, depthFeed);
             bool planted = watch.Moving <= 0.02f;
             if (!isFinisher) Effects?.ArmArrow(arrow, planted);   // Patient String, Long Ember
             if (step.LobArc > 0f)
@@ -7576,6 +7623,10 @@ namespace Convergence.Player
             if (step.AreaOfEffect) range *= AoeScale;
 
             GatherTargets(step, range);
+            bool cleaves = SwordCleaves(step, isFinisher);   // the prototype's sword: every light and heavy
+            bool sweeps = cleaves && !Stabs(step.Motion) && !_dancing;
+            if (sweeps) GatherSweep(range);
+            ReshapeSwung(step, isFinisher, range);
 
             // CLASH (Combat.Clash): an enemy shot inside the swing is cut out of the air. A basic
             // is spent on it and reaches no body; a weapon art's swing carries on through.
@@ -7604,17 +7655,24 @@ namespace Convergence.Player
             var origin = ArcOrigin;
             float roll = DamageRoll();   // once per swing, shared by every body it catches
 
+            bool firstBody = true;
+            int nth = -1;
             foreach (var (hp, dist, hazardMul) in _ordered)
             {
+                nth++;
                 var delta = (Vector2)hp.transform.position - origin;
                 var to = dist > 0.0001f ? delta / dist : ArcFacing;
+                // A cleaving light or heavy clashes with the body it was aimed at, no other: one wide cut must not
+                // void a whole crowd's blows.
+                bool meets = firstBody || !cleaves;
+                firstBody = false;
 
                 if (_swingWhiffed) break;
 
                 // CLASH: this body's own strike is about to land. The two cancel - it takes
                 // nothing and its blow is void - unless this is a Heavy art, which lands anyway.
                 // A parry's counter always wins: the parry earned the opening (PlayerController.Counter).
-                if (Combat.Clash.AtBody(hp, origin, Combat.Clash.Wins(isFinisher, step.Weight) || step.ParryCounter))
+                if (meets && Combat.Clash.AtBody(hp, origin, Combat.Clash.Wins(isFinisher, step.Weight) || step.ParryCounter))
                 {
                     clashed = true;
                     if (!step.CleavesAll) break;
@@ -7678,6 +7736,7 @@ namespace Convergence.Player
                         dmg *= Mathf.Lerp(1f, edge, Mathf.Clamp01(dist / Mathf.Max(range, 0.01f)));
                     }
                 }
+                else if (sweeps) dmg *= SweepShare(delta, nth);   // where in the arc, and how many before it
                 else
                 {
                     // A blade loses energy through a crowd. The first body takes the whole hit;
@@ -7689,6 +7748,8 @@ namespace Convergence.Player
 
                 // Worn weapons hit softer.
                 dmg *= WeaponDamageMul;
+                dmg *= ReshapeShare(step, isFinisher, hp, dist, range);   // Marks, Needle, Whirl, Dancer (PlayerController.Reshape)
+                if (_leapLanding) dmg = LowMarkBlow(hp, dmg);
 
                 // A pull is the same impulse inverted. The undertow pulls at full strength inside
                 // roughly twice the reach ring, and eases off with distance past that, out to the
@@ -7762,6 +7823,7 @@ namespace Convergence.Player
 
                 PierceArmourFor(hp);   // Keen Edge
                 hp.Take(info);
+                ReshapeStruck(step, isFinisher, hp, dist, range);
                 Effects?.OnHitLanded(hp, info, ctx);
                 ledgerDesignated = true;
                 if (Board != null && !_echoing)
@@ -7839,7 +7901,7 @@ namespace Convergence.Player
                 Drain(dmg);
                 landed = true;
 
-                if (!step.CleavesAll) break;   // basics stay single-target; finishers sweep
+                if (!step.CleavesAll && !cleaves) break;   // basics stay single-target (the prototype's sword excepted); finishers sweep
             }
 
             // The board hears the swing once, however many bodies it caught: a basic steeps the next
@@ -7847,7 +7909,7 @@ namespace Convergence.Player
             // (Borax, Fermentation) round its blast.
             // The hop back: a basic that landed, with the stick pulled away from the swing.
             if (landed && DepthActive && !_echoing && !_arcRepeat) DepthLanded(isFinisher);   // the art meter
-            if (landed && !isFinisher && !_echoing && !_arcRepeat && !_heavyResolving)
+            if (landed && !isFinisher && !_echoing && !_arcRepeat && !_heavyResolving && !_whirlTurn && !_dancing)
             {
                 bool locked = Targeting != null && Targeting.HeldLock;
                 if (!HopBack(ArcFacing, locked) && locked) { _hopBackUntil = Time.time + Tuning.Combo.HopBackWindow; _hopBackSwing = ArcFacing; }
@@ -7864,7 +7926,9 @@ namespace Convergence.Player
             // make the weapon that summons them the fastest way to destroy itself.
             if (_arcRepeat) { }   // a later part of one swing (Carousel's turn): the swing counted once
             else if (landed && !_echoing) OnWeaponUsed?.Invoke();   // landing a hit is what wears a weapon
-            else if (!clashed) Resource?.OnAttackMissed();   // a clash met something: not a whiff
+            // A clash met something: not a whiff. Nor is a figure's blow that LANDED (_echoing), or any of the called
+            // shadow's - its misses are not the player's.
+            else if (!clashed && !landed && !_shadowStriking) Resource?.OnAttackMissed();
 
             // The cycle turns on the finisher being COMPLETED, not on it connecting. A blast that
             // caught nobody is still a blast; making heat depend on finding a target would punish
@@ -7995,6 +8059,7 @@ namespace Convergence.Player
             s.Kills = Kills;
             s.DrossKills = DrossKills;
             s.PerfectStreak = _perfectStreak;
+            s.ArtMeter = DepthActive ? ArtMeter : 0f;
             s.PhialCharges = Phial != null ? Phial.Charges : -1;
             if (Resource != null)
             {
@@ -8045,6 +8110,7 @@ namespace Convergence.Player
             Kills = Mathf.Max(0, s.Kills);
             DrossKills = Mathf.Clamp(s.DrossKills, 0, Kills);
             _perfectStreak = Mathf.Max(0, s.PerfectStreak);
+            ArtMeter = DepthActive ? Mathf.Clamp(s.ArtMeter, 0f, Tuning.CombatDepth.MeterCap) : 0f;
             Phial?.SetCharges(s.PhialCharges);
         }
 

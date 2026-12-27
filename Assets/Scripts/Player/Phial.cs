@@ -84,7 +84,7 @@ namespace Convergence.Player
             Charges--;
             _drinkT = 0f;
             _gulped = false;
-            _pc.Stun(Tuning.Phial.DrinkSeconds);   // held: no moving, turning or attacking
+            _pc.Stun(Tuning.Phial.DrinkSeconds, shown: false);   // held: no moving, turning or attacking
             ShowFlask(true);
             Audio.Sfx.Play(Audio.Sound.Bubbling, (Vector2)transform.position, 0.8f);
         }

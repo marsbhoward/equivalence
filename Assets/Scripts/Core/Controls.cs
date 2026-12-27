@@ -46,7 +46,7 @@ namespace Convergence.Core
         public static bool VirtualArt;
         /// <summary>DEV: the attack and art buttons held from a test driver (Editor/DepthDriver) - the touch overlay
         /// writes VirtualAttack and VirtualArt every frame, so a scripted hold cannot ride on them.</summary>
-        public static bool DevAttack, DevArt, DevGuard;
+        public static bool DevAttack, DevArt, DevGuard, DevUse;
         /// <summary>DEV (Editor/DepthDriver): a held stick, added to the move like the touch stick's.</summary>
         public static Vector2 DevMove;
         public static bool VirtualRelease;
@@ -746,7 +746,7 @@ namespace Convergence.Core
             Edge(ref _interact, ref _interactPrev,
                  (kb != null && (kb.eKey.isPressed || kb.enterKey.isPressed))
                  || World(interactBtn)
-                 || VirtualInteract);
+                 || VirtualInteract || DevUse);
 
             // Backspace as well as Escape (the user's call, 2026-10-31): in a browser's fullscreen the
             // first Escape leaves fullscreen and never reaches the page. No screen takes typed text,

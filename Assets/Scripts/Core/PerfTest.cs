@@ -26,10 +26,58 @@ namespace Convergence.Core
         /// (GearOwnership.Held), worn when the accessory slot is empty (GameBootstrap.EnsureStarterGear).</summary>
         public const string Accessory = "penumbra_arm";
 
+        // ---- options on the page's address, for testing deep floors on a phone (2026-12-22):
+        //      ?floor=31  every run starts on that floor;  &safe=1  the health bar refills where the player would die;
+        //      &hit=3     the player's blows this many times as hard (a fresh character on a deep floor).
+        //      &light=4   a light's reshape and  &heavy=5  a heavy's, by their enums' numbers (Tuning.Reshape);
+        //      &lstep=1   which of its three Refine steps (1-3) the light's has, and  &hstep=2  the heavy's.
+        /// <summary>The floor every run of this page starts on (GameBootstrap.StartRunAsync); 0 = the first.</summary>
+        public static int StartFloor;
+        public static bool Safe;
+        public static float HitMul = 1f;
+
+        /// <summary>The options off <paramref name="url"/>. Only <see cref="Arm"/> calls it, in this build alone.</summary>
+        public static void ReadOptions(string url)
+        {
+            StartFloor = 0; Safe = false; HitMul = 1f;
+            int q = string.IsNullOrEmpty(url) ? -1 : url.IndexOf('?');
+            if (q < 0) return;
+            foreach (var part in url.Substring(q + 1).Split('#')[0].Split('&'))
+            {
+                var kv = part.Split('=');
+                if (kv.Length != 2) continue;
+                if (kv[0] == "floor" && int.TryParse(kv[1], out int f)) StartFloor = Mathf.Max(0, f);
+                if (kv[0] == "light" && int.TryParse(kv[1], out int l)) Tuning.Reshape.Light = Tuning.Reshape.DevLight = (LightReshape)Mathf.Clamp(l, 0, (int)LightReshape.CountedArrows);
+                if (kv[0] == "heavy" && int.TryParse(kv[1], out int hv)) Tuning.Reshape.Heavy = Tuning.Reshape.DevHeavy = (HeavyReshape)Mathf.Clamp(hv, 0, (int)HeavyReshape.Nerve);
+                if (kv[0] == "lstep" && int.TryParse(kv[1], out int ls)) Tuning.Reshape.DevLightStep = Mathf.Clamp(ls, 0, 3);
+                if (kv[0] == "hstep" && int.TryParse(kv[1], out int hs)) Tuning.Reshape.DevHeavyStep = Mathf.Clamp(hs, 0, 3);
+                if (kv[0] == "safe") Safe = kv[1] == "1";
+                if (kv[0] == "hit" && float.TryParse(kv[1], System.Globalization.NumberStyles.Float,
+                                                     System.Globalization.CultureInfo.InvariantCulture, out float h))
+                    HitMul = Mathf.Clamp(h, 0.1f, 50f);
+            }
+        }
+
+        /// <summary>The options on a player just found (a run builds a new one).</summary>
+        public static void Ready(Player.PlayerController p)
+        {
+            if (p != null && HitMul != 1f) p.BaseDamage *= HitMul;
+        }
+
+        /// <summary>Safe: no blow takes the last point, and a bar brought down to it fills again.</summary>
+        public static void KeepAlive(Player.PlayerController p)
+        {
+            var hp = Safe && p != null ? p.GetComponent<Combat.Health>() : null;
+            if (hp == null || hp.IsDead) return;
+            hp.Floor = 1f;
+            if (hp.Current <= 1f) hp.Restore(hp.Max);
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Arm()
         {
             if (!Build) return;
+            ReadOptions(Application.absoluteURL);
             PrimitiveCharacterRig.DevEightDir = true;
             Chain.StoreFactory.ForceLocal = true;
             var go = new GameObject("PerfTestReport");
@@ -101,9 +149,10 @@ namespace Convergence.Core
                 if ((_player == null || _boot == null) && Time.unscaledTime >= _lookAt)
                 {
                     _lookAt = Time.unscaledTime + 1f;
-                    if (_player == null) { _player = FindAnyObjectByType<Player.PlayerController>(); _body = _player != null ? _player.GetComponent<Rigidbody2D>() : null; }
+                    if (_player == null) { _player = FindAnyObjectByType<Player.PlayerController>(); _body = _player != null ? _player.GetComponent<Rigidbody2D>() : null; Ready(_player); }
                     if (_boot == null) _boot = FindAnyObjectByType<GameBootstrap>();
                 }
+                KeepAlive(_player);
                 if (_body != null && _body.linearVelocity.sqrMagnitude > 0.04f) _moving++;
                 _since += Time.unscaledDeltaTime;
 

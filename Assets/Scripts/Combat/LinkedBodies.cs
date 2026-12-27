@@ -13,12 +13,13 @@ namespace Convergence.Combat
     {
         [SerializeField] int _group;
         [SerializeField] float _until, _share;
+        [SerializeField] string _entry;
         GameObject _source;
         Health _health;
         static bool _passing;
         static readonly List<LinkedBodies> Live = new();
 
-        public static void Link(Health body, int group, float seconds, float share, GameObject source)
+        public static void Link(Health body, int group, float seconds, float share, GameObject source, string entry = "ar_link")
         {
             if (body == null || body.IsDead) return;
             var l = body.GetComponent<LinkedBodies>();   // never ?? - a missing component isn't C# null
@@ -27,6 +28,7 @@ namespace Convergence.Combat
             l._until = Time.time + seconds;
             l._share = share;
             l._source = source;
+            l._entry = entry;
             if (!Live.Contains(l)) Live.Add(l);
         }
 
@@ -54,7 +56,7 @@ namespace Convergence.Combat
                     if (other == this || other._group != _group || Time.time > other._until) continue;
                     var hp = other._health;
                     if (hp == null || hp.IsDead) continue;
-                    hp.Take(new DamageInfo(info.Amount * _share, info.Element, _source) { Entry = "ar_link", Tick = true });
+                    hp.Take(new DamageInfo(info.Amount * _share, info.Element, _source) { Entry = _entry, Tick = true });
                     TexelFx.Star(hp.transform.position, LedgerFx.Water, 2, 0.06f);
                 }
             }

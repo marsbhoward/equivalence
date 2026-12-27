@@ -65,6 +65,15 @@ namespace Convergence.Chain
         public string Wish = "";
         /// <summary>Floors whose metal Rift has been answered (a metal taken or both refused).</summary>
         public List<int> MetalRifts = new();
+        /// <summary>TWO DOORS (EXCHANGE-DEPTH.md 7): what this floor pays when cleared, floors since a Rift door was offered,
+        /// and the run's reshapes.</summary>
+        public DoorReward DoorNext;
+        public int DoorSinceRift;
+        public LightReshape LightReshape;
+        public HeavyReshape HeavyReshape;
+        /// <summary>Refine: the step each reshape was raised to, and the last floor whose doors offered one.</summary>
+        public ReshapeStep LightStep, HeavyStep;
+        public int DoorRefinedAt;
         public RunStage Stage;
 
         /// <summary>The floor being ENTERED (<see cref="RunStage.Entering"/>) or the one CLEARED.</summary>
@@ -177,6 +186,8 @@ namespace Convergence.Chain
         public bool ThirdSlotRemoved;
         public int RotationIndex;
         public int PerfectStreak;
+        /// <summary>The art meter's charges (COMBAT-DEPTH.md); 0 in an older snapshot or with the prototype off.</summary>
+        public float ArtMeter;
         /// <summary>Phial charges left (Player.Phial); -1 in a snapshot from before the phial - full.</summary>
         public int PhialCharges = -1;
         /// <summary>The floor from which the restore ring may offer a phial charge again.</summary>

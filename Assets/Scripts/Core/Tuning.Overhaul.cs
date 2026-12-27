@@ -267,7 +267,7 @@ namespace Convergence.Core
             public const float SkidDistance = 2.16f;
             public const float NarrowDotAdd = 0.6f;
             public const float HeavyBulwarkMove = 70f;
-            public const float OffBalanceStun = 1.2f;
+            public const float OffBalanceStun = 0.6f;
             public const float AffixedChanceAdd = 0.6f;
             public const float CrowdedPressure = 1.27f;
             public const int EagerTurns = 1;

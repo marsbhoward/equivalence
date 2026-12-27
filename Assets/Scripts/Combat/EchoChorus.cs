@@ -83,6 +83,28 @@ namespace Convergence.Combat
         /// interval, so consecutive swings' trails overlap by one.</summary>
         const int PoolCap = 2;
 
+        // The figures CALLED to fight (PlayerController.Shadow), apart from the trail's: a trail short of a figure takes
+        // the oldest, and must never take one mid-chain. Two: a chain outlasts the fastest pair of casts.
+        readonly List<ShadowEcho> _called = new();
+
+        /// <summary>A figure for a called chain, its own until the chain ends. Always drawn, whatever blade is on
+        /// screen: it is what lands the hits.</summary>
+        public ShadowEcho Call()
+        {
+            foreach (var e in _called)
+                if (e != null && !e.Busy) return e;
+            if (_called.Count >= PoolCap)
+            {
+                var oldest = _called[0];
+                _called.RemoveAt(0);
+                _called.Add(oldest);
+                return oldest;
+            }
+            var made = ShadowEcho.Build(Root, Element, Paint);
+            _called.Add(made);
+            return made;
+        }
+
         ShadowEcho Take()
         {
             foreach (var e in _pool)
@@ -144,6 +166,8 @@ namespace Convergence.Combat
         public void Repaint()
         {
             foreach (var e in _pool)
+                if (e != null) e.Repaint(Paint);
+            foreach (var e in _called)
                 if (e != null) e.Repaint(Paint);
         }
     }

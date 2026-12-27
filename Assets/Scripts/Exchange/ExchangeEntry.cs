@@ -469,6 +469,12 @@ namespace Convergence.Exchange
         /// with the socket's art id. Null fits every art.</summary>
         public Func<string, bool> ArtFits;
 
+        /// <summary>An EFFECT of a reshaped attack (ExchangeCatalog.Reshaped): offered only by the doors, and only while this holds.
+        /// Null for every other entry.</summary>
+        public Func<bool> ReshapeGate;
+        /// <summary>It belongs to one reshape, not to any: drawn more often than those that do (EXCHANGE-DEPTH.md 16).</summary>
+        public bool ReshapeOwn;
+
         /// <summary>What it needs to happen, and what it takes away - the dead-trigger guard.</summary>
         public Verb Needs, Blocks;
 

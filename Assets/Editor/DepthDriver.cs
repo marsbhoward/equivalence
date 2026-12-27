@@ -12,14 +12,14 @@ namespace Convergence.EditorTools
     /// exact game times, and logs the meter after each. From eval:
     /// <c>return Convergence.EditorTools.DepthDriver.Run("t t t h0.62 a");</c> then read
     /// <c>DepthDriver.Log</c>. Steps: t = a tap, hN = hold attack N seconds, a = the art button, wN = wait N
-    /// seconds, d = the defensive (a dash). Before each press the player is set beside the nearest enemy, facing it, so the hit can land.
+    /// seconds, d = the defensive (a dash), p / e / l = a heavy let go in its perfect window / early / late (the charge's own clock). Before each press the player is set beside the nearest enemy, facing it, so the hit can land.
     /// </summary>
     public static class DepthDriver
     {
         static readonly List<(char kind, float secs)> _steps = new();
         static int _at = -1;
         static float _stepStart, _gap;
-        static bool _down;
+        static bool _down, _sawCharge;
         static string _pending;
         static readonly StringBuilder _log = new();
 
@@ -40,9 +40,15 @@ namespace Convergence.EditorTools
         /// <summary>Where the player is set from the enemy before each press; and only before a string's first press.</summary>
         public static Vector2 StandOff = Vector2.left * 0.9f;
         public static bool ApproachOnce;
+        /// <summary>Lock on to the body approached; off for a test of what picks its own targets (Dancer).</summary>
+        public static bool LockOn = true;
         /// <summary>Set to an existing folder outside the project before Run: CaptureFrames stills go there.</summary>
         public static string CaptureDir;
         public static int CaptureFrames = 60;
+        /// <summary>Stills of the figure close up, by a camera of their own (quick); false: the whole screen, UI and all.</summary>
+        public static bool Close = true;
+        /// <summary>The close frame: half its height in units, and its width over height.</summary>
+        public static float Half = 1.55f, Aspect = 1.6f;
         static int _shots, _shotFrame;
 
         public static string Run(string script, float gap = 0.5f)
@@ -84,13 +90,15 @@ namespace Convergence.EditorTools
             }
             TraceEnder(p);
             // Stills of a string as it plays: every rendered frame from its second press, at a fixed 60 a second.
-            if (CaptureDir != null && (_at > 1 || (_at == 1 && _down)))
+            if (CaptureDir != null && (_at > 1 || (_at == 1 && _down) || (Close && _down)))
             {
                 Time.captureFramerate = 60;
                 if (Time.frameCount != _shotFrame && _shots < CaptureFrames)
                 {
                     _shotFrame = Time.frameCount;
-                    ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(CaptureDir, $"f_{_shots++:D3}.png"));
+                    string file = System.IO.Path.Combine(CaptureDir, $"f_{_shots++:D3}.png");
+                    if (Close) FrameGrab.Player(file, Half, Aspect, 1, 0.1f);
+                    else ScreenCapture.CaptureScreenshot(file);
                 }
                 if (_shots >= CaptureFrames) { CaptureDir = null; Time.captureFramerate = 0; }
             }
@@ -101,22 +109,31 @@ namespace Convergence.EditorTools
             if (!_down)
             {
                 _down = true;
-                if ((kind == 't' || kind == 'h' || kind == 'a') && (!ApproachOnce || _at == 0)) Approach(p);
+                if ((kind is 't' or 'h' or 'a' or 'p' or 'e' or 'l') && (!ApproachOnce || _at == 0)) Approach(p);
                 _pressReal = Time.realtimeSinceStartup;
                 _pressPos = p.transform.position;
-                if (kind == 't' || kind == 'h') Controls.DevAttack = true;
+                if (kind is 't' or 'h' or 'p' or 'e' or 'l') Controls.DevAttack = true;
                 if (kind == 'a') Controls.DevArt = true;
                 if (kind == 'd') Controls.DevGuard = true;
                 return;
             }
-            if (now - _stepStart < secs) return;
+            if (kind is 'p' or 'e' or 'l')
+            {
+                // Let go by the charge's own clock, whatever it opened on; a beat lost while still held counts as let go.
+                float at = kind == 'p' ? p.HeavyOpen + Tuning.CombatDepth.PerfectWindow * 0.5f : kind == 'e' ? p.HeavyOpen * 0.7f : p.HeavyOpen + Tuning.CombatDepth.PerfectWindow + 0.09f;
+                if (p.HeavyCharging) _sawCharge = true;
+                if (p.HeavyCharging ? p.HeavyChargeElapsed < at : !_sawCharge && now - _stepStart < 3f) return;
+                _sawCharge = false;
+                _log.Append(kind).Append(": ").Append(p.HeavyChargeElapsed.ToString("0.000")).Append(" of ").Append(p.HeavyOpen.ToString("0.00")).Append('\n');
+            }
+            else if (now - _stepStart < secs) return;
             Controls.DevAttack = false;
             Controls.DevArt = false;
             Controls.DevGuard = false;
             _down = false;
             _pending = kind + (kind == 'h' || kind == 'w' ? secs.ToString("0.00") : "");
             _at++;
-            _stepStart = now + (kind == 'w' ? 0f : _gap);
+            _stepStart = now + (kind == 'w' ? 0f : kind is 'p' or 'e' or 'l' ? 0.05f : _gap);
         }
 
         // The light combo's last hit, traced: the freeze's real start and length, and the step taken to it.
@@ -150,6 +167,7 @@ namespace Convergence.EditorTools
             _log.Append(label)
                 .Append(": meter ").Append(p.ArtMeter.ToString("0.00"))
                 .Append(" hp ").Append(EnemyHp().ToString("0"))
+                .Append(" verdict ").Append(p.LastHeavyVerdict).Append(" beat ").Append(p.CadenceBeat)
                 .Append(" perfect ").Append(typeof(PlayerController).GetField("_lastHeavyPerfect",
                     System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).GetValue(p))
                 .Append(" arts ").Append(p.ArtSerial)
@@ -194,7 +212,7 @@ namespace Convergence.EditorTools
             if (rb != null) { rb.position = from; rb.linearVelocity = Vector2.zero; }
             // Locked on, so the swing goes at it and not at the editor's mouse (the aim).
             var targeting = p.Targeting;
-            if (targeting != null)
+            if (targeting != null && LockOn)
                 typeof(PlayerTargeting).GetProperty("Locked").GetSetMethod(true).Invoke(targeting, new object[] { best });
         }
     }

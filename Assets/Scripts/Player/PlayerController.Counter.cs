@@ -70,8 +70,11 @@ namespace Convergence.Player
 
         void FireCounterStrike(Vector2 attackerPosition, GameObject attacker)
         {
+            SwordToHand();   // Thrown Blade: it answers the parry
+            if (Weapon == Art.Gear.WeaponClass.Disc) DiscsToHand();
             var target = CounterTargetFor(attackerPosition, attacker);
             if (EquippedDefensiveAbility == Art.Gear.DefensiveAbility.Dash) { AfterimageStrike(target, attackerPosition); return; }
+            _cooldown = Mathf.Max(_cooldown, 0.06f);   // nothing starts in the gap before the counter does (a held heavy would)
             StartCoroutine(Counter(target, attackerPosition));
         }
 

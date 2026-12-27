@@ -119,7 +119,8 @@ namespace Convergence.UI
                             && g.ItemId != null && !g.ItemId.Contains("-"));
             int boons = 0, costs = 0;
             foreach (var e in Exchange.ExchangeCatalog.All)
-                if (e.Kind == Exchange.ExchangeKind.Boon) boons++; else costs++;
+                if (e.ReshapeGate != null && !Tuning.Doors.On) continue;
+                else if (e.Kind == Exchange.ExchangeKind.Boon) boons++; else costs++;
             return new List<(string, string)>
             {
                 (RunFormat.FinalFloor.ToString(), "floors to climb"),

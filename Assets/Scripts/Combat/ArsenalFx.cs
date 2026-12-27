@@ -15,7 +15,7 @@ namespace Convergence.Combat
     public class ArsenalFx : ReleaseCanvas
     {
         public enum Band { Wave, Wet, Mud, Crack, Cord }
-        enum Kind { Fan, Spiral, Pillar, Slab, Band, Spikes, SpikeRing, Crescent, Cyclone }
+        enum Kind { Fan, Spiral, Pillar, Slab, Band, Spikes, SpikeRing, Crescent, Cyclone, Edge }
 
         [SerializeField] Kind _kind;
         [SerializeField] Band _band;
@@ -113,11 +113,12 @@ namespace Convergence.Combat
             f._len = radius * Ppu; f._n = n;
         }
 
-        /// <summary>A crescent of the element flying <paramref name="length"/> along <paramref name="dir"/>.</summary>
-        public static void Crescent(Vector2 from, Vector2 dir, float length, float radius, Color32[] ramp, float travel)
+        /// <summary>A crescent of the element flying <paramref name="length"/> along <paramref name="dir"/>.
+        /// <paramref name="heavy"/>: a thick one at an even pace, over the bodies it cuts (One Stroke's Long Wave).</summary>
+        public static void Crescent(Vector2 from, Vector2 dir, float length, float radius, Color32[] ramp, float travel, bool heavy = false)
         {
-            var f = Along(Kind.Crescent, from, dir, length, radius, 4, SortingOrders.GroundFx, ramp, travel + 0.12f);
-            f._travel = travel; f._h = radius * Ppu;
+            var f = Along(Kind.Crescent, from, dir, length, radius, 4, heavy ? SortingOrders.Fx - 2 : SortingOrders.GroundFx, ramp, travel + 0.12f);
+            f._travel = travel; f._h = radius * Ppu; f._n = heavy ? 1 : 0;
         }
 
         /// <summary>A cyclone travelling <paramref name="length"/> along <paramref name="dir"/>, turning.</summary>
@@ -125,6 +126,15 @@ namespace Convergence.Combat
         {
             var f = Along(Kind.Cyclone, from, dir, length, 0.7f, 50, order, ramp, travel + 0.25f);
             f._travel = travel;
+        }
+
+        /// <summary>A blade's edge let go all round (Whirl's Loose Edge): a ring from <paramref name="from"/> out to
+        /// <paramref name="to"/> at an even pace, two thick cuts turning in it, over the bodies it reaches.</summary>
+        public static void Edge(Vector2 at, float from, float to, Color32[] ramp, float travel)
+        {
+            int r = Mathf.CeilToInt(to * Ppu) + 6;
+            var f = New(Kind.Edge, at, r, r, r, SortingOrders.Fx - 2, ramp, travel + 0.12f);
+            f._half = from * Ppu; f._len = to * Ppu; f._travel = travel;
         }
 
         // ---- drawing ----
@@ -146,6 +156,7 @@ namespace Convergence.Combat
                 case Kind.SpikeRing: DrawSpikeRing(); break;
                 case Kind.Crescent: DrawCrescent(); break;
                 case Kind.Cyclone: DrawCyclone(); break;
+                case Kind.Edge: DrawEdge(); break;
             }
             return true;
         }
@@ -344,16 +355,47 @@ namespace Convergence.Combat
         void DrawCrescent()
         {
             float u = Mathf.Clamp01(Age / _travel), fade = Fade(0.12f);
-            var c = _from + _dir * (EaseOut(u) * _len);
+            bool heavy = _n == 1;
+            var c = _from + _dir * ((heavy ? u : EaseOut(u)) * _len);
             float face = Mathf.Atan2(_dir.y, _dir.x);
             for (float a = -1.2f; a <= 1.2f; a += 0.06f)
             {
-                float thick = (1f - Mathf.Abs(a) / 1.2f) * 2.2f + 0.6f;
+                float thick = (1f - Mathf.Abs(a) / 1.2f) * (heavy ? 7f : 2.2f) + 0.6f;
+                if (heavy)
+                    for (int k = 4; k >= 1; k--)
+                    {
+                        var q = c + new Vector2(Mathf.Cos(face + a), Mathf.Sin(face + a)) * _h - _dir * (_h * 0.6f + k * 5f);
+                        Dab(q.x, q.y, thick * (0.5f - k * 0.09f), At(_ramp, 0.25f + k * 0.15f), fade * (0.75f - k * 0.14f));
+                    }
                 var p = c + new Vector2(Mathf.Cos(face + a), Mathf.Sin(face + a)) * _h - _dir * _h * 0.6f;
                 Dab(p.x, p.y, thick * 0.5f, At(_ramp, Mathf.Abs(a) > 0.9f ? 0.5f : 0.05f), fade);
                 // A trail behind it, thinning.
                 var t = p - _dir * 5f;
                 Over(Mathf.RoundToInt(t.x), Mathf.RoundToInt(t.y), At(_ramp, 0.6f), 0.4f * fade);
+            }
+        }
+
+        void DrawEdge()
+        {
+            float u = Mathf.Clamp01(Age / _travel), fade = Fade(0.12f), r = Mathf.Lerp(_half, _len, u), spin = Age * 7f;
+            float step = 1f / Mathf.Max(8f, r);
+            for (float a = 0f; a < Mathf.PI * 2f; a += step)
+            {
+                // Two cuts, thick toward the head and drawn out to nothing behind it; between them only a broken trace.
+                float back = Mathf.Repeat(spin - a, Mathf.PI) / Mathf.PI;   // 0 at the head, 1 at the next one's
+                float cx = Mathf.Cos(a), cy = Mathf.Sin(a);
+                float v = back < 0.08f ? back / 0.08f : back < 0.8f ? 1f - (back - 0.08f) / 0.72f : 0f;
+                if (v <= 0f)
+                {
+                    if (Mathf.FloorToInt(a * 14f) % 2 == 0) Over(Mathf.RoundToInt(cx * r), Mathf.RoundToInt(cy * r), At(_ramp, 0.5f), 0.45f * fade);
+                    continue;
+                }
+                float thick = 1f + v * 7f;
+                for (float k = 0f; k <= thick; k += 0.8f)
+                {
+                    float w = k / thick;
+                    Over(Mathf.RoundToInt(cx * (r - k)), Mathf.RoundToInt(cy * (r - k)), At(_ramp, w < 0.35f ? 0.02f : 0.15f + w * 0.6f), fade * (1f - w * w * 0.8f));
+                }
             }
         }
 

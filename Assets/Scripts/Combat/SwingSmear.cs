@@ -76,8 +76,9 @@ namespace Convergence.Combat
         /// <param name="cutAfter">When the cut starts, seconds from now; -1 leaves it to the window's share
         /// (ArcWindUpShare). A swing whose follow-through runs long (the combo's last hit) passes the rig's strike
         /// start, or the share would put the arc's first frame after the contact.</param>
+        /// <param name="goesOn">This swing carries straight on from the last (a spin's next turn): the arc runs on.</param>
         public static void Play(ICharacterRig rig, Transform player, float seconds, bool finisher, bool flame = false,
-                                float cutAfter = -1f)
+                                float cutAfter = -1f, bool goesOn = false)
         {
             if (rig == null || player == null || seconds <= 0f) return;
             // A weapon art draws no smear - its element's picture is its own (ElementArtFx); Ignite's flame still smears.
@@ -99,6 +100,7 @@ namespace Convergence.Combat
                 s = go.AddComponent<SwingSmear>();
             }
 
+            if (goesOn && s.enabled && s._count > 0 && s._weapon == weapon) { s._recordUntil = Now + seconds; return; }
             s._weapon = weapon;
             s._finisher = finisher;
             s._flame = flame;
@@ -113,6 +115,13 @@ namespace Convergence.Combat
             s._startedAt = Now;
             s._cutAfter = cutAfter;
             s.enabled = true;
+        }
+
+        /// <summary>Which way the last swing's blade went round on screen: 1 against the clock, -1 with it, 0 not known.</summary>
+        public static int TurnOf(Transform player)
+        {
+            var s = player != null ? player.GetComponentInChildren<SwingSmear>(true) : null;
+            return s != null ? System.Math.Sign(s._turnDir) : 0;
         }
 
         void EnsureCanvas()

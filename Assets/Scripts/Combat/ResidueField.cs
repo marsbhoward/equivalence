@@ -33,6 +33,9 @@ namespace Convergence.Combat
         /// tick, through the owner's own Stagger. 0 for every other field.</summary>
         public float StaggerSeconds;
 
+        /// <summary>Fire's burn against Residue's own (Scored Ground lays a whole line of these, every run).</summary>
+        public float BurnMul = 1f;
+
         public static ResidueField Spawn(Vector2 at, float radius, ElementType element, float seconds,
                                          Player.PlayerController owner)
         {
@@ -81,7 +84,7 @@ namespace Convergence.Combat
                 switch (_element)
                 {
                     case ElementType.Fire:
-                        float dps = T.ResidueBurnHitUnits * (_owner != null ? _owner.HitUnit : Tuning.Player.BaseDamage);
+                        float dps = BurnMul * T.ResidueBurnHitUnits * (_owner != null ? _owner.HitUnit : Tuning.Player.BaseDamage);
                         if (_owner != null) _owner.Burn(hp, dps, TickSeconds * 2f);
                         else StatusEffects.Get(hp.gameObject).ApplyBurn(dps, TickSeconds * 2f, null);
                         break;

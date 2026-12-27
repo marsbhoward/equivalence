@@ -805,6 +805,7 @@ namespace Convergence.Exchange
 
             // THE OVERHAUL (2026-11-04): kinds, gates, coats and the new entries (ExchangeCatalog.Overhaul.cs).
             BuildOverhaul();
+            BuildReshaped();
 
             // RETIRED (the user's calls, 2026-10-21): out of the deal pool, kept so holders still load.
             foreach (var id in new[] { "fleetfoot", "evanescence", "stonestance" })

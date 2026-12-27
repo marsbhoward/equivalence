@@ -74,6 +74,19 @@ namespace Convergence.Combat
         /// (PlayerController.DepthEnderLanded); 0 for every other arrow.</summary>
         public int DepthEnder;
 
+        // ---- the bow's reshapes (PlayerController.ReshapeBow) ----
+
+        /// <summary>The player's own light or full draw: a gate of light doubles it (Combat.ArrowGate).</summary>
+        public bool Gated;
+        bool _gatePassed;
+        /// <summary>Its flight is over, struck or not: where, and which way it was going (Counted Arrows).</summary>
+        public System.Action<Vector2, Vector2> Ended;
+        /// <summary>The way it is flying.</summary>
+        public Vector2 Heading => _travel;
+        /// <summary>As hard near as far (Nerve has its own rule).</summary>
+        public void Flat() => _nearFraction = 1f;
+        void OnDestroy() { if (gameObject.scene.isLoaded) Ended?.Invoke(transform.position, _travel); }
+
         /// <summary>Called with each body this arrow strikes, after the hit (the Four Birds' swan
         /// arrow splits, its peacock arrow marks).</summary>
         public System.Action<Health, DamageInfo> OnHit;
@@ -330,6 +343,14 @@ namespace Convergence.Combat
         {
             Vector2 now = transform.position;
             int cut = Clash.CutShots(_last, now, Core.Tuning.Clash.ShotCutRadius);
+            if (Gated && !_gatePassed && ArrowGate.Crosses(_last, now))
+            {
+                _gatePassed = true;
+                ArrowGate.Lit();
+                Tint = new Color(1f, 0.86f, 0.42f);
+                transform.localScale *= 1.25f;
+                TexelFx.Star(now, TexelFx.Gold, 5, 0.12f);
+            }
             _last = now;
             if (cut > 0 && !_isFinisher) Destroy(gameObject);
         }
@@ -347,6 +368,7 @@ namespace Convergence.Combat
             float near = _nearFraction >= 1f ? 1f : Mathf.Lerp(_nearFraction, 1f, t);
 
             float dmg = _damage * near * _damageMul * scale;
+            if (Gated && ArrowGate.Crosses(_origin, body.transform.position)) dmg *= Core.Tuning.Reshape.GateMul;
             if (_player != null) dmg = _player.ScaleThrownHit(body, dmg, _isFinisher, _crit, t, first);
             var info = new DamageInfo(dmg, _element, _owner)
                 { Thrown = true, IsFinisher = _isFinisher, Crit = _crit,

@@ -424,6 +424,11 @@ namespace Convergence.Combat
         /// <summary>A SPIN shot: a full turn through the views while the body travels along the stick, the bow
         /// coming up as it comes round, drawn and loosed onto the target out of the turn.</summary>
         SpinDraw,
+
+        // ---- the Whirlwind reshape (EXCHANGE-DEPTH.md 12, 2026-12-23: "a touch too fast, makes it hard to read").
+        /// <summary>One turn of a spin that goes on: the blade held out level, the whole turn at ONE speed with no wind-up
+        /// and no rest, so turns played end to end read as one spin. (CycloneSpin whips round and then stands.)</summary>
+        EvenTurn,
     }
 
     /// <summary>Timing shared by the rig and the gameplay that depends on it.</summary>

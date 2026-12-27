@@ -135,7 +135,7 @@ namespace Convergence.Core
 
         void OfferSyntheses(int floor)
         {
-            if (_player == null || _player.Resource == null || UI.ChoiceList.IsOpen) return;
+            if (_player == null || _player.Resource == null || UI.ChoiceList.IsOpen || UI.ReshapeScreen.IsOpen) return;
             var arsenal = _player.Resource.Arsenal;
             var offer = SynthesisOffer(floor);
             var answers = new List<(string Label, string Detail)>();
@@ -163,7 +163,7 @@ namespace Convergence.Core
 
         void OfferMetals(int floor)
         {
-            if (_player == null || _player.Resource == null || UI.ChoiceList.IsOpen) return;
+            if (_player == null || _player.Resource == null || UI.ChoiceList.IsOpen || UI.ReshapeScreen.IsOpen) return;
             var arsenal = _player.Resource.Arsenal;
             var e = _player.Resource.Element;
             var carried = arsenal.Spell;

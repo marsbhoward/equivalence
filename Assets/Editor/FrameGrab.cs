@@ -46,6 +46,9 @@ namespace Convergence.EditorTools
             return "running";
         }
 
+        /// <summary>A spot to frame in place of the player, for a clip whose camera must not follow. Null: the player.</summary>
+        public static Vector2? Eye;
+
         /// <param name="halfHeight">Half the frame's height, in world units.</param>
         /// <param name="aspect">Width over height.</param>
         /// <param name="pxPerTexel">Screen pixels per BODY texel at the player's own visual scale.</param>
@@ -66,7 +69,7 @@ namespace Convergence.EditorTools
             cam.orthographicSize = halfHeight;
             cam.clearFlags = CameraClearFlags.SolidColor;
             cam.backgroundColor = new Color(0.30f, 0.32f, 0.36f);
-            var at = player.transform.position;
+            var at = Eye.HasValue ? (Vector3)Eye.Value : player.transform.position;
             camGo.transform.position = new Vector3(at.x, at.y + lift, -10f);
 
             var rt = RenderTexture.GetTemporary(w, h, 16, RenderTextureFormat.ARGB32);

@@ -68,7 +68,7 @@ namespace Convergence.UI
         /// <summary>
         /// Redraws all four rings. <paramref name="lit"/> is the highlighted ring (-1 for none,
         /// <see cref="Centre"/> for the centre ring); <paramref name="line"/> gives each ring's
-        /// colour, <paramref name="litLine"/> its lit one. <paramref name="centreR"/> &gt; 0 draws
+        /// colour (clear: that ring isn't drawn), <paramref name="litLine"/> its lit one. <paramref name="centreR"/> &gt; 0 draws
         /// a small FILLED ring over the middle where the four meet (the pause menu's Resume);
         /// 0 leaves the bronze hub dot.
         /// </summary>
@@ -93,9 +93,9 @@ namespace Convergence.UI
                 Color32 col = new(0, 0, 0, 0);
                 // Outlines first, every ring; then each ring's line over them, the lit one last.
                 for (int i = 0; i < 4; i++)
-                    if (Mathf.Abs(Vector2.Distance(p, centres[i]) - R) < (i == lit ? 2.1f : 1.6f)) col = Outline;
+                    if (colours[i].a > 0 && Mathf.Abs(Vector2.Distance(p, centres[i]) - R) < (i == lit ? 2.1f : 1.6f)) col = Outline;
                 for (int i = 0; i < 4; i++)
-                    if (i != lit && Mathf.Abs(Vector2.Distance(p, centres[i]) - R) < 0.6f) col = colours[i];
+                    if (i != lit && colours[i].a > 0 && Mathf.Abs(Vector2.Distance(p, centres[i]) - R) < 0.6f) col = colours[i];
                 if (lit >= 0 && lit < 4 && Mathf.Abs(Vector2.Distance(p, centres[lit]) - R) < 1.1f) col = litColour;
 
                 float hub = Vector2.Distance(p, new Vector2(c, c));

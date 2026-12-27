@@ -8,7 +8,7 @@ using Convergence.Core;
 namespace Convergence.UI
 {
     /// <summary>What a reward ring holds. Appended only - outcomes are logged by name.</summary>
-    public enum FloorReward { Heal, Repair, Moveset, Xp, Calx }
+    public enum FloorReward { Heal, Repair, Moveset, Xp, Calx, Deal }
 
     /// <summary>What the player ended up doing with the floor's reward.</summary>
     public enum FloorOutcome
@@ -19,6 +19,7 @@ namespace Convergence.UI
         MovesetInto,   // SlotIndex says where
         Forfeit,       // no longer reachable: backing out of a swap returns to the rings
         Calx,
+        Deal,          // a door's third choice: the option's Entry
     }
 
     /// <summary>
@@ -47,6 +48,7 @@ namespace Convergence.UI
         {
             public FloorReward Kind;
             public Moveset Art;        // the art a Moveset ring offers
+            public Exchange.ExchangeEntry Entry;   // the benefit a Deal ring offers
             public bool Enabled;
             public string Value;       // the ring's line: an art's name, "+41 HP"
             public string Note;        // the description's state line: "96 » 137 / 137"
@@ -175,6 +177,9 @@ namespace Convergence.UI
             DrawRings();
             Animate(1f);
         }
+
+        /// <summary>Which of the four compass points a ring stands at: three make a triangle, up, left and right (a door's offer).</summary>
+        int PointOf(int i) => _options.Count == 3 && i > 0 ? i + 1 : i;
 
         int FirstEnabled()
         {
@@ -315,7 +320,7 @@ namespace Convergence.UI
             for (int i = 0; i < _options.Count && i < 4; i++)
             {
                 var o = _options[i];
-                var cell = SigilRings.Cell(_rings, i);
+                var cell = SigilRings.Cell(_rings, PointOf(i));
                 var colour = Colour(o, i);
                 var top = new Vector2(0, 1);
                 var one = new Vector2(1, 1);
@@ -342,7 +347,7 @@ namespace Convergence.UI
 
                 var arrow = Img(cell, "pad", SigilRings.PadArrow, colour);
                 Place(arrow.rectTransform, new Vector2(0.5f, 0), new Vector2(-12, 16), new Vector2(15, 9));
-                arrow.rectTransform.localEulerAngles = new Vector3(0, 0, SigilRings.ArrowTurn[i]);
+                arrow.rectTransform.localEulerAngles = new Vector3(0, 0, SigilRings.ArrowTurn[PointOf(i)]);
                 var key = UiKit.Label(UiKit.Rect(cell, "key", new Vector2(0.5f, 0), new Vector2(0.5f, 0),
                     new Vector2(2, 4), new Vector2(40, 30)), (i + 1).ToString(), 18, colour);
                 key.fontStyle = FontStyle.Bold;
@@ -440,7 +445,7 @@ namespace Convergence.UI
                 Tag(_rotFace, tag, compare ? OutText : BronzeLt);
                 Heading(_rotFace, Glyphs.Get(m.FinisherGlyph), Hex(0xd8d2c4), m.DisplayName);
                 WeightRow(_rotFace, RotationWheel.WeightOf(m));
-                Para(_rotFace, m.FinisherDescription, 20, Body);
+                Para(_rotFace, m.ArtDescription, 20, Body);
                 Inscribed(_rotFace, _slot, compare ? _art : null);
                 Rule(_rotFace);
                 Para(_rotFace, compare ? "Pick another slot on the left to compare it instead."
@@ -461,7 +466,7 @@ namespace Convergence.UI
                 Tag(_rewFace, "IN  ·  WEAPON ART", GoldC);
                 Heading(_rewFace, Glyphs.Get(_art.FinisherGlyph), GoldC, _art.DisplayName);
                 WeightRow(_rewFace, RotationWheel.WeightOf(_art));
-                Para(_rewFace, _art.FinisherDescription, 20, Body);
+                Para(_rewFace, _art.ArtDescription, 20, Body);
                 return;
             }
             if (o == null) return;
@@ -707,6 +712,7 @@ namespace Convergence.UI
                 case FloorReward.Heal:   Finish(FloorOutcome.Heal, -1, null); return true;
                 case FloorReward.Repair: Finish(FloorOutcome.Repair, -1, null); return true;
                 case FloorReward.Calx:   Finish(FloorOutcome.Calx, -1, null); return true;
+                case FloorReward.Deal:   Finish(FloorOutcome.Deal, -1, null); return true;
                 default:                 Finish(FloorOutcome.Xp, -1, null); return true;
             }
         }
@@ -785,7 +791,7 @@ namespace Convergence.UI
             }
             UiKit.SetText(_footer, _mode == Mode.Compare
                 ? $"[ 1 - {_rows.Count} ]  PICK A SLOT    ·    [ ENTER ]  SWAP    ·    [ ESC ]  BACK"
-                : "[ 1 - 4 ]  OR  D-PAD  CHOOSE    ·    REORDER ARTS UNDER YOUR ROTATION");
+                : $"[ 1 - {_options.Count} ]  OR  D-PAD  CHOOSE    ·    REORDER ARTS UNDER YOUR ROTATION");
         }
 
         /// <summary>Eases every moving piece toward where the mode puts it; k = 1 snaps.</summary>
@@ -825,11 +831,13 @@ namespace Convergence.UI
             string key = $"{_mode}|{_focus}|{_options.Count}|{_cells.Count}";
             if (key == _drawnRings || _ringTex == null) return;
             _drawnRings = key;
-            SigilRings.Draw(_ringTex, ref _px, _mode == Mode.Rotation ? -1 : _focus, RingColour, _ => SigilRings.Lit);
+            SigilRings.Draw(_ringTex, ref _px, _mode == Mode.Rotation ? -1 : PointOf(_focus), RingColour, _ => SigilRings.Lit);
         }
 
-        Color32 RingColour(int i)
+        Color32 RingColour(int at)
         {
+            int i = _options.Count == 3 && at > 0 ? at - 1 : at;
+            if (_options.Count == 3 && at == 1) return default;   // nothing stands there
             if (i >= _options.Count || !_options[i].Enabled) return SigilRings.Off;
             return _mode == Mode.Rotation ? SigilRings.Dim : SigilRings.Gold;
         }
@@ -842,6 +850,7 @@ namespace Convergence.UI
             FloorReward.Heal => "HEAL",
             FloorReward.Repair => "REPAIR",
             FloorReward.Calx => "CALX",
+            FloorReward.Deal => o.Entry.Deal == Exchange.DealKind.Vessel ? "STAT" : Exchange.DealKinds.Label(o.Entry.Deal),
             _ => "EXPERIENCE",
         };
 
@@ -851,6 +860,7 @@ namespace Convergence.UI
             FloorReward.Heal => HealC,
             FloorReward.Repair => RepairC,
             FloorReward.Calx => CalxC,
+            FloorReward.Deal => ExchangeInk.Tint(o.Entry),
             _ => ElementInfo.Tint(_element),
         };
 
@@ -860,6 +870,7 @@ namespace Convergence.UI
             FloorReward.Heal => Heart,
             FloorReward.Repair => Shield,
             FloorReward.Calx => CalxPile,
+            FloorReward.Deal => Exchange.ExchangeGlyphs.Get(o.Entry),
             _ => Glyphs.Element(_element),
         };
 

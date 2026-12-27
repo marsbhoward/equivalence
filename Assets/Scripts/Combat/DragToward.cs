@@ -39,7 +39,7 @@ namespace Convergence.Combat
         /// straight away from <paramref name="from"/> - the exchange's Tin Ward, Updraft and
         /// Phoenix. A shove, so a chasm reads it as one; an Anchored elite is moved by nothing.
         /// </summary>
-        public static void Push(Health body, Vector2 from, float distance)
+        public static void Push(Health body, Vector2 from, float distance, float seconds = Seconds)
         {
             if (body == null || body.IsDead || body.Anchored || distance <= 0f) return;
             var rb = body.GetComponent<Rigidbody2D>();
@@ -51,8 +51,8 @@ namespace Convergence.Combat
             var d = body.GetComponent<DragToward>();   // never ?? - a missing component isn't C# null
             if (d == null) d = body.gameObject.AddComponent<DragToward>();
             d._rb = rb;
-            d._step = away.normalized * distance / Seconds;
-            d._left = Seconds;
+            d._step = away.normalized * distance / seconds;
+            d._left = seconds;
             body.MarkShoved();
         }
 

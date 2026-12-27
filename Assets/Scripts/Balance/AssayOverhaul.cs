@@ -635,7 +635,7 @@ namespace Convergence.Balance
             var pre = prefixes.Split(' ');
             foreach (var e in Exchange.ExchangeCatalog.All)
             {
-                if (Array.IndexOf(Unpriced, e.Id) >= 0 || Array.FindIndex(pre, x => e.Id.StartsWith(x)) < 0) continue;
+                if (e.ReshapeGate != null || Array.IndexOf(Unpriced, e.Id) >= 0 || Array.FindIndex(pre, x => e.Id.StartsWith(x)) < 0) continue;
                 float bestFirst = float.MinValue, bestMax = float.MinValue;
                 foreach (var b in PriceBuilds(e.Element))
                 {

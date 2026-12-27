@@ -34,7 +34,7 @@ namespace Convergence.Balance
             _pairResults = new List<PairResult>();
             _pairSingles = new Dictionary<string, float>();
 
-            bool Priced(ExchangeEntry e) => e.Origin == EntryOrigin.Base && Array.IndexOf(Unpriced, e.Id) < 0
+            bool Priced(ExchangeEntry e) => e.Origin == EntryOrigin.Base && e.ReshapeGate == null && Array.IndexOf(Unpriced, e.Id) < 0
                 && (e.Classes == null || Array.IndexOf(e.Classes, WeaponClass.Greatsword) >= 0);
             foreach (var cost in ExchangeCatalog.All)
             {

@@ -286,7 +286,11 @@ namespace Convergence.Exchange
                 _parryWindowCheckUntil = -1f;
                 if (!_parriedInWindow)
                 {
-                    if (Has("co_off_balance")) _pc.Stun(T2.OffBalanceStun * (AtMax("co_off_balance") ? 2f : 1f));
+                    if (Has("co_off_balance"))
+                    {
+                        _pc.Stun(T2.OffBalanceStun * (AtMax("co_off_balance") ? 2f : 1f));
+                        Convergence.Audio.Sfx.Play(Convergence.Audio.Sound.Thud, _pc.transform.position, 0.7f);
+                    }
                     if (Has("al_off_balance"))
                     {
                         foreach (var hp in EnemiesWithin(_pc.transform.position, 2f)) DragToward.Push(hp, _pc.transform.position, T2.OffBalancePush);

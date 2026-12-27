@@ -40,6 +40,8 @@ namespace Convergence.Combat
 
         SpriteRenderer[] _renderers;
         float _life, _lifeMax;
+        /// <summary>Solid until this many seconds are left (a called chain); 0 fades from the start (a trail).</summary>
+        float _fade;
 
         /// <summary>The multiply this figure is drawn in - Shadow's near-black unless a caller
         /// asks for another (Separatio's three principles).</summary>
@@ -101,6 +103,7 @@ namespace Convergence.Combat
                          float window, bool alt, float fadeSeconds, Color tint)
         {
             _tint = tint;
+            _fade = 0f;
             gameObject.SetActive(true);
             transform.position = position;
 
@@ -110,6 +113,29 @@ namespace Convergence.Combat
 
             _lifeMax = _life = Mathf.Max(0.05f, window + fadeSeconds);
             Tint(1f);   // or the first frame draws at whatever the last fade left behind
+        }
+
+        /// <summary>Held in <paramref name="motion"/>'s wind-up for <paramref name="seconds"/>, ready to
+        /// <see cref="Play"/> it.</summary>
+        public void Ready(Vector3 position, Vector2 facing, AttackMotion motion, float seconds, float fadeSeconds)
+        {
+            _tint = Tuning.CombatDepth.ShadowTint;
+            _fade = fadeSeconds;
+            gameObject.SetActive(true);
+            transform.position = position;
+            Rig?.SetFacing(facing);
+            Rig?.SetSwingHop(0f);
+            Rig?.HoldSwingStart(motion, false, seconds);
+            _lifeMax = _life = Mathf.Max(0.05f, seconds + fadeSeconds);
+            Tint(1f);
+        }
+
+        /// <summary>One swing of a CALLED chain: brighter than a trail, and solid until it is done - it is fighting,
+        /// not fading.</summary>
+        public void Fight(Vector3 position, Vector2 facing, AttackMotion motion, float window, bool alt, float fadeSeconds)
+        {
+            Play(position, facing, motion, window, alt, fadeSeconds, Tuning.CombatDepth.ShadowTint);
+            _fade = fadeSeconds;
         }
 
         /// <summary>
@@ -151,7 +177,7 @@ namespace Convergence.Combat
             // Squared, so the figure holds most of its presence through the swing and then goes
             // quickly. A linear fade spends half the window at half opacity, which reads as the
             // echo being weak rather than as it leaving.
-            float t = Mathf.Clamp01(_life / _lifeMax);
+            float t = Mathf.Clamp01(_life / (_fade > 0f ? _fade : _lifeMax));
             Tint(t * t);
         }
 

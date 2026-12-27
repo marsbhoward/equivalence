@@ -718,7 +718,7 @@ namespace Convergence.Balance
                 "id                  kind  W st | first  per-stack target | max    max-target | best build        | flag\n");
             foreach (var e in ExchangeCatalog.All)
             {
-                if (Array.IndexOf(Unpriced, e.Id) >= 0) continue;
+                if (e.ReshapeGate != null || Array.IndexOf(Unpriced, e.Id) >= 0) continue;   // the model has no reshapes
                 if (only != null && !e.Id.Contains(only)) continue;
                 // A class or defence entry is priced on the model's one chain with its own class's rates
                 // (AssayOverhaul.Rates) - the older class entries still read their sword-only terms.

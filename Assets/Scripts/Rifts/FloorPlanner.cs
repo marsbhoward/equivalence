@@ -9,7 +9,9 @@ namespace Convergence.Rifts
     public enum FloorCategory { Combat, Rift, Puzzle, Boss }
 
     /// <summary>Which kind of exit a floor carries.</summary>
-    public enum RiftKind { None, Blue, Red, Collapsing }
+    /// <summary>Still (2026-12-23, appended): a room that is JUST A RIFT, open as the player walks in - only ever behind a Rift
+    /// door (DoorPlanner.RiftRoom), never drawn by the planner.</summary>
+    public enum RiftKind { None, Blue, Red, Collapsing, Still }
 
     public readonly struct FloorPlan
     {
@@ -252,7 +254,7 @@ namespace Convergence.Rifts
             return new FloorPlan(floor, boss ? FloorCategory.Boss : FloorCategory.Combat, RiftKind.None, false);
         }
 
-        static RiftKind PickRift(int floor, bool boss, Random rng, bool anyKind = false)
+        internal static RiftKind PickRift(int floor, bool boss, Random rng, bool anyKind = false)
         {
             float blue = Tuning.Floors.BlueShare;
             // Never on a boss floor: a guard pack between the player and the boss is exactly what
